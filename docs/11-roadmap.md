@@ -6,7 +6,8 @@ Each phase ends with something usable. Ship to `main` continuously, one tool or 
 - [x] Product, architecture, security, UX and agentic docs
 - [x] Monorepo layout, tool registry (`tools.json`) with all tools
 - [x] Backend package skeleton: config, registry loader, guardrails core, rule-based agent planner, workflow validator, RAG fusion/chunking, MCP server skeleton, tests
-- [ ] Scaffold Next.js app (`apps/web`) with design tokens, fonts and layout shell
+- [x] Scaffold Next.js app (`apps/web`): Desk, library, 33 static tool pages, schema-driven options, agent bar, worker-run client tools
+- [x] Deploy configs: Vercel (`apps/web/vercel.json`) + Render (`render.yaml`)
 - [x] `packages/pdf-client` Web Worker + Comlink bridge (merge, rotate, page numbers, watermark implemented)
 - [x] CI: lint + test + gitleaks (license check still to add)
 - [x] docker-compose: caddy, valkey, postgres(pgvector), api, workers, ollama profile
@@ -15,7 +16,7 @@ Each phase ends with something usable. Ship to `main` continuously, one tool or 
 Client: **merge, split, organize, rotate, jpg-to-pdf, page-numbers, watermark, pdf-to-jpg (pages)**
 Server: **compress, word/ppt/excel-to-pdf**
 - [ ] Desk (home), Library, tool workspace layout, result page with "Continue with…"
-- [ ] Job API + SSE + janitor + sandboxed workers (security gate §9 of doc 08)
+- [ ] Job API + SSE + janitor + sandboxed workers (security gate §9 of doc 08), with `QUIRE_INLINE_JOBS` for Render free
 - [ ] Static-only deploy of the client tools (public demo)
 
 ## Phase 2 — Optimize & security basics
