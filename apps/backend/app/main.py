@@ -1,24 +1,44 @@
-"""Quire API. Phase 0 surface: registry, workflow validation, agent planning, inspection rules.
-
-Job endpoints (POST /jobs etc., docs/06-api-spec.md) land in Phase 1 with the worker.
-"""
+"""Quire API: registry, jobs, workflow validation, agent planning, Smart Inbox rules."""
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app import __version__
 from app.agent import FileFacts, plan, suggest
+from app.api.jobs import janitor_loop
+from app.api.jobs import router as jobs_router
 from app.config import get_settings
+from app.jobs.runner import server_ready
 from app.registry import load_registry
 from app.workflow import Workflow, validate_workflow
 
 settings = get_settings()
-app = FastAPI(title="Quire API", version=__version__, openapi_url="/api/v1/openapi.json", docs_url="/api/v1/docs")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    janitor = asyncio.create_task(janitor_loop())
+    yield
+    janitor.cancel()
+
+
+app = FastAPI(
+    title="Quire API",
+    version=__version__,
+    openapi_url="/api/v1/openapi.json",
+    docs_url="/api/v1/docs",
+    lifespan=lifespan,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -72,6 +92,7 @@ def list_tools() -> list[dict[str, Any]]:
             "produces": t.produces,
             "summary": t.summary,
             "phase": t.phase,
+            "available": t.runtime == "client" or server_ready(t.id, settings.allow_copyleft),
         }
         for t in reg.tools.values()
     ]
@@ -110,3 +131,26 @@ def inspect_suggest(body: FileFactsIn) -> dict[str, Any]:
     """Smart Inbox: facts (from client-side pdf.js inspection) -> suggested tools."""
     facts = body.to_facts()
     return {**facts.to_dict(), "suggestions": suggest(facts)}
+
+
+@app.exception_handler(HTTPException)
+async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
+    """Return the documented error shape {"error": {code, message, details}} (docs/06)."""
+    body = (
+        exc.detail
+        if isinstance(exc.detail, dict) and "error" in exc.detail
+        else {"error": {"code": "HTTP_ERROR", "message": str(exc.detail), "details": {}}}
+    )
+    return JSONResponse(body, status_code=exc.status_code, headers=exc.headers)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    fields = [".".join(str(p) for p in e["loc"]) for e in exc.errors()]
+    return JSONResponse(
+        {"error": {"code": "VALIDATION_ERROR", "message": "Invalid request", "details": {"fields": fields}}},
+        status_code=422,
+    )
+
+
+app.include_router(jobs_router)
