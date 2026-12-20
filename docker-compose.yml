@@ -1,0 +1,81 @@
+# Quire local / single-node stack. See docs/10-deployment.md.
+#   docker compose up -d                  core
+#   docker compose --profile ai up -d     + local LLM and AI worker
+x-backend: &backend
+  build: { context: ., dockerfile: infra/docker/backend.Dockerfile }
+  env_file: .env
+  environment:
+    QUIRE_VALKEY_URL: redis://valkey:6379/0
+    QUIRE_DATABASE_URL: postgresql+psycopg://quire:quire@postgres:5432/quire
+    QUIRE_DATA_DIR: /data/jobs
+    QUIRE_LLM_BASE_URL: http://ollama:11434/v1
+  volumes: [jobs:/data/jobs]
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./apps/web/out:/srv/web:ro
+      - caddy_data:/data
+    networks: [edge, internal]
+    depends_on: [api]
+
+  api:
+    <<: *backend
+    networks: [internal]
+    depends_on: [valkey, postgres]
+
+  worker-pdf:
+    <<: *backend
+    command: ["celery", "-A", "app.worker", "worker", "-Q", "pdf", "-c", "4", "--max-tasks-per-child", "50"]
+    networks: [internal]
+    mem_limit: 2g
+    pids_limit: 256
+
+  worker-office:
+    <<: *backend
+    command: ["celery", "-A", "app.worker", "worker", "-Q", "office", "-c", "2", "--max-tasks-per-child", "50"]
+    networks: [internal]
+    mem_limit: 3g
+
+  worker-ocr:
+    <<: *backend
+    command: ["celery", "-A", "app.worker", "worker", "-Q", "ocr", "-c", "2", "--max-tasks-per-child", "20"]
+    networks: [internal]
+    mem_limit: 3g
+
+  worker-ai:
+    <<: *backend
+    profiles: [ai]
+    command: ["celery", "-A", "app.worker", "worker", "-Q", "ai", "-c", "1"]
+    networks: [internal]
+
+  ollama:
+    image: ollama/ollama
+    profiles: [ai]
+    volumes: [ollama:/root/.ollama]
+    networks: [internal]
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    networks: [internal]
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment: { POSTGRES_USER: quire, POSTGRES_PASSWORD: quire, POSTGRES_DB: quire }
+    volumes: [pg:/var/lib/postgresql/data, ./apps/backend/migrations:/docker-entrypoint-initdb.d:ro]
+    networks: [internal]
+
+networks:
+  edge: {}
+  internal: { internal: true }   # workers and data stores have no internet access
+
+volumes: { jobs: {}, pg: {}, ollama: {}, caddy_data: {} }
