@@ -28,6 +28,7 @@ These docs are the foundation for the build. When code and docs disagree, fix wh
 | [0005](adr/0005-local-ai-only.md) | AI features use local open-weight models only |
 | [0006](adr/0006-ephemeral-storage.md) | Files are ephemeral: local volume, 1-hour TTL |
 | [0007](adr/0007-agentic-layer.md) | Agentic layer: local LLM, pgvector RAG, MCP server, guardrails on every AI path |
+| [0008](adr/0008-vercel-render.md) | Deploy web on Vercel and API on Render; no local Docker |
 
 To add an ADR, copy [adr/template.md](adr/template.md), take the next number, and link it here.
 
