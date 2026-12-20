@@ -15,7 +15,7 @@ Base path `/api/v1`. JSON unless noted. FastAPI serves an always-current OpenAPI
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/tools` | Registry (public subset of `tools.json`) |
+| GET | `/tools` | Registry (public subset of `tools.json`) plus `available`: whether this server can run the tool (client tools are always available) |
 | GET | `/tools/{id}` | One tool, including its options JSON Schema |
 
 ## Jobs
@@ -32,9 +32,14 @@ Base path `/api/v1`. JSON unless noted. FastAPI serves an always-current OpenAPI
 
 **202** response:
 ```json
-{ "job_id": "j_01JF…", "status": "queued", "queue_position": 3,
-  "links": { "self": "/api/v1/jobs/j_01JF…", "events": "/api/v1/jobs/j_01JF…/events" } }
+{ "job_id": "j_0193…", "job_token": "<256-bit secret, shown once>", "status": "queued", "queue_position": 3,
+  "links": { "self": "/api/v1/jobs/j_0193…", "events": "/api/v1/jobs/j_0193…/events" } }
 ```
+Every later call needs the token, either as an `X-Job-Token` header or as `?t=` (EventSource can't send headers). A wrong or missing token returns **404**, so job existence isn't leaked.
+
+**Validation order:** rate limit → tool exists and has a server engine → options schema → file count → queue cap → streamed upload with size limits → magic-byte type check (zip-bomb guard for Office files) → PDF preflight (encrypted? page count?).
+
+**Execution:** on Render free (`QUIRE_INLINE_JOBS=true`), jobs run in a thread pool inside the API process (`QUIRE_INLINE_CONCURRENCY`, default 1). The store is in memory, so a restart forgets jobs, and the janitor removes their orphaned files after 2 h. Passwords in `options` are dropped from memory as soon as the engine finishes.
 
 ### `GET /jobs/{id}`
 ```json
@@ -52,7 +57,7 @@ Events: `progress {pct, stage}`, `succeeded {artifacts}`, `failed {code}`.
 Sent with `Content-Disposition: attachment`. A **job capability token** is required: `?t=` or the `X-Job-Token` header, issued in the 202 response. Job ids alone are not secret.
 
 ### `DELETE /jobs/{id}` — delete now
-Removes the job's files immediately.
+Removes the job's files immediately (204). The web app calls this automatically right after it downloads the results into the browser.
 
 ## Workflows (signed in)
 
@@ -108,3 +113,5 @@ Removes the job's files immediately.
 | `JOB_EXPIRED` | 410 | Files were already deleted |
 | `GUARDRAIL_BLOCKED` | 422 | An AI request was blocked; `details.reason` |
 | `URL_FORBIDDEN` | 422 | SSRF guard rejected the URL |
+| `ENGINE_UNAVAILABLE` | 500 | The tool's engine isn't installed on this server |
+| `NO_IMAGES` | 500 | PDF to JPG (extract mode) found no embedded images |
