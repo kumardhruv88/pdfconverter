@@ -1,0 +1,43 @@
+/* Quire design tokens — see docs/07-ui-ux.md §2. Warm paper, ink, cobalt accent. */
+:root {
+  --paper: #f5f2ea;
+  --sheet: #ffffff;
+  --ink: #16181d;
+  --ink-2: #5a5f6b;
+  --rule: #e3ded3;
+  --accent: #2f5dff;
+  --ok: #1f8a5b;
+  --warn: #b7791f;
+  --danger: #c2410c;
+
+  --cat-organize: #6b5b95;
+  --cat-optimize: #3c7a5a;
+  --cat-convert: #2f6690;
+  --cat-edit: #9a5b2e;
+  --cat-security: #7a3b3b;
+  --cat-intelligence: #4a4ab8;
+
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-ui: 'Instrument Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --radius-sheet: 10px;
+  --radius-chip: 999px;
+  --focus-ring: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-settle: 180ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111317;
+    --sheet: #181b21;
+    --ink: #eceae4;
+    --ink-2: #a3a7b1;
+    --rule: #2a2e36;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-settle: 0ms; }
+}
