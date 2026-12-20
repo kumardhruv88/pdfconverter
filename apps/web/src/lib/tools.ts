@@ -1,14 +1,24 @@
 import { clientToolIds } from '@quire/pdf-client/ids'
 import { categories, getTool, tools, toolsForMime, type ToolDef } from '@quire/tool-registry'
+import { SERVER_READY } from './jobs'
+import { site } from './site'
 
 export { categories, getTool, tools, toolsForMime, type ToolDef }
 
-export type ToolStatus = 'ready' | 'soon'
+export type ToolStatus = 'ready' | 'needs-server' | 'soon'
 
-/** "ready" = runnable today in this build. Server tools become ready when the job API ships (Phase 1). */
+/**
+ * ready        = runnable now (in the browser, or on the configured server)
+ * needs-server = implemented on the server, but this build has no NEXT_PUBLIC_API_URL
+ * soon         = not built yet
+ */
 export function toolStatus(tool: ToolDef): ToolStatus {
-  return (clientToolIds as readonly string[]).includes(tool.id) ? 'ready' : 'soon'
+  if ((clientToolIds as readonly string[]).includes(tool.id)) return 'ready'
+  if (SERVER_READY.has(tool.id)) return site.apiUrl ? 'ready' : 'needs-server'
+  return 'soon'
 }
+
+export const runsInBrowser = (tool: ToolDef) => (clientToolIds as readonly string[]).includes(tool.id)
 
 export const toolHref = (id: string) => `/tools/${id}/`
 
