@@ -26,40 +26,107 @@ class Intent:
 
 
 INTENTS: list[Intent] = [
-    Intent("repair", 10, re.compile(r"\b(repair|fix|corrupt(ed)?|broken|damaged)\b", _I), "Recover the damaged file first"),
+    Intent(
+        "repair", 10, re.compile(r"\b(repair|fix|corrupt(ed)?|broken|damaged)\b", _I), "Recover the damaged file first"
+    ),
     Intent("merge", 20, re.compile(r"\b(merge|combine|join|stitch|into one)\b", _I), "Combine the files in order"),
     Intent("rotate", 30, re.compile(r"\b(rotate|turn|upside[- ]down|sideways)\b", _I), "Fix the page orientation"),
     Intent("crop", 32, re.compile(r"\b(crop|trim (the )?margins?)\b", _I), "Trim the margins"),
-    Intent("split", 35, re.compile(r"\b(split|separate|break (it )?(up|apart)|extract pages?)\b", _I), "Split the document"),
-    Intent("ocr", 40, re.compile(r"\b(ocr|searchable|recogni[sz]e text|selectable text|scanned)\b", _I), "Make the text searchable"),
-    Intent("redact", 50, re.compile(r"\b(redact|black ?out|remove (the )?(sensitive|personal|confidential))\b", _I), "Remove sensitive content permanently"),
+    Intent(
+        "split", 35, re.compile(r"\b(split|separate|break (it )?(up|apart)|extract pages?)\b", _I), "Split the document"
+    ),
+    Intent(
+        "ocr",
+        40,
+        re.compile(r"\b(ocr|searchable|recogni[sz]e text|selectable text|scanned)\b", _I),
+        "Make the text searchable",
+    ),
+    Intent(
+        "redact",
+        50,
+        re.compile(r"\b(redact|black ?out|remove (the )?(sensitive|personal|confidential))\b", _I),
+        "Remove sensitive content permanently",
+    ),
     Intent("translate", 55, re.compile(r"\btranslat(e|ion)\b", _I), "Translate while keeping the layout"),
     Intent("watermark", 60, re.compile(r"\b(watermark|stamp)\b", _I), "Stamp a watermark"),
-    Intent("page-numbers", 65, re.compile(r"\b(page numbers?|number (the )?pages|paginat\w*)\b", _I), "Add page numbers"),
-    Intent("compress", 70, re.compile(r"\b(compress|smaller|shrink|reduce (the )?(file )?size|too (big|large)|under \d+ ?mb|for email)\b", _I), "Reduce the file size"),
+    Intent(
+        "page-numbers", 65, re.compile(r"\b(page numbers?|number (the )?pages|paginat\w*)\b", _I), "Add page numbers"
+    ),
+    Intent(
+        "compress",
+        70,
+        re.compile(
+            r"\b(compress|smaller|shrink|reduce (the )?(file )?size|too (big|large)|under \d+ ?mb|for email)\b", _I
+        ),
+        "Reduce the file size",
+    ),
     Intent("pdf-to-pdfa", 75, re.compile(r"\b(pdf/?a|archiv\w*|long[- ]term)\b", _I), "Convert to archival PDF/A"),
-    Intent("protect", 80, re.compile(r"\b(protect|encrypt|password[- ]protect|lock (it|the file|the pdf)|add (a )?password)\b", _I), "Encrypt with a password you choose"),
-    Intent("pdf-to-word", 90, re.compile(r"\b(to|into|as) (an? )?(editable )?(word|docx?)\b|\bpdf to word\b", _I), "Convert to an editable Word document"),
-    Intent("pdf-to-excel", 90, re.compile(r"\b(to|into|as) (an? )?(excel|xlsx|spreadsheet)\b|\bextract (the )?tables?\b", _I), "Extract tables to Excel"),
-    Intent("pdf-to-powerpoint", 90, re.compile(r"\b(to|into|as) (an? )?(powerpoint|pptx?|slides)\b", _I), "Convert to slides"),
+    Intent(
+        "protect",
+        80,
+        re.compile(r"\b(protect|encrypt|password[- ]protect|lock (it|the file|the pdf)|add (a )?password)\b", _I),
+        "Encrypt with a password you choose",
+    ),
+    Intent(
+        "pdf-to-word",
+        90,
+        re.compile(r"\b(to|into|as) (an? )?(editable )?(word|docx?)\b|\bpdf to word\b", _I),
+        "Convert to an editable Word document",
+    ),
+    Intent(
+        "pdf-to-excel",
+        90,
+        re.compile(r"\b(to|into|as) (an? )?(excel|xlsx|spreadsheet)\b|\bextract (the )?tables?\b", _I),
+        "Extract tables to Excel",
+    ),
+    Intent(
+        "pdf-to-powerpoint",
+        90,
+        re.compile(r"\b(to|into|as) (an? )?(powerpoint|pptx?|slides)\b", _I),
+        "Convert to slides",
+    ),
     Intent("pdf-to-markdown", 90, re.compile(r"\b(to|into|as) markdown\b|\bpdf to md\b", _I), "Convert to Markdown"),
     Intent("pdf-to-jpg", 90, re.compile(r"\b(to|into|as) (jpe?g|png|images?)\b", _I), "Export pages as images"),
-    Intent("summarize", 95, re.compile(r"\b(summari[sz]e|summary|tl;?dr|key points)\b", _I), "Summarize with page citations"),
+    Intent(
+        "summarize",
+        95,
+        re.compile(r"\b(summari[sz]e|summary|tl;?dr|key points)\b", _I),
+        "Summarize with page citations",
+    ),
 ]
 
 REFUSALS = re.compile(
-    r"\b(crack|brute[- ]?force|guess the password|bypass (the )?(password|encryption|drm)|remove (the )?password without)\b", _I
+    r"\b(crack|brute[- ]?force|guess the password|bypass (the )?(password|encryption|drm)"
+    r"|remove (the )?password without)\b",
+    _I,
 )
 
 LANGS = {
-    "english": "en", "hindi": "hi", "spanish": "es", "french": "fr", "german": "de", "portuguese": "pt",
-    "italian": "it", "japanese": "ja", "chinese": "zh", "arabic": "ar", "russian": "ru", "bengali": "bn",
-    "tamil": "ta", "telugu": "te", "marathi": "mr", "urdu": "ur", "korean": "ko", "dutch": "nl",
+    "english": "en",
+    "hindi": "hi",
+    "spanish": "es",
+    "french": "fr",
+    "german": "de",
+    "portuguese": "pt",
+    "italian": "it",
+    "japanese": "ja",
+    "chinese": "zh",
+    "arabic": "ar",
+    "russian": "ru",
+    "bengali": "bn",
+    "tamil": "ta",
+    "telugu": "te",
+    "marathi": "mr",
+    "urdu": "ur",
+    "korean": "ko",
+    "dutch": "nl",
 }
 
 _CLAUSE_SPLIT = re.compile(r",|;|\band then\b|\bthen\b|\band\b|\balso\b|\bafter that\b", _I)
 _FILLER = re.compile(
-    r"^\s*(please|pls|can you|could you|i want to|i need to|i'd like to|help me|just|it|them|this|these|the file|the pdf|my|for me|[.!?])*\s*$", _I
+    r"^\s*(please|pls|can you|could you|i want to|i need to|i'd like to|help me|just"
+    r"|it|them|this|these|the file|the pdf|my|for me|[.!?])*\s*$",
+    _I,
 )
 # ops that need a text layer: if the input is scanned, OCR is inserted before them
 NEEDS_TEXT = {"pdf-to-word", "pdf-to-excel", "pdf-to-powerpoint", "pdf-to-markdown", "translate", "summarize", "redact"}
@@ -104,7 +171,11 @@ def _options(tool: str, goal: str) -> dict[str, Any]:
 
 def plan_with_rules(goal: str, files: list[FileFacts]) -> RulePlan:
     if REFUSALS.search(goal):
-        return RulePlan(None, 1.0, refusal="Quire can only unlock files when you know the password. It never cracks or bypasses protection.")
+        return RulePlan(
+            None,
+            1.0,
+            refusal="Quire can only unlock files when you know the password. It never cracks or bypasses protection.",
+        )
 
     matched: dict[str, Intent] = {}
     unmatched: list[str] = []

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from app.engines import GhostscriptCompress, EngineError, pick, run_engine
+from app.engines import EngineError, GhostscriptCompress, pick, run_engine
 
 
 def test_run_engine_ok(tmp_path: Path) -> None:

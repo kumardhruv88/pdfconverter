@@ -17,9 +17,22 @@ from app.registry import load_registry
 from app.workflow import Workflow, validate_workflow
 
 EXT_TO_TYPE = {
-    ".pdf": "pdf", ".docx": "docx", ".doc": "docx", ".odt": "docx", ".rtf": "docx",
-    ".pptx": "pptx", ".ppt": "pptx", ".odp": "pptx", ".xlsx": "xlsx", ".xls": "xlsx",
-    ".ods": "xlsx", ".csv": "xlsx", ".jpg": "image", ".jpeg": "image", ".png": "image", ".webp": "image",
+    ".pdf": "pdf",
+    ".docx": "docx",
+    ".doc": "docx",
+    ".odt": "docx",
+    ".rtf": "docx",
+    ".pptx": "pptx",
+    ".ppt": "pptx",
+    ".odp": "pptx",
+    ".xlsx": "xlsx",
+    ".xls": "xlsx",
+    ".ods": "xlsx",
+    ".csv": "xlsx",
+    ".jpg": "image",
+    ".jpeg": "image",
+    ".png": "image",
+    ".webp": "image",
 }
 
 
@@ -53,8 +66,14 @@ def output_path(src: Path, suffix: str, ext: str) -> Path:
 
 def list_tools() -> list[dict[str, Any]]:
     return [
-        {"id": t.id, "name": t.name, "summary": t.summary, "accepts": list(t.accepts), "produces": t.produces,
-         "options": t.options.get("properties", {})}
+        {
+            "id": t.id,
+            "name": t.name,
+            "summary": t.summary,
+            "accepts": list(t.accepts),
+            "produces": t.produces,
+            "options": t.options.get("properties", {}),
+        }
         for t in load_registry().tools.values()
         if t.mcp_exposed
     ]

@@ -81,8 +81,13 @@ def run_engine(
     preexec = _limits(mem_mb, timeout_s + 5, fsize_mb) if sys.platform != "win32" else None
     try:
         proc = subprocess.run(  # noqa: S603 - argv list, no shell
-            list(cmd), cwd=cwd, env=clean_env, capture_output=True, timeout=timeout_s,
-            preexec_fn=preexec, check=False,
+            list(cmd),
+            cwd=cwd,
+            env=clean_env,
+            capture_output=True,
+            timeout=timeout_s,
+            preexec_fn=preexec,
+            check=False,
         )
     except subprocess.TimeoutExpired as e:
         raise EngineError("ENGINE_TIMEOUT", f"{cmd[0]} exceeded {timeout_s}s") from e

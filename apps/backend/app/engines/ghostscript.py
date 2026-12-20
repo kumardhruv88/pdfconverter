@@ -25,10 +25,18 @@ class GhostscriptCompress:
         if level not in PRESETS:
             raise EngineError("VALIDATION_ERROR", f"unknown level {level}")
         return [
-            self.binary() or "gs", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-dQUIET",
-            "-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.7", f"-dPDFSETTINGS={PRESETS[level]}",
-            "-dDetectDuplicateImages=true", "-dCompressFonts=true",
-            f"-sOutputFile={dst}", str(src),
+            self.binary() or "gs",
+            "-dSAFER",
+            "-dBATCH",
+            "-dNOPAUSE",
+            "-dQUIET",
+            "-sDEVICE=pdfwrite",
+            "-dCompatibilityLevel=1.7",
+            f"-dPDFSETTINGS={PRESETS[level]}",
+            "-dDetectDuplicateImages=true",
+            "-dCompressFonts=true",
+            f"-sOutputFile={dst}",
+            str(src),
         ]
 
     def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]:
@@ -36,7 +44,9 @@ class GhostscriptCompress:
         for i, src in enumerate(inputs):
             dst = ctx.workdir / "out" / f"{src.stem}_compressed.pdf"
             dst.parent.mkdir(parents=True, exist_ok=True)
-            run_engine(self.command(src, dst, options.get("level", "recommended")), cwd=ctx.workdir, timeout_s=ctx.timeout_s)
+            run_engine(
+                self.command(src, dst, options.get("level", "recommended")), cwd=ctx.workdir, timeout_s=ctx.timeout_s
+            )
             # never hand back a bigger file than we received
             if dst.stat().st_size >= src.stat().st_size:
                 shutil.copyfile(src, dst)

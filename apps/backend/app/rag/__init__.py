@@ -5,4 +5,13 @@ from app.rag.chunking import Chunk, Element, chunk_elements
 from app.rag.fusion import reciprocal_rank_fusion
 from app.rag.store import MemoryStore
 
-__all__ = ["Answer", "Chunk", "Element", "MemoryStore", "answer", "chunk_elements", "reciprocal_rank_fusion", "retrieve"]
+__all__ = [
+    "Answer",
+    "Chunk",
+    "Element",
+    "MemoryStore",
+    "answer",
+    "chunk_elements",
+    "reciprocal_rank_fusion",
+    "retrieve",
+]

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from app.guardrails.base import GuardResult
 from app.registry import Registry
-from app.workflow import PROMPT, MAX_STEPS, Workflow, validate_workflow
+from app.workflow import MAX_STEPS, PROMPT, Workflow, validate_workflow
 
 DESTRUCTIVE = {"redact", "protect", "unlock"}
 
@@ -31,7 +31,9 @@ def guard_plan(
             continue
         for key in tool.secret_fields:
             if key in step.options and step.options[key] != PROMPT:
-                results.append(GuardResult.block("secret", f"Step {i + 1}: '{key}' must be entered by you, not by the agent"))
+                results.append(
+                    GuardResult.block("secret", f"Step {i + 1}: '{key}' must be entered by you, not by the agent")
+                )
             if key in step.options or key in tool.options.get("required", []):
                 step.options[key] = PROMPT  # always asked from the user at run time
 

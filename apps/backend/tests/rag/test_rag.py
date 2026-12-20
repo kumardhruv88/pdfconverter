@@ -8,7 +8,9 @@ from app.rag import Element, MemoryStore, answer, chunk_elements, reciprocal_ran
 DOC = [
     Element("heading", "Lease Agreement", 1, 1),
     Element("heading", "7. Termination", 3, 2),
-    Element("paragraph", "Either party may terminate this lease with thirty days written notice to the other party.", 3),
+    Element(
+        "paragraph", "Either party may terminate this lease with thirty days written notice to the other party.", 3
+    ),
     Element("heading", "8. Pets", 4, 2),
     Element("paragraph", "Pets are allowed with a refundable deposit of two hundred euros.", 4),
     Element("table", "| Fee | Amount |\n|---|---|\n| Late rent | 50 EUR |", 5),

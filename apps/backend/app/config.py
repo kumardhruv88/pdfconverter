@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="QUIRE_", env_file=".env", extra="ignore")
 
     env: str = "dev"
-    secret_key: str = "dev-insecure-change-me"
+    secret_key: str = "dev-insecure-change-me"  # noqa: S105 - dev default; prod must set QUIRE_SECRET_KEY
     data_dir: Path = Path("./data/jobs")
     job_ttl_minutes: int = 60
     max_file_mb: int = 100

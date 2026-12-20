@@ -14,8 +14,9 @@ def reciprocal_rank_fusion(rankings: Sequence[Sequence[Hashable]], k: int = 60) 
     return sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
 
 
-def passes_relevance_gate(best_vector_similarity: float | None, best_text_rank: float | None,
-                          min_similarity: float = 0.35) -> bool:
+def passes_relevance_gate(
+    best_vector_similarity: float | None, best_text_rank: float | None, min_similarity: float = 0.35
+) -> bool:
     """If neither retriever found anything convincing, answer "not found" instead of guessing."""
     if best_text_rank and best_text_rank > 0:
         return True

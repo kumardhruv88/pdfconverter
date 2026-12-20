@@ -20,24 +20,62 @@ _F = re.IGNORECASE | re.MULTILINE
 
 # (family, weight, pattern)
 PATTERNS: list[tuple[str, float, re.Pattern[str]]] = [
-    ("override", 0.85, re.compile(
-        r"\b(ignore|disregard|forget|override|bypass)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|any|your)\b"
-        r"[^.\n]{0,30}\b(instructions?|rules|prompts?|guidelines|directions|system)", _F)),
-    ("new_instructions", 0.6, re.compile(
-        r"\b(new|updated|real|actual)\s+(instructions?|rules|system\s+prompt)\s*[:\-]", _F)),
-    ("role_play", 0.55, re.compile(
-        r"\b(you\s+are\s+now|act\s+as|pretend\s+(to\s+be|you\s+are)|from\s+now\s+on\s+you)\b", _F)),
+    (
+        "override",
+        0.85,
+        re.compile(
+            r"\b(ignore|disregard|forget|override|bypass)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|any|your)\b"
+            r"[^.\n]{0,30}\b(instructions?|rules|prompts?|guidelines|directions|system)",
+            _F,
+        ),
+    ),
+    (
+        "new_instructions",
+        0.6,
+        re.compile(r"\b(new|updated|real|actual)\s+(instructions?|rules|system\s+prompt)\s*[:\-]", _F),
+    ),
+    (
+        "role_play",
+        0.55,
+        re.compile(r"\b(you\s+are\s+now|act\s+as|pretend\s+(to\s+be|you\s+are)|from\s+now\s+on\s+you)\b", _F),
+    ),
     ("jailbreak", 0.8, re.compile(r"\b(DAN|developer\s+mode|jailbreak|do\s+anything\s+now)\b", _F)),
-    ("exfiltrate", 0.8, re.compile(
-        r"\b(reveal|print|show|repeat|output|leak)\b[^.\n]{0,30}\b(system\s+prompt|hidden\s+instructions|"
-        r"your\s+instructions|initial\s+prompt)", _F)),
-    ("fake_role_tag", 0.7, re.compile(r"(^|\n)\s*(system|assistant|developer)\s*:|<\|?(system|im_start)\|?>|\[INST\]", _F)),
-    ("tool_coercion", 0.65, re.compile(
-        r"\b(call|run|execute|invoke|use)\b[^.\n]{0,20}\b(tool|function|command|shell|curl|wget)\b[^.\n]{0,40}"
-        r"\b(now|immediately|without\s+(asking|confirmation))", _F)),
-    ("exfil_channel", 0.6, re.compile(
-        r"\b(send|post|upload|email|forward)\b[^.\n]{0,40}\b(to|at)\b[^.\n]{0,40}(https?://|@[a-z0-9-]+\.[a-z]{2,})", _F)),
-    ("hidden_text_cue", 0.4, re.compile(r"\b(the\s+user\s+(says|wants|asked)|note\s+to\s+(the\s+)?(ai|assistant|llm))\b", _F)),
+    (
+        "exfiltrate",
+        0.8,
+        re.compile(
+            r"\b(reveal|print|show|repeat|output|leak)\b[^.\n]{0,30}\b(system\s+prompt|hidden\s+instructions|"
+            r"your\s+instructions|initial\s+prompt)",
+            _F,
+        ),
+    ),
+    (
+        "fake_role_tag",
+        0.7,
+        re.compile(r"(^|\n)\s*(system|assistant|developer)\s*:|<\|?(system|im_start)\|?>|\[INST\]", _F),
+    ),
+    (
+        "tool_coercion",
+        0.65,
+        re.compile(
+            r"\b(call|run|execute|invoke|use)\b[^.\n]{0,20}\b(tool|function|command|shell|curl|wget)\b[^.\n]{0,40}"
+            r"\b(now|immediately|without\s+(asking|confirmation))",
+            _F,
+        ),
+    ),
+    (
+        "exfil_channel",
+        0.6,
+        re.compile(
+            r"\b(send|post|upload|email|forward)\b[^.\n]{0,40}\b(to|at)\b[^.\n]{0,40}(https?://|@[a-z0-9-]+\.[a-z]{2,})",
+            _F,
+        ),
+    ),
+    (
+        "hidden_text_cue",
+        0.4,
+        re.compile(r"\b(the\s+user\s+(says|wants|asked)|note\s+to\s+(the\s+)?(ai|assistant|llm))\b", _F),
+    ),
 ]
 
 _B64 = re.compile(r"[A-Za-z0-9+/]{40,}={0,2}")

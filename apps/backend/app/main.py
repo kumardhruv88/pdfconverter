@@ -63,8 +63,16 @@ def healthz() -> dict[str, str]:
 def list_tools() -> list[dict[str, Any]]:
     reg = load_registry()
     return [
-        {"id": t.id, "name": t.name, "category": t.category, "runtime": t.runtime,
-         "accepts": t.accepts, "produces": t.produces, "summary": t.summary, "phase": t.phase}
+        {
+            "id": t.id,
+            "name": t.name,
+            "category": t.category,
+            "runtime": t.runtime,
+            "accepts": t.accepts,
+            "produces": t.produces,
+            "summary": t.summary,
+            "phase": t.phase,
+        }
         for t in reg.tools.values()
     ]
 

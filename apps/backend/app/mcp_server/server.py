@@ -60,7 +60,9 @@ def build_server() -> Any:
         paths = [t.safe_path(p) for p in file_paths]
         files = [("files", (p.name, p.read_bytes())) for p in paths]
         with httpx.Client(timeout=600) as client:
-            r = client.post(f"{api}/api/v1/jobs", data={"tool": tool, "options": json.dumps(options or {})}, files=files)
+            r = client.post(
+                f"{api}/api/v1/jobs", data={"tool": tool, "options": json.dumps(options or {})}, files=files
+            )
             if r.status_code >= 400:
                 return {"error": r.json().get("detail", r.text)}
             job = r.json()

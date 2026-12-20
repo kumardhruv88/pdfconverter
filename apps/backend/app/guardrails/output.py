@@ -11,8 +11,54 @@ _CITE = re.compile(r"\[p\.\s*(\d+)\]")
 _WORD = re.compile(r"[a-z0-9]+")
 _SENT = re.compile(r"(?<=[.!?])(?<!\[p\.)\s+")  # don't split inside "[p. 3]"
 _STOP = frozenset(
-    "a an the and or of to in on for with is are was were be been it this that these those as at by from "
-    "not no yes do does did has have had can could should would will may might must its their there".split()
+    [
+        "a",
+        "an",
+        "the",
+        "and",
+        "or",
+        "of",
+        "to",
+        "in",
+        "on",
+        "for",
+        "with",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "it",
+        "this",
+        "that",
+        "these",
+        "those",
+        "as",
+        "at",
+        "by",
+        "from",
+        "not",
+        "no",
+        "yes",
+        "do",
+        "does",
+        "did",
+        "has",
+        "have",
+        "had",
+        "can",
+        "could",
+        "should",
+        "would",
+        "will",
+        "may",
+        "might",
+        "must",
+        "its",
+        "their",
+        "there",
+    ]
 )
 
 
@@ -55,7 +101,9 @@ def grounding_guard(answer: str, sources: list[Source], min_overlap: float = 0.5
         (kept if support >= min_overlap else dropped).append(sentence)
     ratio = (scored - len(dropped)) / scored if scored else 0.0
     if ratio < 0.5:
-        return GuardResult.block("grounding", "Answer is not supported by the document", score=1 - ratio, dropped=dropped)
+        return GuardResult.block(
+            "grounding", "Answer is not supported by the document", score=1 - ratio, dropped=dropped
+        )
     return GuardResult.ok("grounding", text=" ".join(kept), dropped=dropped, supported_ratio=round(ratio, 3))
 
 

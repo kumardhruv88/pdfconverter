@@ -48,9 +48,7 @@ def chunk_elements(elements: list[Element], max_tokens: int = 450, overlap_token
     def flush() -> None:
         if not buf:
             return
-        chunks.append(
-            Chunk("\n\n".join(e.text for e in buf), buf[0].page, buf[-1].page, heading_path())
-        )
+        chunks.append(Chunk("\n\n".join(e.text for e in buf), buf[0].page, buf[-1].page, heading_path()))
         # carry a tail of the previous chunk forward as overlap (paragraph granularity)
         tail: list[Element] = []
         for e in reversed(buf):
