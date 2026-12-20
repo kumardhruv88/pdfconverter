@@ -32,3 +32,8 @@ coverage/
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+
+# next / python build output
+build/
+next-env.d.ts
+*.tsbuildinfo
