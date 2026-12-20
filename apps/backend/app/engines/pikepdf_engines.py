@@ -178,3 +178,43 @@ class PikepdfUnlock:
         with _open(src, options.get("password") or "") as pdf:
             pdf.save(dst)  # saving without `encryption=` writes an unencrypted file
         return [dst]
+
+
+class PikepdfExtractImages:
+    """PDF to JPG, mode "extract": pull embedded images out in their original encoding."""
+
+    id = "pikepdf-extract-images"
+    license = "MPL-2.0"
+
+    def available(self) -> bool:
+        return _available()
+
+    def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]:
+        import pikepdf
+
+        if options.get("mode", "pages") != "extract":
+            raise EngineError("VALIDATION_ERROR", "page rendering runs in the browser")
+        outdir = ctx.workdir / "out"
+        outdir.mkdir(parents=True, exist_ok=True)
+        outputs: list[Path] = []
+        seen: set[tuple[int, int]] = set()
+        for src in inputs:
+            with _open(src) as pdf:
+                for pno, page in enumerate(pdf.pages, start=1):
+                    images = page.get_images() if hasattr(page, "get_images") else page.images
+                    for k, (_, raw) in enumerate(images.items(), start=1):
+                        if raw.objgen in seen:
+                            continue
+                        seen.add(raw.objgen)
+                        try:
+                            written = pikepdf.PdfImage(raw).extract_to(
+                                fileprefix=str(outdir / f"{src.stem}_p{pno:03d}_{k}")
+                            )
+                        except Exception:  # noqa: BLE001,S112 - exotic encodings are skipped
+                            continue
+                        outputs.append(Path(written))
+                        if len(outputs) >= 500:
+                            return outputs
+        if not outputs:
+            raise EngineError("NO_IMAGES", "no embedded images found")
+        return outputs

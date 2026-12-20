@@ -32,6 +32,7 @@ const ERRORS: Record<string, string> = {
   ENGINE_UNAVAILABLE: 'This tool is not available on the server right now.',
   CONNECTION_LOST: 'Lost the connection to the server. Try again.',
   NO_SERVER: 'This tool needs the Quire server, which is not configured in this build.',
+  NO_IMAGES: 'No embedded images were found in this PDF. Try the “pages” mode instead.',
 }
 
 async function runAny(tool: ReturnType<typeof getTool> & object, files: File[], options: Record<string, unknown>,
