@@ -3,20 +3,46 @@
 import { ArrowDown, ArrowUp, Download, FileText, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Output } from '@quire/pdf-client/types'
+import { runServerTool } from '@/lib/jobs'
 import { runClientTool } from '@/lib/pdf-runner'
+import { pdfToImages } from '@/lib/pdfjs'
 import { defaultsFor, fieldsFor, toOptions } from '@/lib/schema-form'
-import { acceptFor, getTool, toolHref, toolStatus, tools } from '@/lib/tools'
+import { acceptFor, getTool, runsInBrowser, toolHref, toolStatus, tools } from '@/lib/tools'
+import { zipOutputs } from '@/lib/zip'
 import { DropZone } from './drop-zone'
 import { useFiles } from './files-provider'
 import { OptionsForm } from './options-form'
+import { PageGrid } from './page-grid'
 import { PrivacyBadge } from './privacy-badge'
 
+/** Error codes (docs/06) -> human copy. */
 const ERRORS: Record<string, string> = {
   PDF_ENCRYPTED: 'This PDF is password-protected. Unlock it first, then try again.',
+  WRONG_PASSWORD: 'That password is not correct.',
   PDF_CORRUPT: 'This PDF looks damaged. Try Repair PDF first.',
-  VALIDATION_ERROR: 'Some options are invalid. Check the highlighted values.',
+  VALIDATION_ERROR: 'Some options are invalid. Check the values and try again.',
+  UNSUPPORTED_TYPE: 'This file type is not supported by this tool.',
+  FILE_TOO_LARGE: 'This file is too large for the server. Try compressing or splitting it first.',
+  TOO_MANY_PAGES: 'This document has too many pages for this tool.',
+  RATE_LIMITED: 'Too many requests. Wait a minute and try again.',
+  QUEUE_FULL: 'The server is busy. Try again in a minute.',
+  ENGINE_TIMEOUT: 'This took too long and was stopped. Try a smaller file.',
+  ENGINE_UNAVAILABLE: 'This tool is not available on the server right now.',
+  CONNECTION_LOST: 'Lost the connection to the server. Try again.',
+  NO_SERVER: 'This tool needs the Quire server, which is not configured in this build.',
+}
+
+async function runAny(tool: ReturnType<typeof getTool> & object, files: File[], options: Record<string, unknown>,
+  progress: (pct: number, stage: string) => void): Promise<Output[]> {
+  if (tool.id === 'pdf-to-jpg') {
+    if (options.mode === 'extract') return runServerTool(tool.id, files, options, progress)
+    const out: Output[] = []
+    for (const f of files) out.push(...(await pdfToImages(f, options as { dpi?: number; format?: 'jpg' | 'png' }, progress)))
+    return out
+  }
+  return runsInBrowser(tool) ? runClientTool(tool.id, files, options, progress) : runServerTool(tool.id, files, options, progress)
 }
 
 const mb = (n: number) => `${(n / 1_048_576).toFixed(n > 10_485_760 ? 0 : 1)} MB`
@@ -31,8 +57,10 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const [progress, setProgress] = useState<{ pct: number; stage: string } | null>(null)
   const [outputs, setOutputs] = useState<(Output & { url: string })[]>([])
   const [error, setError] = useState<string | null>(null)
-  const ready = toolStatus(tool) === 'ready'
+  const status = toolStatus(tool)
+  const ready = status === 'ready'
   const ordered = tool.multiFile === 'ordered'
+  const onGrid = useCallback((order: number[], rotations: number[]) => setValues((v) => ({ ...v, order, rotations })), [])
 
   useEffect(() => () => outputs.forEach((o) => URL.revokeObjectURL(o.url)), [outputs])
 
@@ -49,11 +77,17 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     setOutputs([])
     setProgress({ pct: 0, stage: 'Starting' })
     try {
-      const result = await runClientTool(tool.id, files, toOptions(fields, values), (pct, stage) => setProgress({ pct, stage }))
+      const options = tool.id === 'organize' ? { order: values.order, rotations: values.rotations } : toOptions(fields, values)
+      const result = await runAny(tool, files, options, (pct, stage) => setProgress({ pct, stage }))
       setOutputs(result.map((o) => ({ ...o, url: URL.createObjectURL(new Blob([o.bytes as BlobPart], { type: o.mime })) })))
     } catch (e) {
       const code = (e as { code?: string }).code ?? ''
-      setError(ERRORS[code] ?? 'Something went wrong while processing. Your file never left this device.')
+      setError(
+        ERRORS[code] ??
+          (runsInBrowser(tool)
+            ? 'Something went wrong while processing. Your file never left this device.'
+            : 'Something went wrong on the server. Please try again.'),
+      )
     } finally {
       setProgress(null)
     }
@@ -64,7 +98,14 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     router.push(toolHref(nextId))
   }
 
-  const nextTools = tools.filter((t) => t.id !== tool.id && t.accepts.includes('pdf') && toolStatus(t) === 'ready')
+  const pdfResults = outputs.length > 0 && outputs.every((o) => o.mime === 'application/pdf')
+  const nextTools = pdfResults ? tools.filter((t) => t.id !== tool.id && t.accepts.includes('pdf') && toolStatus(t) === 'ready') : []
+  const downloadAll = () => {
+    const url = URL.createObjectURL(zipOutputs(outputs))
+    const a = Object.assign(document.createElement('a'), { href: url, download: `quire_${tool.id}_${outputs.length}-files.zip` })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
   const minFiles = ordered && tool.id === 'merge' ? 2 : 1
   const canRun = ready && files.length >= minFiles && !progress
 
@@ -99,7 +140,11 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
             ))}
           </ul>
         )}
-        <DropZone onFiles={addFiles} accept={acceptFor(tool)} multiple={tool.multiFile !== 'none'} compact={files.length > 0} />
+        {tool.id === 'organize' && files[0] ? (
+          <PageGrid file={files[0]} onChange={onGrid} />
+        ) : (
+          <DropZone onFiles={addFiles} accept={acceptFor(tool)} multiple={tool.multiFile !== 'none'} compact={files.length > 0} />
+        )}
         {files.length > 0 && (
           <button onClick={() => setFiles([])} className="flex items-center gap-1 text-xs text-ink-2 hover:text-danger">
             <Trash2 size={12} /> Clear all
@@ -120,7 +165,9 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           </button>
         ) : (
           <p className="rounded-md bg-paper p-3 text-sm text-ink-2">
-            This tool is being built (phase {tool.phase}). Server tools go live once the job API ships.
+            {status === 'needs-server'
+              ? 'This tool runs on the Quire server, which this deployment has not configured.'
+              : `This tool is being built (roadmap phase ${tool.phase}).`}
           </p>
         )}
         {ready && files.length < minFiles && <p className="text-xs text-ink-2">Add {minFiles === 2 ? 'at least 2 files' : 'a file'} to start.</p>}
@@ -130,6 +177,11 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
       {outputs.length > 0 && (
         <section aria-label="Result" className="animate-settle space-y-4 lg:col-span-2">
           <h2 className="font-display text-3xl">Done.</h2>
+          {outputs.length > 1 && (
+            <button onClick={downloadAll} className="inline-flex items-center gap-2 rounded-full border border-ink px-4 py-2">
+              <Download size={16} /> Download all ({outputs.length} files, .zip)
+            </button>
+          )}
           <ul className="space-y-2">
             {outputs.map((o) => (
               <li key={o.name}>
@@ -140,7 +192,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
             ))}
           </ul>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-ink-2">Continue with</span>
+            {nextTools.length > 0 && <span className="text-ink-2">Continue with</span>}
             {nextTools.map((t) => (
               <button key={t.id} onClick={() => continueWith(t.id)} className="rounded-full border border-rule px-3 py-1 hover:border-ink-2">
                 {t.name}
