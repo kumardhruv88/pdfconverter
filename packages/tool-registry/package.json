@@ -1,0 +1,9 @@
+{
+  "name": "@quire/tool-registry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": { ".": "./src/index.ts", "./tools.json": "./tools.json" },
+  "scripts": { "test": "node scripts/check.mjs", "lint": "node scripts/check.mjs" }
+}

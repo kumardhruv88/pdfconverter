@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Quire tool registry",
+  "type": "object",
+  "required": ["version", "product", "categories", "types", "tools"],
+  "properties": {
+    "version": { "const": 1 },
+    "product": { "type": "string" },
+    "categories": {
+      "type": "array",
+      "items": { "type": "object", "required": ["id", "name", "ink"],
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "ink": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" } } }
+    },
+    "types": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "category", "runtime", "accepts", "produces", "multiFile", "phase", "agentCallable", "mcpExposed", "summary", "keywords", "options"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "name": { "type": "string" },
+          "category": { "type": "string" },
+          "runtime": { "enum": ["client", "server", "hybrid"] },
+          "queue": { "enum": [null, "pdf", "office", "ocr", "render", "ai"] },
+          "accepts": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "produces": { "type": "string" },
+          "multiFile": { "enum": ["none", "ordered", "batch"] },
+          "phase": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "agentCallable": { "type": "boolean" },
+          "mcpExposed": { "type": "boolean" },
+          "summary": { "type": "string", "maxLength": 120 },
+          "keywords": { "type": "array", "items": { "type": "string" } },
+          "options": { "type": "object", "description": "JSON Schema for the tool's options. Fields with x-secret must never be set by the agent." }
+        }
+      }
+    }
+  }
+}
