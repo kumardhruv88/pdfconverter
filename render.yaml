@@ -1,0 +1,29 @@
+# Render Blueprint for the Quire API. Render builds the Docker image on its side;
+# nothing needs to be installed locally. Docs: docs/10-deployment.md
+services:
+  - type: web
+    name: quire-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/docker/backend.Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: QUIRE_ENV
+        value: prod
+      - key: QUIRE_SECRET_KEY
+        generateValue: true
+      - key: QUIRE_CORS_ORIGINS
+        sync: false # JSON list, e.g. ["https://quire.vercel.app"]
+      - key: QUIRE_ALLOW_COPYLEFT
+        value: "true"
+      - key: QUIRE_LLM_MODEL
+        value: "" # no LLM on the free plan: the agent uses its rules planner
+      # Phase 1 (job queue) and Phase 4 (RAG) add these. Wire them from a Render
+      # Key Value instance and a Postgres database when those phases land:
+      # - key: QUIRE_VALKEY_URL
+      #   fromService: { type: keyvalue, name: quire-kv, property: connectionString }
+      # - key: QUIRE_DATABASE_URL
+      #   fromDatabase: { name: quire-db, property: connectionString }
