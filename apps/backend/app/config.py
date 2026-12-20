@@ -1,0 +1,39 @@
+"""Runtime configuration (12-factor). Every field maps to a QUIRE_* env var; see .env.example."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="QUIRE_", env_file=".env", extra="ignore")
+
+    env: str = "dev"
+    secret_key: str = "dev-insecure-change-me"
+    data_dir: Path = Path("./data/jobs")
+    job_ttl_minutes: int = 60
+    max_file_mb: int = 100
+    max_job_mb: int = 300
+    max_pages_heavy: int = 500
+    allow_copyleft: bool = True
+    cors_origins: list[str] = ["http://localhost:3000"]
+
+    valkey_url: str = "redis://localhost:6379/0"
+    database_url: str = "postgresql+psycopg://quire:quire@localhost:5432/quire"
+
+    llm_base_url: str = "http://localhost:11434/v1"
+    llm_model: str = ""  # empty = AI features use non-LLM fallbacks
+    embed_model: str = "nomic-embed-text"
+    embed_dim: int = 768
+    rag_session_ttl_hours: int = 24
+    guard_mask_pii_in_answers: bool = False
+
+    @property
+    def llm_enabled(self) -> bool:
+        return bool(self.llm_model)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
