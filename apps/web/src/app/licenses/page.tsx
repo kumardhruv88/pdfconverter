@@ -1,0 +1,42 @@
+import type { Metadata } from 'next'
+import { site } from '@/lib/site'
+
+export const metadata: Metadata = { title: 'Licenses' }
+
+const ENGINES = [
+  ['pdf-lib', 'MIT', 'In-browser merge, rotate, page numbers, watermark'],
+  ['PDF.js', 'Apache-2.0', 'Rendering and text extraction'],
+  ['qpdf / pikepdf', 'Apache-2.0 / MPL-2.0', 'Repair, encryption, structure'],
+  ['Ghostscript', 'AGPL-3.0', 'Compression, PDF/A'],
+  ['PyMuPDF', 'AGPL-3.0', 'True redaction, text positions'],
+  ['LibreOffice', 'MPL-2.0', 'Office ↔ PDF'],
+  ['OCRmyPDF + Tesseract', 'MPL-2.0 / Apache-2.0', 'OCR'],
+  ['Docling', 'MIT', 'Tables and Markdown'],
+  ['Ollama', 'MIT', 'Local AI runtime'],
+]
+
+export default function LicensesPage() {
+  return (
+    <div className="max-w-3xl space-y-6 pt-16">
+      <h1 className="font-display text-5xl tracking-tight">Licenses</h1>
+      <p className="text-lg text-ink-2">
+        Quire’s own code is MIT. Some engines are AGPL. As that license requires, the complete source of this service is
+        available at <a className="text-accent" href={site.sourceUrl}>{site.sourceUrl}</a>.
+      </p>
+      <table className="w-full text-left text-sm">
+        <thead className="text-ink-2">
+          <tr><th className="py-2">Engine</th><th>License</th><th>Used for</th></tr>
+        </thead>
+        <tbody>
+          {ENGINES.map(([name, lic, use]) => (
+            <tr key={name} className="border-t border-rule">
+              <td className="py-2 font-medium">{name}</td>
+              <td className="font-mono text-xs">{lic}</td>
+              <td className="text-ink-2">{use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
