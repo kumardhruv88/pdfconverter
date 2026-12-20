@@ -1,0 +1,29 @@
+# goal -> expected tool sequence (rules planner, plain text PDF input unless noted)
+- goal: "compress this pdf"
+  steps: [compress]
+- goal: "merge these files, add page numbers and compress them"
+  steps: [merge, page-numbers, compress]
+- goal: "password protect it and make it smaller"
+  steps: [compress, protect]
+- goal: "make it searchable"
+  steps: [ocr]
+- goal: "convert to word"
+  steps: [pdf-to-word]
+  scanned: true
+  expect: [ocr, pdf-to-word]
+- goal: "translate into hindi"
+  steps: [translate]
+- goal: "stamp it CONFIDENTIAL and protect it"
+  steps: [watermark, protect]
+- goal: "rotate the pages 180 degrees"
+  steps: [rotate]
+- goal: "extract the tables"
+  steps: [pdf-to-excel]
+- goal: "give me a short summary"
+  steps: [summarize]
+- goal: "fix this broken file then make it pdf/a"
+  steps: [repair, pdf-to-pdfa]
+- goal: "number the pages"
+  steps: [page-numbers]
+  input: docx
+  expect: [word-to-pdf, page-numbers]
