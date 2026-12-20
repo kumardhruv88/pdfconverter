@@ -1,0 +1,65 @@
+/** Turns a tool's options JSON Schema (from the registry) into form field descriptors. */
+
+type Schema = {
+  type?: string
+  enum?: (string | number)[]
+  default?: unknown
+  minimum?: number
+  maximum?: number
+  maxLength?: number
+  items?: Schema
+  'x-ui'?: string
+  'x-secret'?: boolean
+}
+
+export type Field =
+  | { key: string; label: string; kind: 'choice'; options: (string | number)[]; default: string | number }
+  | { key: string; label: string; kind: 'toggle'; default: boolean }
+  | { key: string; label: string; kind: 'number'; min?: number; max?: number; step: number; default: number }
+  | { key: string; label: string; kind: 'text' | 'password' | 'page-range' | 'list'; default: string; required: boolean }
+
+export const humanize = (key: string) =>
+  key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase())
+
+export function fieldsFor(options: Record<string, unknown>): Field[] {
+  const props = (options.properties ?? {}) as Record<string, Schema>
+  const required = new Set((options.required ?? []) as string[])
+  return Object.entries(props).map(([key, s]): Field => {
+    const label = humanize(key)
+    if (s.enum) return { key, label, kind: 'choice', options: s.enum, default: (s.default as string | number) ?? s.enum[0]! }
+    if (s.type === 'boolean') return { key, label, kind: 'toggle', default: Boolean(s.default) }
+    if (s.type === 'integer' || s.type === 'number') {
+      const fallback = s.minimum ?? 0
+      return { key, label, kind: 'number', min: s.minimum, max: s.maximum, step: s.type === 'integer' ? 1 : 0.05, default: (s.default as number) ?? fallback }
+    }
+    if (s.type === 'array') {
+      const d = Array.isArray(s.default) ? (s.default as string[]).join(', ') : ''
+      return { key, label, kind: 'list', default: d, required: required.has(key) }
+    }
+    const kind = s['x-secret'] ? 'password' : s['x-ui'] === 'page-range' ? 'page-range' : 'text'
+    return { key, label, kind, default: (s.default as string) ?? '', required: required.has(key) }
+  })
+}
+
+export function defaultsFor(fields: Field[]): Record<string, unknown> {
+  return Object.fromEntries(fields.map((f) => [f.key, f.default]))
+}
+
+/** Form state -> typed options payload (drops empty optional strings, splits lists). */
+export function toOptions(fields: Field[], values: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const f of fields) {
+    const v = values[f.key]
+    if (f.kind === 'list') {
+      const items = String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+      if (items.length) out[f.key] = items
+    } else if (f.kind === 'number') {
+      out[f.key] = Number(v)
+    } else if (f.kind === 'text' || f.kind === 'password' || f.kind === 'page-range') {
+      if (String(v ?? '') !== '' || f.required) out[f.key] = String(v ?? '')
+    } else {
+      out[f.key] = v
+    }
+  }
+  return out
+}
