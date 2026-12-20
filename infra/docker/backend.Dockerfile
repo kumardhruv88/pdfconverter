@@ -14,11 +14,12 @@ RUN useradd --uid 10001 --create-home quire
 WORKDIR /app
 COPY apps/backend/pyproject.toml ./
 COPY packages/tool-registry/tools.json /packages/tool-registry/tools.json
-RUN pip install ".[worker,mcp]" uv
+RUN pip install ".[worker,mcp]"
 COPY apps/backend/app ./app
 COPY apps/backend/migrations ./migrations
 
 ENV QUIRE_REGISTRY_PATH=/packages/tool-registry/tools.json
 USER quire
+# Render (and most PaaS) inject $PORT; default 8000 for docker-compose.
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips=*"]
