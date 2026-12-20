@@ -9,7 +9,7 @@ from app.guardrails.base import GuardResult
 
 _CITE = re.compile(r"\[p\.\s*(\d+)\]")
 _WORD = re.compile(r"[a-z0-9]+")
-_SENT = re.compile(r"(?<=[.!?])\s+")
+_SENT = re.compile(r"(?<=[.!?])(?<!\[p\.)\s+")  # don't split inside "[p. 3]"
 _STOP = frozenset(
     "a an the and or of to in on for with is are was were be been it this that these those as at by from "
     "not no yes do does did has have had can could should would will may might must its their there".split()
@@ -44,15 +44,16 @@ def grounding_guard(answer: str, sources: list[Source], min_overlap: float = 0.5
     for s in sources:
         vocab |= _content_words(s.text)
     kept, dropped = [], []
+    scored = 0  # sentences with content words; filler like "Sure." doesn't count either way
     for sentence in filter(None, (x.strip() for x in _SENT.split(answer))):
         words = _content_words(_CITE.sub("", sentence))
         if not words:
             kept.append(sentence)
             continue
+        scored += 1
         support = len(words & vocab) / len(words)
         (kept if support >= min_overlap else dropped).append(sentence)
-    total = len(kept) + len(dropped)
-    ratio = len(kept) / total if total else 1.0
+    ratio = (scored - len(dropped)) / scored if scored else 0.0
     if ratio < 0.5:
         return GuardResult.block("grounding", "Answer is not supported by the document", score=1 - ratio, dropped=dropped)
     return GuardResult.ok("grounding", text=" ".join(kept), dropped=dropped, supported_ratio=round(ratio, 3))
