@@ -1,4 +1,4 @@
-import registry from '../tools.json' with { type: 'json' }
+import registry from '../tools.json'
 
 export type Runtime = 'client' | 'server' | 'hybrid'
 export type Queue = 'pdf' | 'office' | 'ocr' | 'render' | 'ai' | null
