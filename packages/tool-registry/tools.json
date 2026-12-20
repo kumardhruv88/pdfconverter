@@ -195,8 +195,24 @@
             "type": "array",
             "items": {
               "type": "integer",
-              "minimum": 1
-            }
+              "minimum": 0
+            },
+            "maxItems": 5000,
+            "x-ui": "hidden",
+            "description": "1-based source pages in the new order; 0 inserts a blank page"
+          },
+          "rotations": {
+            "type": "array",
+            "items": {
+              "enum": [
+                0,
+                90,
+                180,
+                270
+              ]
+            },
+            "maxItems": 5000,
+            "x-ui": "hidden"
           }
         }
       }

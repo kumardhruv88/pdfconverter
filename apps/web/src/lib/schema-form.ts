@@ -24,7 +24,10 @@ export const humanize = (key: string) =>
 export function fieldsFor(options: Record<string, unknown>): Field[] {
   const props = (options.properties ?? {}) as Record<string, Schema>
   const required = new Set((options.required ?? []) as string[])
-  return Object.entries(props).map(([key, s]): Field => {
+  // x-ui: hidden = set by a custom UI (e.g. Organize's page grid), not the generic form
+  return Object.entries(props)
+    .filter(([, s]) => s['x-ui'] !== 'hidden')
+    .map(([key, s]): Field => {
     const label = humanize(key)
     if (s.enum) return { key, label, kind: 'choice', options: s.enum, default: (s.default as string | number) ?? s.enum[0]! }
     if (s.type === 'boolean') return { key, label, kind: 'toggle', default: Boolean(s.default) }
