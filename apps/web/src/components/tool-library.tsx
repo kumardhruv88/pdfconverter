@@ -38,7 +38,11 @@ export function ToolLibrary({ searchable = false }: { searchable?: boolean }) {
                   <Link href={toolHref(t.id)} title={t.summary} className="text-ink hover:text-accent">
                     {t.name}
                   </Link>
-                  {toolStatus(t) === 'soon' && <span className="ml-1 align-super font-mono text-[10px] text-ink-2">soon</span>}
+                  {toolStatus(t) !== 'ready' && (
+                    <span className="ml-1 align-super font-mono text-[10px] text-ink-2">
+                      {toolStatus(t) === 'soon' ? 'soon' : 'server'}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

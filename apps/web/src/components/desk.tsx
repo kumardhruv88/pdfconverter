@@ -47,7 +47,9 @@ export function Desk() {
                 title={t.summary}
               >
                 {t.name}
-                {toolStatus(t) === 'soon' && <span className="ml-1 font-mono text-[10px] text-ink-2">soon</span>}
+                {toolStatus(t) !== 'ready' && (
+                  <span className="ml-1 font-mono text-[10px] text-ink-2">{toolStatus(t) === 'soon' ? 'soon' : 'server'}</span>
+                )}
               </Link>
             ))}
             {!suggestions.length && <span className="text-sm text-ink-2">No tool accepts this file type yet.</span>}
