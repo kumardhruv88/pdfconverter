@@ -1,0 +1,104 @@
+"""Quire API. Phase 0 surface: registry, workflow validation, agent planning, inspection rules.
+
+Job endpoints (POST /jobs etc., docs/06-api-spec.md) land in Phase 1 with the worker.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from app import __version__
+from app.agent import FileFacts, plan, suggest
+from app.config import get_settings
+from app.registry import load_registry
+from app.workflow import Workflow, validate_workflow
+
+settings = get_settings()
+app = FastAPI(title="Quire API", version=__version__, openapi_url="/api/v1/openapi.json", docs_url="/api/v1/docs")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["*"],
+)
+
+
+def _error(status: int, code: str, message: str, **details: Any) -> HTTPException:
+    return HTTPException(status_code=status, detail={"error": {"code": code, "message": message, "details": details}})
+
+
+class FileFactsIn(BaseModel):
+    type: str = "pdf"
+    size_mb: float = 0
+    pages: int = Field(0, ge=0, le=100_000)
+    text_ratio: float = Field(1.0, ge=0, le=1)
+    encrypted: bool = False
+    has_forms: bool = False
+
+    def to_facts(self) -> FileFacts:
+        return FileFacts(**self.model_dump())
+
+
+class PlanIn(BaseModel):
+    goal: str = Field(min_length=1, max_length=1000)
+    files: list[FileFactsIn] = Field(default_factory=lambda: [FileFactsIn()], max_length=20)
+
+
+class WorkflowIn(BaseModel):
+    workflow: dict[str, Any]
+    input_types: list[str] = ["pdf"]
+
+
+@app.get("/healthz")
+def healthz() -> dict[str, str]:
+    return {"status": "ok", "version": __version__}
+
+
+@app.get("/api/v1/tools")
+def list_tools() -> list[dict[str, Any]]:
+    reg = load_registry()
+    return [
+        {"id": t.id, "name": t.name, "category": t.category, "runtime": t.runtime,
+         "accepts": t.accepts, "produces": t.produces, "summary": t.summary, "phase": t.phase}
+        for t in reg.tools.values()
+    ]
+
+
+@app.get("/api/v1/tools/{tool_id}")
+def get_tool(tool_id: str) -> dict[str, Any]:
+    tool = load_registry().get(tool_id)
+    if tool is None:
+        raise _error(404, "NOT_FOUND", f"Unknown tool '{tool_id}'")
+    return {"id": tool.id, "name": tool.name, "summary": tool.summary, "options": tool.options}
+
+
+@app.post("/api/v1/workflows/validate")
+def validate(body: WorkflowIn) -> dict[str, Any]:
+    try:
+        wf = Workflow.from_dict(body.workflow)
+    except (KeyError, TypeError) as e:
+        raise _error(422, "VALIDATION_ERROR", "Malformed workflow") from e
+    issues = validate_workflow(wf, load_registry(), set(body.input_types))
+    return {"valid": not issues, "issues": [i.__dict__ for i in issues]}
+
+
+@app.post("/api/v1/agent/plan")
+def agent_plan(body: PlanIn) -> dict[str, Any]:
+    llm = None
+    if settings.llm_enabled:
+        from app.llm import OllamaClient
+
+        llm = OllamaClient(settings.llm_base_url, settings.llm_model, settings.embed_model)
+    return plan(body.goal, [f.to_facts() for f in body.files], load_registry(), llm).to_dict()
+
+
+@app.post("/api/v1/inspect/suggest")
+def inspect_suggest(body: FileFactsIn) -> dict[str, Any]:
+    """Smart Inbox: facts (from client-side pdf.js inspection) -> suggested tools."""
+    facts = body.to_facts()
+    return {**facts.to_dict(), "suggestions": suggest(facts)}
