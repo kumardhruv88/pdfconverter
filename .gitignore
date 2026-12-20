@@ -1,0 +1,34 @@
+# deps
+node_modules/
+.pnpm-store/
+.venv/
+__pycache__/
+*.pyc
+
+# build
+.next/
+out/
+dist/
+.turbo/
+*.egg-info/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+
+# runtime data
+data/
+apps/backend/tests/corpus/huge/
+
+# tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+.coverage
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
