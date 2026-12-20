@@ -1,0 +1,93 @@
+"""Engine adapter contract and the sandboxed subprocess runner (docs/03 §5, docs/08 §3)."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Protocol
+
+COPYLEFT = {"AGPL-3.0", "GPL-3.0"}
+
+
+class EngineError(RuntimeError):
+    def __init__(self, code: str, message: str = "") -> None:
+        super().__init__(message or code)
+        self.code = code  # stable error code, e.g. ENGINE_TIMEOUT, PDF_CORRUPT
+
+
+@dataclass
+class JobContext:
+    job_id: str
+    workdir: Path
+    timeout_s: int = 120
+    progress: Any = None  # callable(pct: float, stage: str) | None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def report(self, pct: float, stage: str) -> None:
+        if self.progress:
+            self.progress(pct, stage)
+
+
+class Engine(Protocol):
+    id: str
+    license: str
+
+    def available(self) -> bool: ...
+    def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]: ...
+
+
+def allowed(engine: Engine, allow_copyleft: bool) -> bool:
+    return allow_copyleft or engine.license not in COPYLEFT
+
+
+def pick(engines: Sequence[Engine], allow_copyleft: bool) -> list[Engine]:
+    """Ordered fallbacks that are licensed for this deployment and installed."""
+    return [e for e in engines if allowed(e, allow_copyleft) and e.available()]
+
+
+def _limits(mem_mb: int, cpu_s: int, fsize_mb: int):  # type: ignore[no-untyped-def]
+    def apply() -> None:  # runs in the child before exec (POSIX only)
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_AS, (mem_mb * 1_048_576,) * 2)
+        resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (fsize_mb * 1_048_576,) * 2)
+        os.setsid()
+
+    return apply
+
+
+def run_engine(
+    cmd: Sequence[str],
+    *,
+    cwd: Path,
+    timeout_s: int = 120,
+    mem_mb: int = 2048,
+    fsize_mb: int = 1024,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[bytes]:
+    """Run an engine binary with a clean env, hard timeout and (on Linux) rlimits.
+
+    Never log stdout/stderr content verbatim upstream: it can contain document text.
+    """
+    clean_env = {"PATH": os.environ.get("PATH", ""), "HOME": str(cwd), "LANG": "C.UTF-8", "TMPDIR": str(cwd)}
+    if sys.platform == "win32":  # dev only; production runs in Linux containers
+        clean_env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", "")
+    clean_env.update(env or {})
+    preexec = _limits(mem_mb, timeout_s + 5, fsize_mb) if sys.platform != "win32" else None
+    try:
+        proc = subprocess.run(  # noqa: S603 - argv list, no shell
+            list(cmd), cwd=cwd, env=clean_env, capture_output=True, timeout=timeout_s,
+            preexec_fn=preexec, check=False,
+        )
+    except subprocess.TimeoutExpired as e:
+        raise EngineError("ENGINE_TIMEOUT", f"{cmd[0]} exceeded {timeout_s}s") from e
+    except FileNotFoundError as e:
+        raise EngineError("ENGINE_UNAVAILABLE", f"{cmd[0]} is not installed") from e
+    if proc.returncode != 0:
+        raise EngineError("ENGINE_FAILED", f"{Path(cmd[0]).name} exited with {proc.returncode}")
+    return proc
