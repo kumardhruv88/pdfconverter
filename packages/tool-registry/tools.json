@@ -1,0 +1,1293 @@
+{
+  "$schema": "./tools.schema.json",
+  "version": 1,
+  "product": "Quire",
+  "categories": [
+    {
+      "id": "organize",
+      "name": "Organize",
+      "ink": "#6B5B95"
+    },
+    {
+      "id": "optimize",
+      "name": "Optimize",
+      "ink": "#3C7A5A"
+    },
+    {
+      "id": "convert-to",
+      "name": "Convert to PDF",
+      "ink": "#2F6690"
+    },
+    {
+      "id": "convert-from",
+      "name": "Convert from PDF",
+      "ink": "#2F6690"
+    },
+    {
+      "id": "edit",
+      "name": "Edit",
+      "ink": "#9A5B2E"
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "ink": "#7A3B3B"
+    },
+    {
+      "id": "intelligence",
+      "name": "Intelligence",
+      "ink": "#4A4AB8"
+    }
+  ],
+  "types": {
+    "pdf": [
+      "application/pdf"
+    ],
+    "docx": [
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/msword",
+      "application/vnd.oasis.opendocument.text",
+      "application/rtf",
+      "text/plain"
+    ],
+    "pptx": [
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "application/vnd.ms-powerpoint",
+      "application/vnd.oasis.opendocument.presentation"
+    ],
+    "xlsx": [
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/vnd.ms-excel",
+      "application/vnd.oasis.opendocument.spreadsheet",
+      "text/csv"
+    ],
+    "image": [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+      "image/bmp",
+      "image/heic"
+    ],
+    "html": [
+      "text/html"
+    ],
+    "url": [
+      "text/uri-list"
+    ],
+    "md": [
+      "text/markdown"
+    ],
+    "images": [
+      "application/zip"
+    ],
+    "report": [
+      "application/json"
+    ],
+    "answer": [
+      "application/json"
+    ]
+  },
+  "tools": [
+    {
+      "id": "merge",
+      "name": "Merge PDF",
+      "category": "organize",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "ordered",
+      "phase": 1,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Combine PDFs in the order you choose.",
+      "keywords": [
+        "combine",
+        "join",
+        "merge"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "addBlankForOdd": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    {
+      "id": "split",
+      "name": "Split PDF",
+      "category": "organize",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 1,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Split by ranges, every N pages, or extract pages.",
+      "keywords": [
+        "split",
+        "extract",
+        "separate"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "ranges",
+              "every",
+              "extract"
+            ],
+            "default": "ranges",
+            "x-ui": "segmented"
+          },
+          "ranges": {
+            "type": "string",
+            "pattern": "^(all|\\s*\\d+(\\s*-\\s*\\d*)?(\\s*,\\s*\\d+(\\s*-\\s*\\d*)?)*\\s*)$",
+            "default": "all",
+            "x-ui": "page-range"
+          },
+          "every": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "organize",
+      "name": "Organize PDF",
+      "category": "organize",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 1,
+      "agentCallable": false,
+      "mcpExposed": true,
+      "summary": "Reorder, delete, duplicate or insert pages.",
+      "keywords": [
+        "reorder",
+        "delete pages",
+        "sort"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "rotate",
+      "name": "Rotate PDF",
+      "category": "organize",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "batch",
+      "phase": 1,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Rotate some or all pages.",
+      "keywords": [
+        "rotate",
+        "turn",
+        "orientation"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "angle": {
+            "enum": [
+              90,
+              180,
+              270
+            ],
+            "default": 90
+          },
+          "pages": {
+            "type": "string",
+            "pattern": "^(all|\\s*\\d+(\\s*-\\s*\\d*)?(\\s*,\\s*\\d+(\\s*-\\s*\\d*)?)*\\s*)$",
+            "default": "all",
+            "x-ui": "page-range"
+          }
+        }
+      }
+    },
+    {
+      "id": "crop",
+      "name": "Crop PDF",
+      "category": "organize",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 2,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Crop margins or a selected area.",
+      "keywords": [
+        "crop",
+        "trim",
+        "margins"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "auto": {
+            "type": "boolean",
+            "default": true
+          },
+          "pages": {
+            "type": "string",
+            "pattern": "^(all|\\s*\\d+(\\s*-\\s*\\d*)?(\\s*,\\s*\\d+(\\s*-\\s*\\d*)?)*\\s*)$",
+            "default": "all",
+            "x-ui": "page-range"
+          }
+        }
+      }
+    },
+    {
+      "id": "compress",
+      "name": "Compress PDF",
+      "category": "optimize",
+      "runtime": "server",
+      "queue": "pdf",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "batch",
+      "phase": 1,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Reduce file size while keeping quality.",
+      "keywords": [
+        "compress",
+        "smaller",
+        "reduce size",
+        "shrink"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "enum": [
+              "extreme",
+              "recommended",
+              "low"
+            ],
+            "default": "recommended",
+            "x-ui": "segmented"
+          }
+        }
+      }
+    },
+    {
+      "id": "repair",
+      "name": "Repair PDF",
+      "category": "optimize",
+      "runtime": "server",
+      "queue": "pdf",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 2,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Recover data from damaged PDFs.",
+      "keywords": [
+        "repair",
+        "fix",
+        "corrupt",
+        "broken"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "id": "ocr",
+      "name": "OCR PDF",
+      "category": "optimize",
+      "runtime": "server",
+      "queue": "ocr",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "batch",
+      "phase": 2,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Make scanned PDFs searchable.",
+      "keywords": [
+        "ocr",
+        "searchable",
+        "scanned",
+        "recognize text"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]{3,8}$"
+            },
+            "default": [
+              "eng"
+            ]
+          },
+          "force": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    {
+      "id": "word-to-pdf",
+      "name": "Word to PDF",
+      "category": "convert-to",
+      "runtime": "server",
+      "queue": "office",
+      "accepts": [
+        "docx"
+      ],
+      "produces": "pdf",
+      "multiFile": "batch",
+      "phase": 1,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Convert DOC/DOCX/ODT/RTF to PDF.",
+      "keywords": [
+        "word",
+        "docx",
+        "doc to pdf"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "id": "powerpoint-to-pdf",
+      "name": "PowerPoint to PDF",
+      "category": "convert-to",
+      "runtime": "server",
+      "queue": "office",
+      "accepts": [
+        "pptx"
+      ],
+      "produces": "pdf",
+      "multiFile": "batch",
+      "phase": 1,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Convert PPT/PPTX/ODP to PDF.",
+      "keywords": [
+        "powerpoint",
+        "pptx",
+        "slides to pdf"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "id": "excel-to-pdf",
+      "name": "Excel to PDF",
+      "category": "convert-to",
+      "runtime": "server",
+      "queue": "office",
+      "accepts": [
+        "xlsx"
+      ],
+      "produces": "pdf",
+      "multiFile": "batch",
+      "phase": 1,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Convert XLS/XLSX/ODS/CSV to PDF.",
+      "keywords": [
+        "excel",
+        "xlsx",
+        "spreadsheet to pdf"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "fitToPage": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    {
+      "id": "jpg-to-pdf",
+      "name": "JPG to PDF",
+      "category": "convert-to",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image"
+      ],
+      "produces": "pdf",
+      "multiFile": "ordered",
+      "phase": 1,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Turn images into a PDF.",
+      "keywords": [
+        "jpg",
+        "png",
+        "image to pdf",
+        "photo"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pageSize": {
+            "enum": [
+              "fit",
+              "a4",
+              "letter"
+            ],
+            "default": "fit"
+          },
+          "orientation": {
+            "enum": [
+              "auto",
+              "portrait",
+              "landscape"
+            ],
+            "default": "auto"
+          },
+          "margin": {
+            "enum": [
+              "none",
+              "small",
+              "big"
+            ],
+            "default": "none"
+          },
+          "merge": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    },
+    {
+      "id": "html-to-pdf",
+      "name": "HTML to PDF",
+      "category": "convert-to",
+      "runtime": "server",
+      "queue": "render",
+      "accepts": [
+        "url",
+        "html"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 3,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Convert a web page or HTML to PDF.",
+      "keywords": [
+        "html",
+        "web page",
+        "url to pdf"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pageSize": {
+            "enum": [
+              "a4",
+              "letter"
+            ],
+            "default": "a4"
+          },
+          "landscape": {
+            "type": "boolean",
+            "default": false
+          },
+          "media": {
+            "enum": [
+              "print",
+              "screen"
+            ],
+            "default": "print"
+          }
+        }
+      }
+    },
+    {
+      "id": "scan-to-pdf",
+      "name": "Scan to PDF",
+      "category": "convert-to",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 4,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Capture pages with your phone camera.",
+      "keywords": [
+        "scan",
+        "camera",
+        "phone"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "id": "pdf-to-word",
+      "name": "PDF to Word",
+      "category": "convert-from",
+      "runtime": "server",
+      "queue": "office",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "docx",
+      "multiFile": "none",
+      "phase": 2,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Convert PDF to editable DOCX.",
+      "keywords": [
+        "pdf to word",
+        "docx",
+        "editable"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "id": "pdf-to-powerpoint",
+      "name": "PDF to PowerPoint",
+      "category": "convert-from",
+      "runtime": "server",
+      "queue": "office",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pptx",
+      "multiFile": "none",
+      "phase": 3,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Convert PDF to PPTX slides.",
+      "keywords": [
+        "pdf to ppt",
+        "slides",
+        "pptx"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "editable",
+              "image"
+            ],
+            "default": "editable"
+          }
+        }
+      }
+    },
+    {
+      "id": "pdf-to-excel",
+      "name": "PDF to Excel",
+      "category": "convert-from",
+      "runtime": "server",
+      "queue": "office",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "xlsx",
+      "multiFile": "none",
+      "phase": 3,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Extract tables into XLSX.",
+      "keywords": [
+        "pdf to excel",
+        "tables",
+        "xlsx",
+        "extract table"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mergeSameHeader": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    },
+    {
+      "id": "pdf-to-jpg",
+      "name": "PDF to JPG",
+      "category": "convert-from",
+      "runtime": "hybrid",
+      "queue": "pdf",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "images",
+      "multiFile": "none",
+      "phase": 1,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Pages to images, or extract embedded images.",
+      "keywords": [
+        "pdf to jpg",
+        "png",
+        "images"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "pages",
+              "extract"
+            ],
+            "default": "pages"
+          },
+          "format": {
+            "enum": [
+              "jpg",
+              "png"
+            ],
+            "default": "jpg"
+          },
+          "dpi": {
+            "enum": [
+              72,
+              150,
+              300
+            ],
+            "default": 150
+          }
+        }
+      }
+    },
+    {
+      "id": "pdf-to-pdfa",
+      "name": "PDF to PDF/A",
+      "category": "convert-from",
+      "runtime": "server",
+      "queue": "pdf",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 3,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Convert to archival PDF/A.",
+      "keywords": [
+        "pdfa",
+        "archive",
+        "long-term"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "enum": [
+              "1b",
+              "2b",
+              "3b"
+            ],
+            "default": "2b"
+          }
+        }
+      }
+    },
+    {
+      "id": "pdf-to-markdown",
+      "name": "PDF to Markdown",
+      "category": "convert-from",
+      "runtime": "server",
+      "queue": "office",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "md",
+      "multiFile": "none",
+      "phase": 3,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Convert PDF to Markdown for notes, docs and LLMs.",
+      "keywords": [
+        "markdown",
+        "md",
+        "llm"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "images": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    {
+      "id": "edit",
+      "name": "Edit PDF",
+      "category": "edit",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 3,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Add text, images, shapes and drawings.",
+      "keywords": [
+        "edit",
+        "annotate",
+        "add text"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "id": "page-numbers",
+      "name": "Page numbers",
+      "category": "edit",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 1,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Add page numbers.",
+      "keywords": [
+        "page numbers",
+        "number pages",
+        "pagination"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "enum": [
+              "bottom-center",
+              "bottom-right",
+              "bottom-left",
+              "top-center",
+              "top-right",
+              "top-left"
+            ],
+            "default": "bottom-center"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "format": {
+            "type": "string",
+            "maxLength": 40,
+            "default": "{n}"
+          },
+          "pages": {
+            "type": "string",
+            "pattern": "^(all|\\s*\\d+(\\s*-\\s*\\d*)?(\\s*,\\s*\\d+(\\s*-\\s*\\d*)?)*\\s*)$",
+            "default": "all",
+            "x-ui": "page-range"
+          },
+          "skipFirst": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    {
+      "id": "watermark",
+      "name": "Watermark",
+      "category": "edit",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "batch",
+      "phase": 1,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Stamp text or an image over pages.",
+      "keywords": [
+        "watermark",
+        "stamp",
+        "confidential"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 1,
+            "default": 0.3
+          },
+          "rotation": {
+            "type": "integer",
+            "minimum": -180,
+            "maximum": 180,
+            "default": 45
+          },
+          "position": {
+            "enum": [
+              "center",
+              "tiled",
+              "top",
+              "bottom"
+            ],
+            "default": "center"
+          },
+          "pages": {
+            "type": "string",
+            "pattern": "^(all|\\s*\\d+(\\s*-\\s*\\d*)?(\\s*,\\s*\\d+(\\s*-\\s*\\d*)?)*\\s*)$",
+            "default": "all",
+            "x-ui": "page-range"
+          }
+        }
+      }
+    },
+    {
+      "id": "forms",
+      "name": "PDF Forms",
+      "category": "edit",
+      "runtime": "hybrid",
+      "queue": "ai",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 4,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Detect, create and fill form fields.",
+      "keywords": [
+        "form",
+        "fillable",
+        "fill"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "fill",
+              "create",
+              "detect"
+            ],
+            "default": "fill"
+          },
+          "flatten": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    {
+      "id": "protect",
+      "name": "Protect PDF",
+      "category": "security",
+      "runtime": "server",
+      "queue": "pdf",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "batch",
+      "phase": 2,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Encrypt with a password (AES-256).",
+      "keywords": [
+        "password",
+        "encrypt",
+        "protect",
+        "lock"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "x-secret": true
+          },
+          "allowPrint": {
+            "type": "boolean",
+            "default": true
+          },
+          "allowCopy": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "password"
+        ]
+      }
+    },
+    {
+      "id": "unlock",
+      "name": "Unlock PDF",
+      "category": "security",
+      "runtime": "server",
+      "queue": "pdf",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 2,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Remove a password you know.",
+      "keywords": [
+        "unlock",
+        "remove password",
+        "decrypt"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "x-secret": true
+          }
+        },
+        "required": [
+          "password"
+        ]
+      }
+    },
+    {
+      "id": "sign",
+      "name": "Sign PDF",
+      "category": "security",
+      "runtime": "hybrid",
+      "queue": "pdf",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 3,
+      "agentCallable": false,
+      "mcpExposed": true,
+      "summary": "Sign visually or with a digital certificate.",
+      "keywords": [
+        "sign",
+        "signature",
+        "esign"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "id": "redact",
+      "name": "Redact PDF",
+      "category": "security",
+      "runtime": "server",
+      "queue": "pdf",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 3,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Permanently remove sensitive text and graphics.",
+      "keywords": [
+        "redact",
+        "black out",
+        "remove sensitive"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "maxItems": 200
+          },
+          "regex": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "maxItems": 50
+          },
+          "stripMetadata": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    },
+    {
+      "id": "compare",
+      "name": "Compare PDF",
+      "category": "security",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "report",
+      "multiFile": "ordered",
+      "phase": 4,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Show text and visual differences.",
+      "keywords": [
+        "compare",
+        "diff",
+        "changes"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "id": "summarize",
+      "name": "AI Summarizer",
+      "category": "intelligence",
+      "runtime": "server",
+      "queue": "ai",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "md",
+      "multiFile": "none",
+      "phase": 4,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Concise summary with page citations.",
+      "keywords": [
+        "summarize",
+        "summary",
+        "tl;dr",
+        "key points"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "length": {
+            "enum": [
+              "short",
+              "medium",
+              "detailed"
+            ],
+            "default": "medium"
+          }
+        }
+      }
+    },
+    {
+      "id": "translate",
+      "name": "Translate PDF",
+      "category": "intelligence",
+      "runtime": "server",
+      "queue": "ai",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "pdf",
+      "multiFile": "none",
+      "phase": 4,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Translate while keeping layout.",
+      "keywords": [
+        "translate",
+        "language"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "type": "string",
+            "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+          },
+          "source": {
+            "type": "string",
+            "default": "auto"
+          }
+        },
+        "required": [
+          "target"
+        ]
+      }
+    },
+    {
+      "id": "chat",
+      "name": "Chat with PDF",
+      "category": "intelligence",
+      "runtime": "server",
+      "queue": "ai",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "answer",
+      "multiFile": "none",
+      "phase": 4,
+      "agentCallable": false,
+      "mcpExposed": true,
+      "summary": "Ask questions, get cited answers.",
+      "keywords": [
+        "chat",
+        "ask",
+        "question"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "id": "pii-scan",
+      "name": "Find sensitive data",
+      "category": "intelligence",
+      "runtime": "server",
+      "queue": "ai",
+      "accepts": [
+        "pdf"
+      ],
+      "produces": "report",
+      "multiFile": "none",
+      "phase": 5,
+      "agentCallable": true,
+      "mcpExposed": true,
+      "summary": "Find PII and propose redactions.",
+      "keywords": [
+        "pii",
+        "sensitive",
+        "personal data"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    }
+  ]
+}
