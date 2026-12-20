@@ -103,8 +103,12 @@ class PikepdfCompress:
             with _open(src) as pdf:
                 _recompress_images(pdf, max_side, quality)
                 pdf.remove_unreferenced_resources()
-                pdf.save(dst, compress_streams=True, recompress_flate=True,
-                         object_stream_mode=pikepdf.ObjectStreamMode.generate)
+                pdf.save(
+                    dst,
+                    compress_streams=True,
+                    recompress_flate=True,
+                    object_stream_mode=pikepdf.ObjectStreamMode.generate,
+                )
             if dst.stat().st_size >= src.stat().st_size:
                 shutil.copyfile(src, dst)  # never return a bigger file
             outputs.append(dst)
@@ -154,7 +158,9 @@ class PikepdfProtect:
         for src in inputs:
             dst = _out(ctx, src, "protected")
             with _open(src) as pdf:
-                pdf.save(dst, encryption=pikepdf.Encryption(owner=secrets.token_urlsafe(24), user=password, R=6, allow=allow))
+                pdf.save(
+                    dst, encryption=pikepdf.Encryption(owner=secrets.token_urlsafe(24), user=password, R=6, allow=allow)
+                )
             outputs.append(dst)
         return outputs
 

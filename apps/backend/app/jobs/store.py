@@ -95,7 +95,9 @@ class MemoryJobStore:
             job = self._jobs.get(job_id)
             if not job or job.status != "queued":
                 return 0
-            return sum(1 for j in self._jobs.values() if j.status in ("queued", "running") and j.created_at < job.created_at)
+            return sum(
+                1 for j in self._jobs.values() if j.status in ("queued", "running") and j.created_at < job.created_at
+            )
 
     def active_count(self) -> int:
         with self._lock:

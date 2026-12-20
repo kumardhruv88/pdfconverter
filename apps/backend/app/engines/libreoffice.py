@@ -26,8 +26,16 @@ class LibreOfficeConvert:
         return [
             self.binary() or "soffice",
             f"-env:UserInstallation={profile.resolve().as_uri()}",
-            "--headless", "--norestore", "--nolockcheck", "--nodefault", "--nologo",
-            "--convert-to", "pdf", "--outdir", str(outdir), str(src),
+            "--headless",
+            "--norestore",
+            "--nolockcheck",
+            "--nodefault",
+            "--nologo",
+            "--convert-to",
+            "pdf",
+            "--outdir",
+            str(outdir),
+            str(src),
         ]
 
     def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]:
@@ -35,8 +43,12 @@ class LibreOfficeConvert:
         outdir.mkdir(parents=True, exist_ok=True)
         outputs = []
         for i, src in enumerate(inputs):
-            run_engine(self.command(src, outdir, ctx.workdir / "lo-profile"), cwd=ctx.workdir,
-                       timeout_s=ctx.timeout_s, mem_mb=1536)
+            run_engine(
+                self.command(src, outdir, ctx.workdir / "lo-profile"),
+                cwd=ctx.workdir,
+                timeout_s=ctx.timeout_s,
+                mem_mb=1536,
+            )
             produced = outdir / f"{src.stem}.pdf"
             if not produced.exists():
                 raise EngineError("ENGINE_FAILED", "LibreOffice produced no output")

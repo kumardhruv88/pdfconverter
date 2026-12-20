@@ -84,5 +84,3 @@ def test_garbage_is_corrupt(tmp_path: Path) -> None:
 def test_libreoffice_command_uses_isolated_profile(tmp_path: Path) -> None:
     cmd = LibreOfficeConvert().command(tmp_path / "a.docx", tmp_path / "out", tmp_path / "profile")
     assert "--headless" in cmd and any(c.startswith("-env:UserInstallation=file:") for c in cmd)
-
-
