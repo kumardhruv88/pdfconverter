@@ -26,6 +26,10 @@ jobs:
       - run: pnpm registry:check
       - run: pnpm --filter @quire/pdf-client test
       - run: pnpm --filter @quire/pdf-client typecheck
+      - run: pnpm --filter @quire/web test
+      - run: pnpm --filter @quire/web typecheck
+      - run: pnpm --filter @quire/web build
+        env: { NEXT_TELEMETRY_DISABLED: "1" }
 
   secrets:
     runs-on: ubuntu-latest
