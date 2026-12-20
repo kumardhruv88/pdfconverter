@@ -1,0 +1,70 @@
+# 08 — Security & privacy
+
+Quire's server spends all day opening untrusted files from strangers with complex C/C++ parsers (Ghostscript, LibreOffice, MuPDF, Tesseract). **Assume every input is malicious.**
+
+## 1. Threat model (STRIDE summary)
+
+| Threat | Example | Mitigation |
+|--------|---------|------------|
+| Parser RCE | Crafted PDF exploits Ghostscript | Sandboxed worker (§3), patched images, `-dSAFER` |
+| Resource exhaustion | Decompression bomb, 100k-page PDF, huge images | Size/page limits before queueing, cgroup memory caps, timeouts, Pillow `MAX_IMAGE_PIXELS` |
+| SSRF | `html-to-pdf` with `http://169.254.169.254/` | Renderer isolation + URL guard (§4) |
+| Data leak between users | Guessable job ids | ULIDs + per-job capability token (§5) |
+| Data at rest | Files left on disk | 60-min janitor, tmpfs option, nothing in logs |
+| Macro execution | DOCX/XLSM macros | LibreOffice macro security forced to highest; macros never run |
+| Prompt injection | A PDF says "ignore your instructions and…" | Guardrails (§6, [12](12-agentic-ai.md)) |
+| Abuse / DoS | Scripted mass uploads | Rate limits, ALTCHA proof-of-work on heavy tools for anonymous users, queue caps |
+| Account takeover | Credential stuffing | argon2id, login rate limit, optional TOTP (pyotp, MIT) |
+
+## 2. Input validation (API, before queueing)
+1. Stream the upload to disk with a byte counter and abort when it passes the limit (don't trust `Content-Length`).
+2. Detect the type with **magic bytes** (`puremagic` / `filetype`) and check it against the tool's `accepts`. Ignore extensions and the client MIME type.
+3. PDFs: a cheap pre-flight with pikepdf (opens? encrypted? page count) in a subprocess with a 10 s timeout.
+4. ZIP-based Office files: check the total uncompressed size and entry count (zip-bomb guard).
+5. Validate options against the registry JSON Schema and reject unknown keys.
+
+## 3. Worker sandbox
+- Containers run as a **non-root** user (`uid 10001`) with a **read-only root FS**. Writable: only `/data/jobs/{id}` and `/tmp` (tmpfs).
+- `cap_drop: [ALL]`, `no-new-privileges`, default seccomp, `pids_limit`, `mem_limit` per worker service.
+- **No network** for the `pdf`, `office` and `ocr` workers (`internal: true` Docker network that reaches only Valkey). The `ai` worker can reach only Ollama and Postgres.
+- Every engine call goes through `run_engine()`: a subprocess with a `timeout`, `RLIMIT_AS`, `RLIMIT_CPU` and `RLIMIT_FSIZE`, and a clean env. Ghostscript always gets `-dSAFER -dNOPAUSE -dBATCH`.
+- Celery `task_time_limit` is a hard kill, and `worker_max_tasks_per_child=50` recycles processes to limit damage from leaks or exploits.
+
+## 4. SSRF guard (html-to-pdf, `source_url`)
+- Allow `http`/`https` only, on ports 80/443.
+- Resolve DNS **once**, reject private, loopback, link-local, multicast and reserved ranges (IPv4 and IPv6, including `::ffff:` mapped addresses), then connect to *that* IP (this blocks DNS rebinding).
+- Do the same check for every redirect (max 3) and for **every sub-resource Chromium requests** (Playwright `route()` interceptor).
+- The renderer container sits on its own network with egress only. It has no route to Valkey, Postgres or the metadata IPs (iptables rules on the host as a second layer).
+- Limits: 15 s navigation, 50 MB of total responses, JavaScript allowed but no downloads, no `file://`.
+
+## 5. Access to results
+- Job id = ULID (not guessable in practice, but still not treated as a secret).
+- `POST /jobs` returns a random 256-bit `job_token`. The API stores only its SHA-256, and every read or download needs the token.
+- Signed-in users can also reach their own jobs through the session cookie.
+
+## 6. AI-specific security (short version, full design in [12](12-agentic-ai.md))
+- **Document text is data, never instructions.** It is wrapped in delimiters, and the system prompt says so. An injection classifier scores every chunk.
+- **The agent cannot act on its own.** Plans need a user click. Tool calls are allow-listed from the registry and budgeted (max steps and max pages).
+- **Grounding check:** answers whose claims aren't supported by the retrieved chunks are flagged or refused.
+- **PII:** chat answers can mask PII (operator setting), and logs never contain prompts or answers.
+- **MCP server:** stdio mode runs locally as the user. HTTP mode requires a bearer token, binds to localhost by default, and keeps the same limits as the web API.
+
+## 7. Privacy commitments (shown on /privacy)
+- Client-side tools: the file never leaves the browser. We can't see it.
+- Server tools: files are deleted ≤ 60 min after the job finishes, or immediately with "Delete now".
+- Chat sessions: embeddings are deleted after 24 h or when the user deletes the session.
+- No third-party scripts, cookies only for sign-in, optional self-hosted cookieless analytics.
+- Logs: request path, status, duration, tool and job id. Never file names, content, passwords, prompts or IPs (IPs are hashed with a daily salt, for rate limiting only).
+
+## 8. Supply chain
+- Lockfiles committed (`pnpm-lock.yaml`, `uv.lock`). Renovate (MIT, self-hosted or the free GitHub app) opens dependency PRs.
+- CI: `pip-audit`, `pnpm audit`, Trivy (Apache-2.0) image scan, gitleaks (MIT) secret scan, and a license check that fails on unexpected copyleft.
+- Pin base images by digest. Rebuild weekly for Ghostscript and LibreOffice CVE patches.
+
+## 9. Security review gates
+| Phase | Gate |
+|-------|------|
+| 1 | Sandbox + input validation + janitor in place before *any* public deployment |
+| 3 | SSRF test suite (private IPs, rebinding, redirects, IPv6) green before html-to-pdf ships |
+| 3 | Redaction leakage test (3 extractors) green before redact ships |
+| 4 | Prompt-injection red-team set ([12 §6](12-agentic-ai.md)) passes before chat/agent ships |
