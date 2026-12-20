@@ -53,10 +53,11 @@ quire/
 
 ```bash
 pnpm install
-docker compose up -d valkey postgres     # infra
-pnpm dev                                 # web on :3000
-cd apps/backend && uv run fastapi dev    # api on :8000
+pnpm --filter @quire/web dev                                   # web on :3000
+cd apps/backend && pip install -e ".[dev]" && uvicorn app.main:app --reload   # api on :8000
 ```
+
+**Deploy:** web → Vercel (root `apps/web`), API → Render (`render.yaml`). No Docker on your machine. See [docs/10-deployment.md](docs/10-deployment.md).
 
 See [docs/09-dev-guide.md](docs/09-dev-guide.md) for the details.
 

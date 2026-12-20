@@ -3,7 +3,7 @@
 ## Prerequisites (all free)
 - Node.js 22+ and pnpm 9+ (`corepack enable`)
 - Python 3.12 and **uv** (`pip install uv` or the official installer)
-- Docker **Engine** (Linux / WSL2) or Podman. See the Docker Desktop licensing note in [04](04-tech-stack.md).
+- **No Docker needed.** Valkey/Postgres are only required from Phase 1/4; use Render's managed instances or a native install then.
 - Optional local engines for running without Docker: `qpdf`, `ghostscript`, `libreoffice`, `tesseract`, `ocrmypdf`
 - Optional AI: [Ollama](https://ollama.com) with the models named in `.env.example`
 
@@ -12,11 +12,9 @@
 git clone https://github.com/kumardhruv88/pdfconverter.git quire && cd quire
 cp .env.example .env
 pnpm install
-docker compose up -d valkey postgres          # add `ollama` for AI features
-cd apps/backend && uv sync && uv run alembic upgrade head && cd ../..
-pnpm dev                                      # web :3000 (Turborepo runs all dev tasks)
-cd apps/backend && uv run fastapi dev app/main.py   # api :8000
-cd apps/backend && uv run celery -A app.worker worker -Q pdf,office,ocr,ai -c 2
+pnpm --filter @quire/web dev                       # web :3000 (client tools work without any backend)
+cd apps/backend && pip install -e ".[dev]"          # or: uv sync --extra dev
+cd apps/backend && uvicorn app.main:app --reload    # api :8000 (registry, agent planner)
 ```
 
 The backend's pure modules (guardrails, agent rules, RAG fusion) need none of these services:
