@@ -3,10 +3,19 @@ installed one runs, the rest are fallbacks (ADR-0002)."""
 
 from app.engines.base import Engine, EngineError, JobContext, pick, run_engine
 from app.engines.ghostscript import GhostscriptCompress
+from app.engines.libreoffice import LibreOfficeConvert
+from app.engines.pikepdf_engines import PikepdfCompress, PikepdfProtect, PikepdfRepair, PikepdfUnlock
+
+_office = LibreOfficeConvert()
 
 TOOL_ENGINES: dict[str, list[Engine]] = {
-    "compress": [GhostscriptCompress()],
-    # Phase 1+: "repair": [QpdfRepair(), GhostscriptRepair()], "word-to-pdf": [UnoserverConvert()], …
+    "compress": [GhostscriptCompress(), PikepdfCompress()],
+    "repair": [PikepdfRepair()],
+    "protect": [PikepdfProtect()],
+    "unlock": [PikepdfUnlock()],
+    "word-to-pdf": [_office],
+    "powerpoint-to-pdf": [_office],
+    "excel-to-pdf": [_office],
 }
 
-__all__ = ["TOOL_ENGINES", "Engine", "GhostscriptCompress", "EngineError", "JobContext", "pick", "run_engine"]
+__all__ = ["TOOL_ENGINES", "Engine", "EngineError", "GhostscriptCompress", "JobContext", "pick", "run_engine"]
