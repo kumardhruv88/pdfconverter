@@ -1,0 +1,51 @@
+'use client'
+
+import Link from 'next/link'
+import { useMemo, useState } from 'react'
+import { categories, categoryInk, toolHref, tools, toolStatus } from '@/lib/tools'
+
+/** Dense rows per category instead of a wall of cards (docs/07 §4.1). */
+export function ToolLibrary({ searchable = false }: { searchable?: boolean }) {
+  const [q, setQ] = useState('')
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    if (!needle) return tools
+    return tools.filter((t) => [t.name, t.summary, ...t.keywords].some((s) => s.toLowerCase().includes(needle)))
+  }, [q])
+
+  return (
+    <section aria-label="Tool library" className="space-y-1">
+      {searchable && (
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search tools: compress, sign, excel…"
+          className="mb-6 w-full rounded-[10px] border border-rule bg-sheet px-4 py-3 outline-none focus:border-accent"
+        />
+      )}
+      {categories.map((c) => {
+        const items = filtered.filter((t) => t.category === c.id)
+        if (!items.length) return null
+        return (
+          <div key={c.id} className="grid grid-cols-[10rem_1fr] gap-4 border-t border-rule py-3">
+            <h3 className="border-l-[3px] pl-3 text-sm font-medium" style={{ borderColor: categoryInk(c.id) }}>
+              {c.name}
+            </h3>
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">
+              {items.map((t) => (
+                <li key={t.id}>
+                  <Link href={toolHref(t.id)} title={t.summary} className="text-ink hover:text-accent">
+                    {t.name}
+                  </Link>
+                  {toolStatus(t) === 'soon' && <span className="ml-1 align-super font-mono text-[10px] text-ink-2">soon</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+      {!filtered.length && <p className="py-6 text-ink-2">No tool matches “{q}”.</p>}
+    </section>
+  )
+}
