@@ -1,5 +1,27 @@
 # 10 — Deployment
 
+## 0. Primary target: Vercel (web) + Render (API)
+
+No Docker or other heavy software is needed on a developer machine. Vercel builds the web app and Render builds the API's Docker image on their own servers ([ADR-0008](adr/0008-vercel-render.md)).
+
+### Web → Vercel
+1. Import `kumardhruv88/pdfconverter` in Vercel and set **Root Directory = `apps/web`**. Vercel detects Next.js and the pnpm workspace. `apps/web/vercel.json` sets the install and build commands and the security headers.
+2. Environment variable: `NEXT_PUBLIC_API_URL=https://<your-render-service>.onrender.com/api/v1`. Leave it empty for **static-only mode**, where only browser-side tools are shown and nothing is uploaded anywhere.
+3. Every push to `main` deploys, and every PR gets a preview URL.
+
+> Vercel's free **Hobby** plan is for non-commercial use. A commercial launch needs Pro, or another static host (Cloudflare Pages, GitHub Pages), because the export is plain static files.
+
+### API → Render
+1. In Render: **New → Blueprint**, pick this repo, and it reads [`render.yaml`](../render.yaml).
+2. Set `QUIRE_CORS_ORIGINS` to a JSON list with your Vercel URL, e.g. `["https://quire.vercel.app"]`.
+3. Render builds `infra/docker/backend.Dockerfile` and runs it with `$PORT`. The health check is `/healthz`.
+
+**Free-plan realities (check Render's current limits before relying on them):** the service sleeps after ~15 min idle (the first request after that takes ~1 min), RAM is small (~512 MB), background workers aren't free, and free Postgres databases expire after a set period. So, on the free plan:
+- the API runs the agent planner, registry and validation (rules planner, no LLM);
+- heavy server tools (LibreOffice, OCR) will run **in-process** with one job at a time (`QUIRE_INLINE_JOBS=true`, Phase 1) instead of separate Celery workers;
+- local AI (Ollama) does not fit. AI features need a bigger box (see §3) or stay off.
+
+
 ## 1. Topology (single node)
 
 ```
