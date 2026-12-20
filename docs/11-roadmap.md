@@ -15,14 +15,19 @@ Each phase ends with something usable. Ship to `main` continuously, one tool or 
 ## Phase 1 — Client-side core + first server tools
 Client: **merge, split, organize, rotate, jpg-to-pdf, page-numbers, watermark, pdf-to-jpg (pages)**
 Server: **compress, word/ppt/excel-to-pdf**
-- [ ] Desk (home), Library, tool workspace layout, result page with "Continue with…"
-- [ ] Job API + SSE + janitor + sandboxed workers (security gate §9 of doc 08), with `QUIRE_INLINE_JOBS` for Render free
+- [x] Client tools: merge, split, organize (page grid), rotate, jpg-to-pdf (EXIF-aware), page-numbers, watermark, pdf-to-jpg (pdf.js)
+- [x] Server tools: compress (Ghostscript → pikepdf fallback), word/ppt/excel-to-pdf (LibreOffice). Office conversion is untested until the Render image runs.
+- [x] Desk (home), Library, tool workspace layout, result page with "Continue with…" and download-all ZIP
+- [x] Job API: streamed uploads, magic-byte sniffing, PDF preflight, capability tokens, SSE, janitor, rate limit, queue cap, inline runner (`QUIRE_INLINE_JOBS`)
+- [ ] Separate sandboxed Celery workers + Valkey job store (needs a host with background workers)
 - [ ] Static-only deploy of the client tools (public demo)
 
 ## Phase 2 — Optimize & security basics
 **repair, ocr, protect, unlock, pdf-to-word**
+- [x] repair, protect (AES-256), unlock (pikepdf), plus PDF to JPG "extract images" mode
+- [ ] ocr, pdf-to-word
 - [ ] Password prompt flow (`PDF_ENCRYPTED` → retry)
-- [ ] Batch mode + ZIP output
+- [x] Batch mode + ZIP output (download-all in the browser)
 - [ ] Corpus + fidelity dashboard (engine benchmark report in CI artifacts)
 
 ## Phase 3 — Convert & edit
