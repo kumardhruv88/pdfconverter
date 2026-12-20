@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     max_pages_heavy: int = 500
     allow_copyleft: bool = True
     cors_origins: list[str] = ["http://localhost:3000"]
+    inline_jobs: bool = True  # run jobs in the API process (Render free: no separate workers)
+    inline_concurrency: int = 1
+    max_active_jobs: int = 20  # queue cap -> 503 QUEUE_FULL
+    rate_limit_per_minute: int = 30  # job creations per client IP
+    max_files_per_job: int = 20
 
     valkey_url: str = "redis://localhost:6379/0"
     database_url: str = "postgresql+psycopg://quire:quire@localhost:5432/quire"
