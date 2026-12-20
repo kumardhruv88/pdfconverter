@@ -7,9 +7,9 @@ Each phase ends with something usable. Ship to `main` continuously, one tool or 
 - [x] Monorepo layout, tool registry (`tools.json`) with all tools
 - [x] Backend package skeleton: config, registry loader, guardrails core, rule-based agent planner, workflow validator, RAG fusion/chunking, MCP server skeleton, tests
 - [ ] Scaffold Next.js app (`apps/web`) with design tokens, fonts and layout shell
-- [ ] `packages/pdf-client` Web Worker + Comlink bridge
-- [ ] CI: lint + test + license check + gitleaks
-- [ ] docker-compose: valkey, postgres(pgvector), api, one worker
+- [x] `packages/pdf-client` Web Worker + Comlink bridge (merge, rotate, page numbers, watermark implemented)
+- [x] CI: lint + test + gitleaks (license check still to add)
+- [x] docker-compose: caddy, valkey, postgres(pgvector), api, workers, ollama profile
 
 ## Phase 1 — Client-side core + first server tools
 Client: **merge, split, organize, rotate, jpg-to-pdf, page-numbers, watermark, pdf-to-jpg (pages)**
