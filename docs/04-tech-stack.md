@@ -18,8 +18,7 @@ Legend: ✅ permissive · ⚠️ copyleft (isolated per [ADR-0002](adr/0002-lice
 | PDF write | pdf-lib + @pdf-lib/fontkit | MIT ✅ | Client tools |
 | PDF unlock | @cantoo/pdf-lib | MIT ✅ | Fork of pdf-lib that can decrypt. Used only in `unlock.ts`: its saved files keep outdated leftover objects that we have to remove |
 | Worker RPC | Comlink | Apache-2.0 ✅ | Clean Web Worker API |
-| Canvas editor | Konva (react-konva) | MIT ✅ | Edit PDF, Sign, Redact box drawing |
-| Signature pad | signature_pad | MIT ✅ | |
+| Page editors | Our own (SVG + pointer events) | MIT ✅ | Crop, Edit, Sign, Redact. Small enough not to need Konva or signature_pad, and every object works from the keyboard |
 | Diff | jsdiff + pixelmatch | BSD-3 / ISC ✅ | Compare PDF |
 | Doc scanning | jscanify (on OpenCV.js) | MIT / Apache-2.0 ✅ | Scan to PDF edge detection |
 | HEIC | libheif-js | LGPL-3.0 ⚠️ (dynamic WASM, allowed) 🔍 | iPhone photos |
@@ -56,8 +55,8 @@ Legend: ✅ permissive · ⚠️ copyleft (isolated per [ADR-0002](adr/0002-lice
 | Render / text (permissive path) | pypdfium2 | Apache-2.0/BSD-3 ✅ | |
 | Office → PDF | **LibreOffice** via **unoserver** | MPL-2.0 / MIT ✅ | Warm process pool |
 | PDF → Word | pdf2docx (pinned) | GPL-3.0 ⚠️ | Unmaintained upstream; watch pdf2docx-plus |
-| PDF → PPT | python-pptx (+ PyMuPDF text boxes) | MIT ✅ | Page image + editable text layer |
-| PDF → Excel / Markdown | **Docling** | MIT ✅ (models 🔍) | TableFormer; pdfplumber fallback (MIT) |
+| PDF → PPT | python-pptx, pdfplumber, pypdfium2 | MIT / BSD ✅ | Page image without text + editable text boxes |
+| PDF → Excel / Markdown | **pdfplumber** | MIT ✅ | Fits a 512 MB server. Docling needs PyTorch, so it stays an option for bigger hosts |
 | Excel write | openpyxl | MIT ✅ | |
 | OCR | **OCRmyPDF** + **Tesseract** | MPL-2.0 / Apache-2.0 ✅ | OCRmyPDF calls Ghostscript for PDF/A |
 | PDF/A validation | veraPDF (CLI) | GPL-3.0 / MPL-2.0 dual ✅ | Use under MPL |

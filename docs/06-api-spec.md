@@ -108,6 +108,10 @@ Removes the job's files immediately (204). The web app calls this automatically 
 | `PDF_ENCRYPTED` | 422 | Password needed |
 | `WRONG_PASSWORD` | 422 | |
 | `LANGUAGE_UNAVAILABLE` | 500 | An OCR language isn't installed on this server |
+| `NO_TEXT` | 500 | A conversion found no text in the PDF |
+| `PDFA_FAILED` | 500 | The file can't be made to conform to the requested PDF/A level |
+| `NOTHING_TO_REDACT` | 500 | None of the terms, patterns or boxes matched |
+| `REDACTION_INCOMPLETE` | 500 | The self-check still found a term, so no file is returned |
 | `OCR_REQUIRED` | 500 | Scanned input, but this server has no OCR |
 | `PDF_CORRUPT` | 422 | Cannot be parsed. Suggest Repair. |
 | `ENGINE_TIMEOUT` | 504 | |

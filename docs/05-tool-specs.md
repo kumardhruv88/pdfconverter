@@ -30,7 +30,7 @@ Shared rules for every tool:
 - Per page or all; 90/180/270. Multiple files. Sets `/Rotate` (lossless, no re-render).
 
 ### `crop` — Crop PDF · client
-- Draw a crop box on a preview, apply to the current page, all pages, or even/odd pages. Sets `CropBox` (and `MediaBox` if "hard crop" is chosen).
+- Draw a crop box on a preview, apply to all pages or a page range. Sets `CropBox`.
 - Auto-detect margins: render with pdf.js and find the non-white bounding box.
 - **Note:** a CropBox crop is reversible, and the hidden content still exists. Say so in the UI. Use **Redact** to remove content.
 
@@ -85,28 +85,31 @@ Shared rules for every tool:
 - **AC:** paragraphs, bold/italic, simple tables and images survive on the corpus.
 
 ### `pdf-to-powerpoint` — server · queue `office`
-- One slide per page. The slide size comes from the page aspect ratio. Background = page render (150 dpi) **with text removed**, plus editable text boxes from the extracted text spans (position, size, font size). Mode "image only" is a fallback.
+- One slide per page, sized like the first page. Background = page render (150 dpi) **with text removed**, plus one editable text box per line (position, size, colour, bold/italic). Mode `image` keeps the page as a picture.
+- Scanned pages go through OCR first (option `languages`), and then the slide has the text without the scan.
 
 ### `pdf-to-excel` — server · queue `office`
-- **Engine:** Docling table extraction → one sheet per table (`Page3_Table1`). An option merges tables with the same header across pages. pdfplumber is the fallback.
-- Scanned input → OCR first.
+- **Engine:** pdfplumber → one sheet per ruled table (`Page3_Table1`). `mergeSameHeader` joins a table that continues on the next page. Without ruled tables, each page becomes a sheet with columns split at wide gaps (`Page3_Text`).
+- Plain numbers become numbers. Codes with leading zeros and anything starting with `=` stay text, so a PDF can't plant a formula.
+- Scanned input → OCR first. Ruled lines that are part of the scan are not seen, so scans use the gap method.
 
 ### `pdf-to-jpg` — hybrid
 - **Mode "pages":** pdf.js renders each page in the browser at the chosen dpi (72/150/300), then JPG/PNG, ZIP if there are many. Server fallback for files over 200 pages.
 - **Mode "extract images":** server (pikepdf) extracts embedded images in their original format.
 
 ### `pdf-to-pdfa` — server · queue `pdf`
-- **Engine:** Ghostscript `-dPDFA=2 -dPDFACompatibilityPolicy=1` with an sRGB ICC profile, or OCRmyPDF `--output-type pdfa-2 --skip-text`. Validate with **veraPDF** and include the validation report.
-- **Levels:** PDF/A-1b, 2b (default), 3b.
+- **Engine:** OCRmyPDF `--output-type pdfa-N` with OCR switched off (Ghostscript does the conversion). If the result doesn't declare the requested level, the job fails with `PDFA_FAILED`.
+- **Levels:** PDF/A-1b, 2b (default), 3b. The result is not checked by an independent validator yet: veraPDF needs Java, so it is planned as a CI check.
 
 ### `pdf-to-markdown` — server · queue `office`
-- **Engine:** Docling `export_to_markdown()`. Keeps headings, lists, tables and links. Images are optional (exported to a ZIP with relative links).
+- **Engine:** pdfplumber with our own layout rules: headings by font size, lists, bold lines, ruled tables, paragraphs joined across lines. Multi-column pages and links are not handled yet.
+- `images` also exports the pictures and adds relative links at the end of each page.
 
 ## Edit
 
 ### `edit` — Edit PDF · client
-- pdf.js renders a page and a Konva layer sits on top. Tools: text (font, size, color), image, rectangle/ellipse/line/arrow, freehand pen, highlight, whiteout box.
-- **Save:** flatten Konva objects into page content with pdf-lib (text drawn with embedded fonts, so it stays selectable).
+- pdf.js renders a page and our own editor sits on top. Tools: text (font, size, color), image, rectangle/ellipse/line/arrow, freehand pen, highlight, whiteout box.
+- **Save:** objects are drawn into the page content with pdf-lib. Latin text uses the standard PDF fonts and stays selectable; other scripts are placed as a sharp picture.
 - **Out of scope:** editing existing text runs.
 
 ### `page-numbers` — client
@@ -132,14 +135,16 @@ Shared rules for every tool:
 - Owner-password-only PDFs (opening needs no password, but there are restrictions): the restrictions are removed when the user confirms they have the right to do so.
 
 ### `sign` — Sign PDF · hybrid
-- **Visual signature (client):** draw (signature_pad), type (pick a script font) or upload an image, then place it on the page with pdf-lib. Also initials, date and name text.
+- **Visual signature (client):** draw, type (pick a script font) or upload an image, then place it on the page with pdf-lib. Also initials, date and name text.
 - **Digital signature (server, optional):** pyHanko PAdES-B-B with a user-uploaded PKCS#12 certificate, or a Quire self-signed certificate (labeled "not trusted by Adobe Reader"). The certificate password stays in memory only.
 - **Request from others (Phase 5):** signed-in user creates a request; signers get a unique link (email optional through self-hosted SMTP); audit trail PDF appended.
 
 ### `redact` — server · queue `pdf`
-- **The UI** (Konva) marks boxes manually or by search (text/regex), with PII suggestions from the agent ([12](12-agentic-ai.md)).
-- **Engine:** PyMuPDF `add_redact_annot` + `apply_redactions(images=PDF_REDACT_IMAGE_PIXELS)`. This **removes the underlying text, vectors and image pixels**. Also strips metadata, annotations, attachments, JavaScript and hidden layers on request.
-- **Permissive build:** rasterize the redacted pages (removes everything, loses text selectability on those pages).
+- **The UI** marks boxes by drawing, and removes words or patterns by search (text/regex), with PII suggestions from the agent ([12](12-agentic-ai.md)).
+- **Engine:** PyMuPDF `add_redact_annot` + `apply_redactions(images=PDF_REDACT_IMAGE_PIXELS)`. This **removes the underlying text, vectors and image pixels**. Thumbnails always go; metadata, attachments and JavaScript go with `stripMetadata` (default). Comments, form fields and bookmarks that contain a match are removed too.
+- **Scans** are read with OCR before a search, otherwise nothing would be found and it would look like success.
+- **Self-check:** the output is opened and searched again; leftovers fail the job (`REDACTION_INCOMPLETE`). Drawings under a drawn box go completely, even the parts outside it.
+- **Permissive build (planned):** rasterize the redacted pages (removes everything, loses text selectability on those pages).
 - **AC (critical):** after redaction, text extraction with *three different libraries* finds none of the redacted strings. This is part of CI.
 
 ### `compare` — client
