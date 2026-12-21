@@ -74,20 +74,15 @@ Removes the job's files immediately (204). The web app calls this automatically 
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/agent/plan` | `{goal, files_meta}` → `{plan: Workflow, rationale, warnings}`. **Never runs anything.** |
-| POST | `/agent/run` | `{plan_id}` + files → job (the user must have seen the plan) |
-| POST | `/inspect` | file → `{pages, has_text, encrypted, has_forms, scanned_ratio, size, suggestions[]}` |
-| POST | `/chat/sessions` | Upload 1–10 PDFs → index → `{session_id}` (indexing is a job, with SSE progress) |
-| POST | `/chat/sessions/{id}/messages` | `{question}` → streamed answer (SSE: `token`, `citation`, `done`, `refusal`) |
-| DELETE | `/chat/sessions/{id}` | Drops the chunks and embeddings immediately |
-| POST | `/pii/scan` | PDF → `{findings: [{page, bbox, type, score}]}` for the redaction UI |
+| POST | `/agent/plan` | `{goal, files}` (facts, no names) → `{plan, source, warnings, refusal}`. **Never runs anything.** The browser runs the plan after a click, step by step. |
+| POST | `/inspect/suggest` | File facts → suggested tools |
+| GET | `/ai/status` | `{llm: bool}`: does this server have a model? Without one, the routes below answer `ENGINE_UNAVAILABLE` and the web app works on the device. |
+| POST | `/ai/summarize` | `{pages: [text], length}` → `{lines}`, each with `[p. N]` |
+| POST | `/ai/sessions` | `{pages: [text]}` → `{session_id, session_token}`. Kept in memory for `QUIRE_RAG_SESSION_TTL_HOURS`, at most 20 at once |
+| POST | `/ai/sessions/{id}/ask` | `{question}` + `X-Session-Token` → `{text, found, pages, sources, notes}` |
+| DELETE | `/ai/sessions/{id}` | Drops the text and embeddings immediately |
 
-## Scan relay
-
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/scan/sessions` | → `{token, qr_url, expires_in: 600}` |
-| WS | `/scan/sessions/{token}` | Phone sends `page` frames (JPEG bytes); desktop receives them. Memory only. |
+Limits: 500 pages and 1.5 million characters. Saved workflows live in the browser's local storage, not on the server.
 
 ## Auth
 

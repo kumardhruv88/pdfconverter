@@ -40,20 +40,24 @@ Server: **compress, word/ppt/excel-to-pdf**
 - [ ] sign: certificate-based signatures (pyHanko)
 
 ## Phase 4 — Agentic layer & workflows (the differentiator)
-- [ ] Ollama service + `llm` client
-- [ ] Smart Inbox (`/inspect` + rules)
-- [ ] Workflows: builder UI, save/run, `$prompt` secrets
-- [ ] Quire Agent: rules planner → LLM planner → plan guards → plan cards UI
-- [ ] RAG: Docling ingestion → pgvector → hybrid retrieval → cited answers → Chat UI
-- [ ] Guardrails wired into every AI path + metrics
-- [ ] MCP server (stdio + streamable HTTP) with docs for Claude Desktop / VS Code
-- [ ] **compare, scan-to-pdf, forms (fill + create + auto-detect), summarize, translate**
-- [ ] Accounts (signup/login) for saved workflows and history
-- [ ] Red-team + RAG eval gates green
+- [x] `llm` client (tested with a fake model; **not yet run against a real Ollama**)
+- [x] Smart Inbox: the desk looks inside a dropped PDF, on the device
+- [x] Workflows: builder, save in the browser, run step by step, passwords asked on every run and never saved
+- [x] Quire Agent: rules planner → LLM planner → plan guards → plan that runs after a click
+- [x] Chat: passages with page numbers on the device; opt-in cited answers from a server model, sessions in memory
+- [x] Guardrails on every AI path
+- [ ] Guard metrics; pgvector store and Docling parsing (only needed for large or long-lived collections)
+- [x] MCP server, stdio and streamable HTTP, tested with a real MCP client
+- [x] compare, forms (fill), summarize, scan-to-pdf (camera and clean-up), find personal data
+- [ ] forms: create and auto-detect fields
+- [ ] scan-to-pdf: page edges, perspective, phone to desktop by QR code
+- [ ] translate (needs a local model on the server; there is no honest basic version)
+- [ ] Accounts for saved workflows and history (today: local storage)
+- [ ] RAG eval against a golden set with a real model
 
 ## Phase 5 — Polish & extend
 - [ ] Request signatures from others (links, audit trail, optional SMTP)
-- [ ] Auto-redact suggestions (PII scan → proposed boxes)
+- [x] Redact suggestions (find personal data → words to remove)
 - [ ] i18n: Hindi, Spanish, French, German, Portuguese
 - [ ] PWA install + offline client tools
 - [ ] Optional Tauri desktop app

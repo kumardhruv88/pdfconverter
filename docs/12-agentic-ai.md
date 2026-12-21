@@ -4,6 +4,8 @@ Most PDF suites stop at "upload, click, download." Quire adds an **agentic layer
 
 **Constraints:** all of it runs locally with free software and open-weight models. No paid LLM APIs. It must degrade gracefully on CPU-only hardware.
 
+> **What runs today.** By default nothing in chat, summaries or file inspection leaves the browser: pdf.js reads the text and simple search and sentence ranking do the rest. If the operator sets `QUIRE_LLM_MODEL`, users can opt in to the server model, which receives the extracted text only. Chunks are kept in memory (`MemoryStore`), one page per chunk. Docling, pgvector, reranking, streaming and query rewriting below are the design for bigger deployments and are **not built**.
+
 ## 1. Components
 
 ```mermaid
@@ -124,15 +126,15 @@ Guards are small composable functions that return `GuardResult(allowed, reason, 
 
 Quire exposes itself as an **MCP server**, so assistants like Claude Desktop, VS Code agents, Cursor or any MCP client can use real PDF tools on the user's machine.
 
-- **Transports:** `stdio` (local, default) and **streamable HTTP** (`/mcp`, bearer token, localhost by default).
-- **Tools** (auto-generated from the registry, filtered by `mcpExposed: true`):
-  - `list_tools()` → catalog
-  - `run_tool(tool, file_paths[], options)` → output paths (stdio mode reads and writes the local FS under an allowed root)
-  - `inspect_pdf(file_path)` → facts
+- **Transports:** `stdio` (local, default) and **streamable HTTP** (`--http`, `/mcp`, localhost by default). HTTP refuses to start without `QUIRE_MCP_TOKEN` (16+ characters), and every request must send it as a bearer token.
+- **Tools:**
+  - `list_tools()` → catalog; `runnable` says whether a tool can run here (browser-only tools can be planned, not run)
+  - `run_tool(tool, file_paths[], options)` → new files, through the Quire API
   - `plan_workflow(goal, file_paths[])` → validated plan (does not run it)
-  - `run_workflow(plan, file_paths[], prompts)` → outputs
-  - `ask_pdf(file_path, question)` → cited answer (ephemeral RAG session)
-- **Resources:** `quire://tools/{id}` (tool docs), `quire://jobs/{id}` (status).
+  - `check_workflow(workflow)` → problems in a plan
+  - `search_pdf(file_path, query)` → matching passages with page numbers, marked when they contain instructions
+  - `screen_text(text)` → prompt-injection score
+- **Resources:** `quire://tools/{id}` (tool docs).
 - **Safety:** the same guardrails as the web app; file access confined to `QUIRE_MCP_ROOT`; destructive overwrites never allowed (outputs always go to new files).
 
 Example client config (Claude Desktop / VS Code):

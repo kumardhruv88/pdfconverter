@@ -71,10 +71,10 @@ Shared rules for every tool:
 - **Input:** a public URL or an uploaded `.html` file (images it links to must be public URLs or `data:`). Options: page size, landscape, print or screen CSS. A page's own `@page` size wins.
 - **SSRF protection is mandatory:** see [08 §4](08-security-privacy.md).
 
-### `scan-to-pdf` — client (phone) + relay
-- Desktop shows a QR code with a one-time session URL (`/scan/{token}`, valid 10 min).
-- The phone opens it, uses the camera (`getUserMedia`), and jscanify detects the page edges and applies perspective correction. The user captures pages, and they are sent over WebSocket through the API relay (memory only, never written to disk).
-- The desktop assembles the PDF with pdf-lib. An optional "make searchable" button sends it to `ocr`.
+### `scan-to-pdf` — client
+- Open the page on a phone and take pictures (`<input capture>`), or add photos. Each one becomes a page.
+- Looks: *clean* evens out shadows and keeps colour, *black-and-white* is for text, *original* changes nothing (`scan-look.ts`).
+- **Not built:** finding the page edges, straightening perspective, and sending pictures from phone to desktop by QR code.
 
 ## Convert from PDF
 
@@ -119,10 +119,10 @@ Shared rules for every tool:
 - Text or image. Opacity, rotation, position (9-grid or tiled), layer (over/under content), page range.
 - Note in the UI: a watermark can be removed with editing tools. For tamper evidence, use Sign.
 
-### `forms` — PDF Forms · hybrid
-- **Fill** (client): pdf-lib reads the AcroForm and renders inputs over the preview. Option: flatten after filling.
-- **Create** (client): drag text field, checkbox, radio, dropdown and signature field onto pages.
-- **Auto-detect** (server, `ai` queue): commonforms/FFDNet proposes fields, and the user accepts or edits them in the Create UI.
+### `forms` — PDF Forms · client
+- **Fill:** pdf-lib reads the AcroForm; the fields are listed next to a preview of the page. Option: lock the answers (flatten).
+- Letters outside Latin are kept as field values and drawn by the PDF reader. They can't be flattened yet, and the tool says so.
+- **Not built:** creating fields and detecting them automatically.
 
 ## Security
 
@@ -148,18 +148,16 @@ Shared rules for every tool:
 - **AC (critical):** after redaction, text extraction with *three different libraries* finds none of the redacted strings. This is part of CI.
 
 ### `compare` — client
-- **Text diff:** pdf.js extracts text per page, jsdiff word-level diff, with highlights rendered over both previews and synced scrolling.
-- **Visual diff:** render both pages at the same dpi and run pixelmatch to make an overlay heatmap.
-- The summary panel lists changes per page, and clicking one scrolls to it.
+- **Text:** word-level comparison of the whole text (Myers, `diff.ts`), so a moved page break is not a change. Very different documents are compared page by page instead.
+- **Look:** the same page of both files is rendered at the same width and squares that differ are marked.
 
 ## Intelligence
 
-### `summarize` — AI Summarizer · server · queue `ai`
-- Docling → chunks → map-reduce summarization with the local LLM (Ollama). Length: short/medium/detailed. Output: key points with **page citations** (from chunk metadata).
-- **No LLM available:** extractive TextRank (sumy) with the label "basic summary".
-- Guardrails: see [12 §4](12-agentic-ai.md).
+### `summarize` — AI Summarizer · client, optional server model
+- **Default, on the device:** picks the key sentences word for word with **page numbers**. The result says it was not written by an AI model.
+- **With a server model** (`QUIRE_LLM_MODEL`) the user can opt in: the text, not the file, goes to `POST /ai/summarize`, which takes notes per part and then summarizes the notes. Lines the document does not support are dropped.
 
-### `translate` — Translate PDF · server · queue `ai`
+### `translate` — Translate PDF · server · queue `ai` · **not built**
 - **Primary:** BabelDOC with an OpenAI-compatible base URL pointing at local Ollama.
 - **Fallback:** block-level translation with Argos Translate (offline NMT), re-inserted with PyMuPDF `insert_htmlbox` (auto font-shrink to fit the original block).
 - **AC:** page count and image positions are unchanged; no text overflows its block.
@@ -170,7 +168,7 @@ Shared rules for every tool:
 
 | id | Summary |
 |----|---------|
-| `chat` | RAG over uploaded PDFs, with answers cited by page |
+| `chat` | Finds the passages that answer a question, on the device. With a server model the user can opt in to written answers cited by page |
 | `agent` | Natural-language goal → validated workflow plan → run |
 | `inspect` | File triage (scanned? encrypted? forms? size?) → tool suggestions |
-| `pii-scan` | Finds PII and returns proposed redaction boxes (never redacts on its own) |
+| `pii-scan` | Finds emails, phone, card, bank and ID numbers on the device. In Redact, the picked ones become words to remove (never redacts on its own). Names and addresses are not detected |
