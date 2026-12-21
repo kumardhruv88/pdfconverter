@@ -8,6 +8,7 @@
   --color-ink-2: var(--ink-2);
   --color-rule: var(--rule);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
@@ -28,7 +29,7 @@ body {
 }
 
 :focus-visible {
-  outline: none;
+  outline: 2px solid transparent; /* visible in high-contrast mode, which removes shadows */
   box-shadow: var(--focus-ring);
   border-radius: 6px;
 }

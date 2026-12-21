@@ -6,8 +6,9 @@
   --ink-2: #5a5f6b;
   --rule: #e3ded3;
   --accent: #2f5dff;
+  --on-accent: #ffffff; /* text on accent or danger */
   --ok: #1f8a5b;
-  --warn: #b7791f;
+  --warn: #8f5c10;
   --danger: #c2410c;
 
   --cat-organize: #6b5b95;
@@ -35,6 +36,11 @@
     --ink: #eceae4;
     --ink-2: #a3a7b1;
     --rule: #2a2e36;
+    --accent: #7d9bff;
+    --on-accent: #111317;
+    --ok: #4cc38a;
+    --warn: #e0a84a;
+    --danger: #ff8a5c;
   }
 }
 

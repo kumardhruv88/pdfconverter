@@ -42,7 +42,7 @@ export function PhoneSender() {
   if (!ticket) return <p className="text-lg text-ink-2">{tr('Open Scan to PDF on your computer, choose “Take the pictures with your phone” and scan the code it shows.')}</p>
   return (
     <div className="max-w-md space-y-5">
-      <label className={`flex w-full items-center justify-center gap-3 rounded-full bg-accent py-5 text-lg text-white focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${busy ? 'opacity-50' : 'cursor-pointer'}`}>
+      <label className={`flex w-full items-center justify-center gap-3 rounded-full bg-accent py-5 text-lg text-on-accent focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${busy ? 'opacity-50' : 'cursor-pointer'}`}>
         <Camera aria-hidden size={22} /> {tr(busy || (sent ? 'Photograph the next page' : 'Photograph a page'))}
         <input
           type="file"
