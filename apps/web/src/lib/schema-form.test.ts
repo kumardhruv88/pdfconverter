@@ -17,8 +17,15 @@ describe('schema-form', () => {
     expect(opts).toMatchObject({ position: 'bottom-center', start: 1, format: '{n}', pages: 'all', skipFirst: false })
   })
   it('splits list fields', () => {
-    const fields = fieldsFor(getTool('ocr')!.options)
-    expect(toOptions(fields, { languages: 'eng, hin', force: false })).toEqual({ languages: ['eng', 'hin'], force: false })
+    const fields = fieldsFor({ properties: { tags: { type: 'array', items: { type: 'string' } } } })
+    expect(toOptions(fields, { tags: 'a, b,' })).toEqual({ tags: ['a', 'b'] })
+  })
+  it('gives OCR languages their own picker', () => {
+    for (const id of ['ocr', 'pdf-to-word']) {
+      const fields = fieldsFor(getTool(id)!.options)
+      expect(fields[0]).toMatchObject({ key: 'languages', kind: 'languages', max: 4, default: ['eng'] })
+      expect(toOptions(fields, { ...defaultsFor(fields), languages: ['eng', 'hin'] })).toMatchObject({ languages: ['eng', 'hin'] })
+    }
   })
   it('humanizes keys', () => expect(humanize('addBlankForOdd')).toBe('Add Blank For Odd'))
 })

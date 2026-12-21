@@ -1,5 +1,6 @@
 'use client'
 
+import { OCR_LANGUAGES } from '@/lib/languages'
 import type { Field } from '@/lib/schema-form'
 
 type Props = { fields: Field[]; values: Record<string, unknown>; onChange: (key: string, value: unknown) => void }
@@ -27,6 +28,38 @@ export function OptionsForm({ fields, values, onChange }: Props) {
                     {String(o)}
                   </label>
                 ))}
+              </div>
+            </fieldset>
+          )
+        }
+        if (f.kind === 'languages') {
+          const chosen = Array.isArray(v) ? (v as string[]) : []
+          return (
+            <fieldset key={f.key}>
+              <legend className="mb-1 text-sm font-medium">{f.label}</legend>
+              <p className="mb-2 text-xs text-ink-2">Used to read scanned pages. Fewer is faster; up to {f.max}.</p>
+              <div className="flex flex-wrap gap-2">
+                {OCR_LANGUAGES.map(({ code, name }) => {
+                  const on = chosen.includes(code)
+                  const disabled = on ? chosen.length === 1 : chosen.length >= f.max
+                  return (
+                    <label
+                      key={code}
+                      className={`rounded-full border px-3 py-1 text-sm focus-within:outline focus-within:outline-2 focus-within:outline-accent ${
+                        on ? 'border-ink bg-ink text-paper' : 'border-rule hover:border-ink-2'
+                      } ${disabled && !on ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'}`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        checked={on}
+                        disabled={disabled}
+                        onChange={() => onChange(f.key, on ? chosen.filter((c) => c !== code) : [...chosen, code])}
+                      />
+                      {name}
+                    </label>
+                  )
+                })}
               </div>
             </fieldset>
           )

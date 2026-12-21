@@ -7,6 +7,7 @@ type Schema = {
   minimum?: number
   maximum?: number
   maxLength?: number
+  maxItems?: number
   items?: Schema
   'x-ui'?: string
   'x-secret'?: boolean
@@ -16,6 +17,7 @@ export type Field =
   | { key: string; label: string; kind: 'choice'; options: (string | number)[]; default: string | number }
   | { key: string; label: string; kind: 'toggle'; default: boolean }
   | { key: string; label: string; kind: 'number'; min?: number; max?: number; step: number; default: number }
+  | { key: string; label: string; kind: 'languages'; max: number; default: string[] }
   | { key: string; label: string; kind: 'text' | 'password' | 'page-range' | 'list'; default: string; required: boolean }
 
 export const humanize = (key: string) =>
@@ -34,6 +36,9 @@ export function fieldsFor(options: Record<string, unknown>): Field[] {
     if (s.type === 'integer' || s.type === 'number') {
       const fallback = s.minimum ?? 0
       return { key, label, kind: 'number', min: s.minimum, max: s.maximum, step: s.type === 'integer' ? 1 : 0.05, default: (s.default as number) ?? fallback }
+    }
+    if (s['x-ui'] === 'languages') {
+      return { key, label: 'Languages in the document', kind: 'languages', max: s.maxItems ?? 4, default: (s.default as string[]) ?? [] }
     }
     if (s.type === 'array') {
       const d = Array.isArray(s.default) ? (s.default as string[]).join(', ') : ''
@@ -56,6 +61,8 @@ export function toOptions(fields: Field[], values: Record<string, unknown>): Rec
     if (f.kind === 'list') {
       const items = String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean)
       if (items.length) out[f.key] = items
+    } else if (f.kind === 'languages') {
+      if (Array.isArray(v) && v.length) out[f.key] = v
     } else if (f.kind === 'number') {
       out[f.key] = Number(v)
     } else if (f.kind === 'text' || f.kind === 'password' || f.kind === 'page-range') {
