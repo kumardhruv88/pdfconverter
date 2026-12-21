@@ -282,17 +282,21 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "auto": {
-            "type": "boolean",
-            "default": true
-          },
           "pages": {
             "type": "string",
             "pattern": "^(all|\\s*\\d+(\\s*-\\s*\\d*)?(\\s*,\\s*\\d+(\\s*-\\s*\\d*)?)*\\s*)$",
             "default": "all",
             "x-ui": "page-range"
+          },
+          "box": {
+            "type": "object",
+            "description": "{x, y, w, h}: area to keep, as fractions of the displayed page from its top-left corner",
+            "x-ui": "hidden"
           }
-        }
+        },
+        "required": [
+          "box"
+        ]
       }
     },
     {
@@ -683,6 +687,18 @@
               "image"
             ],
             "default": "editable"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]{3,8}$"
+            },
+            "maxItems": 4,
+            "default": [
+              "eng"
+            ],
+            "x-ui": "languages"
           }
         }
       }
@@ -715,6 +731,18 @@
           "mergeSameHeader": {
             "type": "boolean",
             "default": true
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]{3,8}$"
+            },
+            "maxItems": 4,
+            "default": [
+              "eng"
+            ],
+            "x-ui": "languages"
           }
         }
       }
@@ -830,6 +858,18 @@
           "images": {
             "type": "boolean",
             "default": false
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]{3,8}$"
+            },
+            "maxItems": 4,
+            "default": [
+              "eng"
+            ],
+            "x-ui": "languages"
           }
         }
       }
@@ -857,7 +897,17 @@
       "options": {
         "type": "object",
         "additionalProperties": false,
-        "properties": {}
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object"
+            },
+            "description": "Placed objects, see packages/pdf-client/src/tools/overlay.ts",
+            "x-ui": "hidden"
+          }
+        }
       }
     },
     {
@@ -1119,7 +1169,17 @@
       "options": {
         "type": "object",
         "additionalProperties": false,
-        "properties": {}
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object"
+            },
+            "description": "Placed objects, see packages/pdf-client/src/tools/overlay.ts",
+            "x-ui": "hidden"
+          }
+        }
       }
     },
     {
@@ -1165,6 +1225,27 @@
           "stripMetadata": {
             "type": "boolean",
             "default": true
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]{3,8}$"
+            },
+            "maxItems": 4,
+            "default": [
+              "eng"
+            ],
+            "x-ui": "languages"
+          },
+          "boxes": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "type": "object"
+            },
+            "description": "{page, x, y, w, h}: page from 1, the rest as fractions of the displayed page from its top-left corner",
+            "x-ui": "hidden"
           }
         }
       }
