@@ -23,12 +23,12 @@ async function call<T>(path: string, init?: RequestInit & { token?: string }): P
   return (res.status === 204 ? undefined : await res.json()) as T
 }
 
-/** True once we know this server has a model. */
-export function useAiAvailable(): boolean {
-  const [available, setAvailable] = useState(false)
+/** Does this server have a model? Null until we know. */
+export function useAiAvailable(): boolean | null {
+  const [available, setAvailable] = useState<boolean | null>(site.apiUrl ? null : false)
   useEffect(() => {
     if (!site.apiUrl) return
-    call<{ llm: boolean }>('/status').then((s) => setAvailable(s.llm), () => {})
+    call<{ llm: boolean }>('/status').then((s) => setAvailable(s.llm), () => setAvailable(false))
   }, [])
   return available
 }

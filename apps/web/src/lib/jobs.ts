@@ -5,7 +5,7 @@ import { site } from './site'
 
 /** Tools this server build can run (engines in apps/backend/app/engines). */
 export const SERVER_READY = new Set(['compress', 'repair', 'protect', 'unlock', 'word-to-pdf', 'powerpoint-to-pdf', 'excel-to-pdf', 'ocr', 'pdf-to-word',
-  'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-markdown', 'pdf-to-pdfa', 'redact', 'html-to-pdf'])
+  'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-markdown', 'pdf-to-pdfa', 'redact', 'html-to-pdf', 'translate'])
 
 export class JobError extends Error {
   constructor(public code: string) {
@@ -14,12 +14,13 @@ export class JobError extends Error {
 }
 
 type Created = { job_id: string; job_token: string; links: { self: string; events: string } }
-type Done = { artifacts: { name: string; mime: string; url: string }[]; meta?: { engine?: string } }
+type Done = { artifacts: { name: string; mime: string; url: string }[]; meta?: { engine?: string; untranslated?: number } }
 
 export type ServerOutput = Output & { note?: string }
 
 /** Said next to the result when a simpler fallback engine did the work. */
 const ENGINE_NOTES: Record<string, string> = {
+  'llm-translate': 'Translated by an AI model. Have someone check it before you rely on it.',
   'libreoffice-pdf-to-docx': 'Converted in basic mode: the text is editable, but the layout may differ from the PDF.',
 }
 
@@ -74,7 +75,10 @@ export async function runServerTool(
   })
 
   onProgress(1, 'Downloading')
-  const note = ENGINE_NOTES[done.meta?.engine ?? '']
+  const left = done.meta?.untranslated
+  const note = left
+    ? `${left} ${left === 1 ? 'piece' : 'pieces'} of text could not be translated reliably and stayed in the original language.`
+    : ENGINE_NOTES[done.meta?.engine ?? '']
   const outputs = await Promise.all(
     done.artifacts.map(async (a) => {
       const r = await fetch(`${origin()}${a.url}`, { headers: auth })

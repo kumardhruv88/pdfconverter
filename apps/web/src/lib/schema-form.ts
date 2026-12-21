@@ -16,6 +16,7 @@ type Schema = {
 
 export type Field =
   | { key: string; label: string; kind: 'choice'; options: (string | number)[]; default: string | number }
+  | { key: string; label: string; kind: 'select'; options: { value: string; label: string }[]; default: string }
   | { key: string; label: string; kind: 'toggle'; default: boolean }
   | { key: string; label: string; kind: 'number'; min?: number; max?: number; step: number; default: number }
   | { key: string; label: string; kind: 'languages'; max: number; default: string[] }
@@ -33,6 +34,11 @@ export function fieldsFor(options: Record<string, unknown>): Field[] {
     .filter(([, s]) => s['x-ui'] !== 'hidden')
     .map(([key, s]): Field => {
     const label = s.title ?? humanize(key)
+    if (s.enum && s['x-ui'] === 'language') {
+      const names = new Intl.DisplayNames(['en'], { type: 'language' })
+      const options = s.enum.map((v) => ({ value: String(v), label: names.of(String(v)) ?? String(v) }))
+      return { key, label, kind: 'select', options, default: String(s.default ?? s.enum[0]) }
+    }
     if (s.enum) return { key, label, kind: 'choice', options: s.enum, default: (s.default as string | number) ?? s.enum[0]! }
     if (s.type === 'boolean') return { key, label, kind: 'toggle', default: Boolean(s.default) }
     if (s.type === 'integer' || s.type === 'number') {

@@ -32,6 +32,22 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
             </fieldset>
           )
         }
+        if (f.kind === 'select') {
+          return (
+            <div key={f.key}>
+              <label htmlFor={id} className="mb-1 block text-sm font-medium">{f.label}</label>
+              <select
+                id={id}
+                value={String(v ?? '')}
+                onChange={(e) => onChange(f.key, e.target.value)}
+                className="w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
+              >
+                {v === undefined && <option value="">Choose…</option>}
+                {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+          )
+        }
         if (f.kind === 'languages') {
           const chosen = Array.isArray(v) ? (v as string[]) : []
           return (
