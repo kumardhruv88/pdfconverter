@@ -1,9 +1,9 @@
 import { clientToolIds } from '@quire/pdf-client/ids'
-import { categories, getTool, tools, toolsForMime, type ToolDef } from '@quire/tool-registry'
+import { categories, getTool, tools, toolsForMime, typesForMime, type ToolDef } from '@quire/tool-registry'
 import { SERVER_READY } from './jobs'
 import { site } from './site'
 
-export { categories, getTool, tools, toolsForMime, type ToolDef }
+export { categories, getTool, tools, toolsForMime, typesForMime, type ToolDef }
 
 export type ToolStatus = 'ready' | 'needs-server' | 'soon'
 
