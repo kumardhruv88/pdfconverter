@@ -1,0 +1,11 @@
+// Runs before `next dev` and `next build`: puts the files PDF.js loads while reading a PDF into public/pdfjs.
+// Without them scans in fax or JPEG 2000 format stay blank and Chinese, Japanese or Korean text is missing.
+import { cpSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+
+const from = dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'))
+rmSync('public/pdfjs', { recursive: true, force: true })
+for (const folder of ['wasm', 'cmaps', 'standard_fonts', 'iccs']) {
+  cpSync(join(from, folder), join('public/pdfjs', folder), { recursive: true, filter: (f) => !f.endsWith('_nowasm_fallback.js') })
+}

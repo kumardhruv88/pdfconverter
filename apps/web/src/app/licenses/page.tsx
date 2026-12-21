@@ -7,6 +7,8 @@ const ENGINES = [
   ['pdf-lib', 'MIT', 'In-browser merge, rotate, page numbers, watermark'],
   ['@cantoo/pdf-lib', 'MIT', 'Unlocking password-protected PDFs in the browser'],
   ['PDF.js', 'Apache-2.0', 'Rendering and text extraction'],
+  ['OpenJPEG, PDFium JBIG2, qcms, QuickJS (part of PDF.js)', 'BSD-2-Clause / BSD-3-Clause / MIT', 'Pictures and colours inside PDFs'],
+  ['Adobe CMap resources, Foxit and Liberation fonts (part of PDF.js)', 'BSD-3-Clause / GPL-2.0 with font exception', 'Asian text, and fonts a PDF leaves out'],
   ['qpdf / pikepdf', 'Apache-2.0 / MPL-2.0', 'Repair, encryption, structure'],
   ['Ghostscript', 'AGPL-3.0', 'Compression, PDF/A'],
   ['PyMuPDF', 'AGPL-3.0', 'True redaction, text positions'],
@@ -23,7 +25,7 @@ const ENGINES = [
 
 export default function LicensesPage() {
   return (
-    <div className="max-w-3xl space-y-6 pt-16">
+    <div lang="en" className="max-w-3xl space-y-6 pt-16">
       <h1 className="font-display text-5xl tracking-tight">Licenses</h1>
       <p className="text-lg text-ink-2">
         Quire’s own code is MIT. Some engines are AGPL. As that license requires, the complete source of this service is

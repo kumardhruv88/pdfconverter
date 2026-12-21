@@ -8,15 +8,15 @@ import type { Facts } from './inspect'
 import { joinItems, type TextItem } from './page-text'
 
 type PdfJs = typeof import('pdfjs-dist')
-let lib: Promise<PdfJs> | null = null
+let lib: Promise<{ m: PdfJs; worker: InstanceType<PdfJs['PDFWorker']> }> | null = null
 
 /** Lazy-load pdf.js with its own worker. Only tools that render pages pay for it. */
-function pdfjs(): Promise<PdfJs> {
+function pdfjs() {
   lib ??= import('pdfjs-dist').then((m) => {
-    m.GlobalWorkerOptions.workerPort = new Worker(new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url), {
-      type: 'module',
-    })
-    return m
+    const port = new Worker(new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url), { type: 'module' })
+    // (its types only allow null here)
+    // one worker of our own for all documents: a shared default one is shut down as soon as any document closes
+    return { m, worker: new m.PDFWorker({ port: port as unknown as null }) }
   })
   return lib
 }
@@ -28,8 +28,17 @@ class RenderError extends Error {
 }
 
 async function open(file: File) {
-  const m = await pdfjs()
-  const task = m.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+  const { m, worker } = await pdfjs()
+  const assets = `${window.location.origin}/pdfjs` // see scripts/pdfjs-assets.mjs
+  const task = m.getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    worker,
+    wasmUrl: `${assets}/wasm/`,
+    cMapUrl: `${assets}/cmaps/`,
+    cMapPacked: true,
+    standardFontDataUrl: `${assets}/standard_fonts/`,
+    iccUrl: `${assets}/iccs/`,
+  })
   try {
     return { doc: await task.promise, close: () => task.destroy() }
   } catch (e) {
@@ -45,25 +54,29 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number)
   )
 }
 
-/** Small page previews for the Organize grid (data URLs, 1 per page). */
-export async function renderThumbnails(file: File, width = 140, onPage?: (i: number, url: string) => void): Promise<string[]> {
+/** Small page previews for the Organize grid (data URLs). The page count comes first: the grid must be complete at once. */
+export async function renderThumbnails(
+  file: File,
+  width: number,
+  on: { count: (pages: number) => void; page: (i: number, url: string) => void; stopped: () => boolean },
+): Promise<void> {
   const { doc, close } = await open(file)
-  const urls: string[] = []
-  for (let i = 1; i <= doc.numPages; i++) {
-    const page = await doc.getPage(i)
-    const base = page.getViewport({ scale: 1 })
-    const viewport = page.getViewport({ scale: width / base.width })
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.ceil(viewport.width)
-    canvas.height = Math.ceil(viewport.height)
-    await page.render({ canvas, viewport }).promise
-    const url = canvas.toDataURL('image/jpeg', 0.7)
-    urls.push(url)
-    onPage?.(i - 1, url)
-    page.cleanup()
+  try {
+    if (!on.stopped()) on.count(doc.numPages)
+    for (let i = 1; i <= doc.numPages && !on.stopped(); i++) {
+      const page = await doc.getPage(i)
+      const base = page.getViewport({ scale: 1 })
+      const viewport = page.getViewport({ scale: width / base.width })
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.ceil(viewport.width)
+      canvas.height = Math.ceil(viewport.height)
+      await page.render({ canvas, viewport }).promise
+      if (!on.stopped()) on.page(i - 1, canvas.toDataURL('image/jpeg', 0.7))
+      page.cleanup()
+    }
+  } finally {
+    await close()
   }
-  await close()
-  return urls
 }
 
 /** PDF → JPG/PNG per page, fully in the browser. */
@@ -76,24 +89,27 @@ export async function pdfToImages(
   const stem = file.name.replace(/\.[^.]+$/, '')
   const mime = format === 'png' ? 'image/png' : 'image/jpeg'
   const outputs: Output[] = []
-  for (let i = 1; i <= doc.numPages; i++) {
-    const page = await doc.getPage(i)
-    const viewport = page.getViewport({ scale: dpi / 72 })
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.ceil(viewport.width)
-    canvas.height = Math.ceil(viewport.height)
-    const ctx = canvas.getContext('2d')!
-    ctx.fillStyle = '#fff' // JPEG has no transparency: paint a white page first
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    await page.render({ canvas, viewport, background: 'white' }).promise
-    const blob = await canvasToBlob(canvas, mime, 0.9)
-    outputs.push({ name: `${stem}_page-${String(i).padStart(3, '0')}.${format}`, bytes: new Uint8Array(await blob.arrayBuffer()), mime })
-    canvas.width = canvas.height = 0 // release memory early on big documents
-    page.cleanup()
-    progress(i / doc.numPages, `Page ${i} of ${doc.numPages}`)
+  try {
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i)
+      const viewport = page.getViewport({ scale: dpi / 72 })
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.ceil(viewport.width)
+      canvas.height = Math.ceil(viewport.height)
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#fff' // JPEG has no transparency: paint a white page first
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      await page.render({ canvas, viewport, background: 'white' }).promise
+      const blob = await canvasToBlob(canvas, mime, 0.9)
+      outputs.push({ name: `${stem}_page-${String(i).padStart(3, '0')}.${format}`, bytes: new Uint8Array(await blob.arrayBuffer()), mime })
+      canvas.width = canvas.height = 0 // release memory early on big documents
+      page.cleanup()
+      progress(i / doc.numPages, `Page ${i} of ${doc.numPages}`)
+    }
+    return outputs
+  } finally {
+    await close()
   }
-  await close()
-  return outputs
 }
 
 export type Preview = {

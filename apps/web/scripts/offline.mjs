@@ -1,4 +1,4 @@
-// Runs after `next build`: writes out/sw.js, which keeps the whole site (about 2 MB compressed) for offline use.
+// Runs after `next build`: writes out/sw.js, which keeps the whole site (about 3 MB compressed) for offline use.
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -32,6 +32,18 @@ function worker(FILES, CACHE) {
       e.respondWith(stored().then((hit) => hit ?? fetch(request)))
       return
     }
+    if (url.pathname.startsWith('/pdfjs/cmaps/')) {
+      // many small files that few PDFs need: keep each one after its first use
+      e.respondWith(
+        stored().then(async (hit) => {
+          if (hit) return hit
+          const answer = await fetch(request)
+          if (answer.ok) await (await caches.open(CACHE)).put(url.pathname, answer.clone())
+          return answer
+        }),
+      )
+      return
+    }
     if (!FILES.includes(url.pathname)) return
     e.respondWith(fetch(request).catch(async () => (await stored()) ?? Response.error())) // newest page first
   })
@@ -43,7 +55,7 @@ export function siteFiles(dir) {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((f) => f.isFile())
     .map((f) => '/' + join(f.parentPath, f.name).slice(dir.length + 1).replaceAll('\\', '/'))
-    .filter((f) => !/^\/(404|_not-found|sw\.js)/.test(f) && !f.endsWith('.map'))
+    .filter((f) => !/^\/(404|_not-found|sw\.js|pdfjs\/cmaps|pdfjs\/.*LICENSE)/.test(f) && !f.endsWith('.map'))
     .map((f) => f.replace(/\/index\.html$/, '/'))
     .sort()
 }

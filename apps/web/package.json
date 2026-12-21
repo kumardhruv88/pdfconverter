@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build && node scripts/offline.mjs",
+    "dev": "node scripts/pdfjs-assets.mjs && next dev",
+    "build": "node scripts/pdfjs-assets.mjs && next build && node scripts/offline.mjs",
     "start": "npx serve out",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
