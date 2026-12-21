@@ -602,11 +602,11 @@
         "image"
       ],
       "produces": "pdf",
-      "multiFile": "none",
+      "multiFile": "ordered",
       "phase": 4,
       "agentCallable": false,
       "mcpExposed": false,
-      "summary": "Capture pages with your phone camera.",
+      "summary": "Photograph pages and get a clean PDF.",
       "keywords": [
         "scan",
         "camera",
@@ -615,7 +615,24 @@
       "options": {
         "type": "object",
         "additionalProperties": false,
-        "properties": {}
+        "properties": {
+          "look": {
+            "enum": [
+              "clean",
+              "black-and-white",
+              "original"
+            ],
+            "default": "clean"
+          },
+          "pageSize": {
+            "enum": [
+              "a4",
+              "letter",
+              "fit"
+            ],
+            "default": "a4"
+          }
+        }
       }
     },
     {
@@ -1030,17 +1047,17 @@
       "id": "forms",
       "name": "PDF Forms",
       "category": "edit",
-      "runtime": "hybrid",
-      "queue": "ai",
+      "runtime": "client",
+      "queue": null,
       "accepts": [
         "pdf"
       ],
       "produces": "pdf",
       "multiFile": "none",
       "phase": 4,
-      "agentCallable": true,
-      "mcpExposed": true,
-      "summary": "Detect, create and fill form fields.",
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Fill in form fields.",
       "keywords": [
         "form",
         "fillable",
@@ -1050,17 +1067,15 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "mode": {
-            "enum": [
-              "fill",
-              "create",
-              "detect"
-            ],
-            "default": "fill"
+          "values": {
+            "type": "object",
+            "description": "Field name to value",
+            "x-ui": "hidden"
           },
           "flatten": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "title": "Lock the answers (no longer editable)"
           }
         }
       }
@@ -1284,7 +1299,7 @@
       "id": "summarize",
       "name": "AI Summarizer",
       "category": "intelligence",
-      "runtime": "server",
+      "runtime": "hybrid",
       "queue": "ai",
       "accepts": [
         "pdf"
@@ -1293,7 +1308,7 @@
       "multiFile": "none",
       "phase": 4,
       "agentCallable": true,
-      "mcpExposed": true,
+      "mcpExposed": false,
       "summary": "Concise summary with page citations.",
       "keywords": [
         "summarize",
@@ -1312,6 +1327,12 @@
               "detailed"
             ],
             "default": "medium"
+          },
+          "useAi": {
+            "type": "boolean",
+            "default": false,
+            "description": "Send the text to the language model on the Quire server",
+            "x-ui": "hidden"
           }
         }
       }
@@ -1357,7 +1378,7 @@
       "id": "chat",
       "name": "Chat with PDF",
       "category": "intelligence",
-      "runtime": "server",
+      "runtime": "hybrid",
       "queue": "ai",
       "accepts": [
         "pdf"
@@ -1366,7 +1387,7 @@
       "multiFile": "none",
       "phase": 4,
       "agentCallable": false,
-      "mcpExposed": true,
+      "mcpExposed": false,
       "summary": "Ask questions, get cited answers.",
       "keywords": [
         "chat",
@@ -1383,17 +1404,17 @@
       "id": "pii-scan",
       "name": "Find sensitive data",
       "category": "intelligence",
-      "runtime": "server",
-      "queue": "ai",
+      "runtime": "client",
+      "queue": null,
       "accepts": [
         "pdf"
       ],
       "produces": "report",
       "multiFile": "none",
-      "phase": 5,
-      "agentCallable": true,
-      "mcpExposed": true,
-      "summary": "Find PII and propose redactions.",
+      "phase": 4,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Find personal data and propose redactions.",
       "keywords": [
         "pii",
         "sensitive",
