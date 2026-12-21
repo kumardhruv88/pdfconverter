@@ -4,6 +4,9 @@ import { useT } from '@/i18n'
 import { OCR_LANGUAGES } from '@/lib/languages'
 import type { Field } from '@/lib/schema-form'
 
+/** Same rule as in the tool registry, so the browser can point at a mistake before anything runs. */
+export const PAGE_RANGE = '\\s*(all|\\d+(\\s*-\\s*\\d*)?(\\s*,\\s*\\d+(\\s*-\\s*\\d*)?)*)\\s*'
+
 type Props = { fields: Field[]; values: Record<string, unknown>; onChange: (key: string, value: unknown) => void; idPrefix?: string }
 
 export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Props) {
@@ -23,7 +26,7 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
                 {f.options.map((o) => (
                   <label
                     key={String(o)}
-                    className={`cursor-pointer rounded-full border px-3 py-1 text-sm ${
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-sm focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${
                       v === o ? 'border-ink bg-ink text-paper' : 'border-rule hover:border-ink-2'
                     }`}
                   >
@@ -123,7 +126,9 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
               min={f.kind === 'number' ? f.min : undefined}
               max={f.kind === 'number' ? f.max : undefined}
               step={f.kind === 'number' ? f.step : undefined}
-              required={'required' in f ? f.required : undefined}
+              required={f.kind === 'number' || ('required' in f && f.required)}
+              pattern={f.kind === 'page-range' ? PAGE_RANGE : undefined}
+              title={f.kind === 'page-range' ? t('e.g. all, 1-3, 5, 8-') : undefined}
               autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
               onChange={(e) => onChange(f.key, e.target.value)}
               className="w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"

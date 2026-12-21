@@ -20,15 +20,18 @@ export async function runTool(
   progress: Progress,
   sourceUrl?: string,
 ): Promise<ServerOutput[]> {
-  const eachFile = async (run: (f: File) => Promise<ServerOutput[]>) => {
+  if (tool.multiFile === 'none' && files.length > 1) {
+    // these tools take one file: run them once for each
     const out: ServerOutput[] = []
-    for (const f of files) out.push(...(await run(f)))
+    for (const [i, f] of files.entries()) {
+      out.push(...(await runTool(tool, [f], options, (pct, stage) => progress((i + pct) / files.length, stage))))
+    }
     return out
   }
   if (tool.id === 'pdf-to-jpg' && options.mode !== 'extract') {
-    return eachFile((f) => pdfToImages(f, options as { dpi?: number; format?: 'jpg' | 'png' }, progress))
+    return pdfToImages(files[0]!, options as { dpi?: number; format?: 'jpg' | 'png' }, progress)
   }
-  if (tool.id === 'summarize') return eachFile((f) => summary(f, options, progress))
+  if (tool.id === 'summarize') return summary(files[0]!, options, progress)
   if (tool.id === 'scan-to-pdf') return scan(files, options, progress)
   return runsLocally(tool, options)
     ? runClientTool(tool.id, files, options, progress)
