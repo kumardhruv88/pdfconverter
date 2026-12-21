@@ -5,7 +5,7 @@ import { site } from './site'
 
 /** Tools this server build can run (engines in apps/backend/app/engines). */
 export const SERVER_READY = new Set(['compress', 'repair', 'protect', 'unlock', 'word-to-pdf', 'powerpoint-to-pdf', 'excel-to-pdf', 'ocr', 'pdf-to-word',
-  'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-markdown', 'pdf-to-pdfa', 'redact'])
+  'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-markdown', 'pdf-to-pdfa', 'redact', 'html-to-pdf'])
 
 export class JobError extends Error {
   constructor(public code: string) {
@@ -39,13 +39,15 @@ export async function runServerTool(
   files: File[],
   options: Record<string, unknown>,
   onProgress: (pct: number, stage: string) => void,
+  sourceUrl?: string,
 ): Promise<ServerOutput[]> {
   if (!site.apiUrl) throw new JobError('NO_SERVER')
   const form = new FormData()
   form.set('tool', toolId)
   form.set('options', JSON.stringify(options))
   files.forEach((f) => form.append('files', f, f.name))
-  onProgress(0, 'Uploading')
+  if (sourceUrl) form.set('source_url', sourceUrl)
+  onProgress(0, sourceUrl ? 'Sending' : 'Uploading')
   const res = await fetch(`${site.apiUrl}/jobs`, { method: 'POST', body: form })
   if (!res.ok) await fail(res)
   const job = (await res.json()) as Created

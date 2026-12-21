@@ -4,9 +4,10 @@ import { ArrowDown, ArrowUp, Download, FileText, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { runServerTool, type ServerOutput } from '@/lib/jobs'
-import { findLocked, runClientTool } from '@/lib/pdf-runner'
-import { pdfToImages } from '@/lib/pdfjs'
+import { ERRORS } from '@/lib/errors'
+import type { ServerOutput } from '@/lib/jobs'
+import { findLocked } from '@/lib/pdf-runner'
+import { runTool, toFile } from '@/lib/run-tool'
 import { defaultsFor, fieldsFor, toOptions } from '@/lib/schema-form'
 import { acceptFor, getTool, runsInBrowser, toolHref, toolStatus, tools } from '@/lib/tools'
 import { prepareItems, type PlacedItem } from '@/lib/overlay-prep'
@@ -19,43 +20,6 @@ import { OverlayEditor } from './overlay-editor'
 import { PageGrid } from './page-grid'
 import { PasswordPrompt } from './password-prompt'
 import { PrivacyBadge } from './privacy-badge'
-
-/** Error codes (docs/06) -> human copy. */
-const ERRORS: Record<string, string> = {
-  PDF_ENCRYPTED: 'This PDF is protected and could not be opened.',
-  WRONG_PASSWORD: 'That password is not correct.',
-  PDF_CORRUPT: 'This PDF looks damaged. Try Repair PDF first.',
-  VALIDATION_ERROR: 'Some options are invalid. Check the values and try again.',
-  UNSUPPORTED_TYPE: 'This file type is not supported by this tool.',
-  FILE_TOO_LARGE: 'This file is too large for the server. Try compressing or splitting it first.',
-  TOO_MANY_PAGES: 'This document has too many pages for this tool.',
-  RATE_LIMITED: 'Too many requests. Wait a minute and try again.',
-  QUEUE_FULL: 'The server is busy. Try again in a minute.',
-  ENGINE_TIMEOUT: 'This took too long and was stopped. Try a smaller file.',
-  ENGINE_UNAVAILABLE: 'This tool is not available on the server right now.',
-  CONNECTION_LOST: 'Lost the connection to the server. Try again.',
-  NO_SERVER: 'This tool needs the Quire server, which is not configured in this build.',
-  LANGUAGE_UNAVAILABLE: 'One of the chosen languages is not installed on the server. Pick another.',
-  OCR_REQUIRED: 'This looks like a scan, and this server cannot read text from images.',
-  NO_TEXT: 'No text was found in this PDF.',
-  PDFA_FAILED: 'This PDF uses features that PDF/A does not allow, so it could not be converted at this level.',
-  NOTHING_TO_REDACT: 'None of those words were found, so nothing was removed.',
-  REDACTION_INCOMPLETE: 'Some of the text could not be removed safely, so no file was created.',
-  NOTHING_MARKED: 'Draw a box or enter the words to remove first.',
-  NOTHING_PLACED: 'Add something to the page first.',
-  NO_IMAGES: 'No embedded images were found in this PDF. Try the “pages” mode instead.',
-}
-
-async function runAny(tool: ReturnType<typeof getTool> & object, files: File[], options: Record<string, unknown>,
-  progress: (pct: number, stage: string) => void): Promise<ServerOutput[]> {
-  if (tool.id === 'pdf-to-jpg') {
-    if (options.mode === 'extract') return runServerTool(tool.id, files, options, progress)
-    const out: ServerOutput[] = []
-    for (const f of files) out.push(...(await pdfToImages(f, options as { dpi?: number; format?: 'jpg' | 'png' }, progress)))
-    return out
-  }
-  return runsInBrowser(tool) ? runClientTool(tool.id, files, options, progress) : runServerTool(tool.id, files, options, progress)
-}
 
 /** Tools with their own page editor. Its result is sent next to the form's options. */
 const EDITORS = new Set(['organize', 'crop', 'redact', 'edit', 'sign'])
@@ -77,6 +41,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const status = toolStatus(tool)
   const ready = status === 'ready'
   const ordered = tool.multiFile === 'ordered'
+  const [url, setUrl] = useState('')
+  const address = url.trim() && (/^[a-z]+:/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`)
   const [extra, setExtra] = useState<Record<string, unknown>>({})
   const onGrid = useCallback((order: number[], rotations: number[]) => setExtra({ order, rotations }), [])
   const onCrop = useCallback((box: unknown) => setExtra({ box }), [])
@@ -110,7 +76,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
       if (tool.id === 'redact' && !options.terms && !options.regex && !options.boxes) {
         throw Object.assign(new Error(), { code: 'NOTHING_MARKED' })
       }
-      const result = await runAny(tool, input, options, (pct, stage) => setProgress({ pct, stage }))
+      const result = await runTool(tool, input, options, (pct, stage) => setProgress({ pct, stage }), input.length ? undefined : address)
       setOutputs(result.map((o) => ({ ...o, url: URL.createObjectURL(new Blob([o.bytes as BlobPart], { type: o.mime })) })))
     } catch (e) {
       const code = (e as { code?: string }).code ?? ''
@@ -143,7 +109,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   }
 
   function continueWith(nextId: string) {
-    setFiles(outputs.map((o) => new File([o.bytes as BlobPart], o.name, { type: o.mime })))
+    setFiles(outputs.map(toFile))
     router.push(toolHref(nextId))
   }
 
@@ -156,7 +122,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
   const minFiles = ordered && tool.id === 'merge' ? 2 : 1
-  const canRun = ready && files.length >= minFiles && !progress && !waiting.length
+  const takesUrl = tool.accepts.includes('url')
+  const canRun = ready && (files.length >= minFiles || (takesUrl && address !== '')) && !progress && !waiting.length
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -198,6 +165,25 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
             ))}
           </ul>
         )}
+        {takesUrl && files.length === 0 && (
+          <div className="rounded-[10px] border border-rule bg-sheet p-4">
+            <label htmlFor="source-url" className="mb-1 block text-sm font-medium">Web page address</label>
+            <input
+              id="source-url"
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              maxLength={2000}
+              placeholder="https://example.com/article"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              className="w-full rounded-md border border-rule bg-paper px-3 py-2 outline-none focus:border-accent"
+            />
+            <p className="mt-2 text-xs text-ink-2">
+              Public pages only. Scripts are not run, so pages that build themselves with JavaScript come out empty or incomplete.
+            </p>
+          </div>
+        )}
         {EDITORS.has(tool.id) && ready && files[0] ? (
           <PageEditor key={fileKey(files[0])} id={tool.id} file={files[0]} onLocked={onGridLocked} {...{ onGrid, onCrop, onBoxes, onItems }} />
         ) : (
@@ -228,7 +214,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
               : `This tool is being built (roadmap phase ${tool.phase}).`}
           </p>
         )}
-        {ready && files.length < minFiles && <p className="text-xs text-ink-2">Add {minFiles === 2 ? 'at least 2 files' : 'a file'} to start.</p>}
+        {ready && !canRun && !progress && files.length < minFiles && <p className="text-xs text-ink-2">Add {minFiles === 2 ? 'at least 2 files' : takesUrl ? 'an address or an .html file' : 'a file'} to start.</p>}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       </aside>
 

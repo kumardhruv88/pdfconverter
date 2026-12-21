@@ -56,6 +56,8 @@ export function guessMime(name: string): string {
     pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     csv: 'text/csv',
+    html: 'text/html',
+    htm: 'text/html',
     jpg: 'image/jpeg',
     jpeg: 'image/jpeg',
     png: 'image/png',

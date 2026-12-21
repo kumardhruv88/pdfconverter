@@ -14,6 +14,7 @@ const ENGINES = [
   ['LibreOffice', 'MPL-2.0', 'Office ↔ PDF'],
   ['OCRmyPDF + Tesseract', 'MPL-2.0 / Apache-2.0', 'OCR'],
   ['pdfplumber, openpyxl, python-pptx', 'MIT', 'PDF to Excel, Markdown and PowerPoint'],
+  ['WeasyPrint', 'BSD-3-Clause', 'HTML to PDF'],
   ['PDFium (pypdfium2)', 'BSD-3-Clause / Apache-2.0', 'Slide backgrounds'],
   ['Ollama', 'MIT', 'Local AI runtime'],
 ]
