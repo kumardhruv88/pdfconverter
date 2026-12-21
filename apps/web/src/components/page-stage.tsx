@@ -1,0 +1,197 @@
+'use client'
+
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { moveBox, resizeBox, type Box } from '@/lib/boxes'
+import { openPreview, type Preview } from '@/lib/pdfjs'
+
+export type StageInfo = { page: number; pages: number; width: number; height: number; scale: number; preview: Preview }
+
+type Props = {
+  file: File
+  onLocked: (file: File) => void
+  toolbar?: (info: StageInfo) => ReactNode
+  children: (info: StageInfo) => ReactNode
+}
+
+/** One page of the PDF with something interactive on top. `scale` = CSS pixels per PDF point. */
+export function PageStage({ file, onLocked, toolbar, children }: Props) {
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const [page, setPage] = useState(1)
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null)
+  const [cssWidth, setCssWidth] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    let gone = false
+    let opened: Preview | null = null
+    openPreview(file).then(
+      (p) => {
+        opened = p
+        if (gone) void p.close()
+        else setPreview(p)
+      },
+      (e: { code?: string }) => {
+        if (gone) return
+        if (e.code === 'PDF_ENCRYPTED') onLocked(file)
+        setError(e.code === 'PDF_ENCRYPTED' ? 'Unlock this PDF to see its pages.' : 'Could not read this PDF.')
+      },
+    )
+    return () => {
+      gone = true
+      void opened?.close()
+    }
+  }, [file, onLocked])
+
+  useEffect(() => {
+    const el = frame.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => setCssWidth(Math.min(820, Math.floor(entry!.contentRect.width))))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!preview || !cssWidth) return
+    let gone = false
+    // paint off screen and copy: pdf.js can't run two renders on one canvas while the user flips pages
+    const buffer = document.createElement('canvas')
+    preview.render(page, buffer, cssWidth).then(
+      (s) => {
+        const target = canvas.current
+        if (gone || !target) return
+        target.width = buffer.width
+        target.height = buffer.height
+        target.getContext('2d')!.drawImage(buffer, 0, 0)
+        setSize(s)
+      },
+      () => {
+        if (!gone) setError('Could not show this page.')
+      },
+    )
+    return () => {
+      gone = true
+    }
+  }, [preview, page, cssWidth])
+
+  const info = preview && size && cssWidth ? { page, pages: preview.pages, ...size, scale: cssWidth / size.width, preview } : null
+  const go = (n: number) => {
+    setSize(null) // hide the overlay until the new page's own size is known
+    setPage(n)
+  }
+
+  return (
+    <div className="space-y-3">
+      {error && <p role="alert" className="text-danger">{error}</p>}
+      {info && toolbar?.(info)}
+      <div ref={frame}>
+        {!error && !size && <p className="text-sm text-ink-2">Rendering page…</p>}
+        <div className="relative bg-white shadow-sm" style={{ width: cssWidth || undefined, display: preview ? undefined : 'none' }}>
+          <canvas ref={canvas} aria-hidden className="block h-auto w-full" />
+          {info && <div className="absolute inset-0">{children(info)}</div>}
+        </div>
+      </div>
+      {preview && preview.pages > 1 && (
+        <nav aria-label="Pages" className="flex items-center gap-3 text-sm">
+          <button aria-label="Previous page" disabled={page === 1} onClick={() => go(page - 1)} className="rounded-full border border-rule p-1.5 disabled:opacity-40">
+            <ChevronLeft size={16} />
+          </button>
+          <span className="font-mono text-xs" aria-live="polite">Page {page} of {preview.pages}</span>
+          <button aria-label="Next page" disabled={page === preview.pages} onClick={() => go(page + 1)} className="rounded-full border border-rule p-1.5 disabled:opacity-40">
+            <ChevronRight size={16} />
+          </button>
+        </nav>
+      )}
+    </div>
+  )
+}
+
+/** Pointer position as fractions of the element's box. */
+export function pointIn(el: Element, e: { clientX: number; clientY: number }): [number, number] {
+  const r = el.getBoundingClientRect()
+  return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]
+}
+
+type MovableProps = {
+  box: Box
+  label: string
+  selected?: boolean
+  ratio?: number
+  resizable?: boolean
+  className?: string
+  onSelect?: () => void
+  onChange: (box: Box) => void
+  onDelete?: () => void
+  children?: ReactNode
+}
+
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+
+/** Drag to move, corner to resize. Keyboard: arrows move, Shift+arrows resize, Delete removes. */
+export function Movable({ box, label, selected, ratio, resizable = true, className = '', onSelect, onChange, onDelete, children }: MovableProps) {
+  const start = useRef<{ x: number; y: number; box: Box; resize: boolean; w: number; h: number } | null>(null)
+
+  const down = (resize: boolean) => (e: PointerEvent<HTMLElement>) => {
+    e.stopPropagation()
+    onSelect?.()
+    const stage = e.currentTarget.closest('[data-stage]')?.getBoundingClientRect()
+    if (!stage) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    start.current = { x: e.clientX, y: e.clientY, box, resize, w: stage.width, h: stage.height }
+  }
+  const drag = (e: PointerEvent) => {
+    const s = start.current
+    if (!s) return
+    e.stopPropagation()
+    const dx = (e.clientX - s.x) / s.w
+    const dy = (e.clientY - s.y) / s.h
+    onChange(s.resize ? resizeBox(s.box, dx, dy, ratio) : moveBox(s.box, dx, dy))
+  }
+  const up = (e: PointerEvent) => {
+    if (start.current) e.stopPropagation()
+    start.current = null
+  }
+  const keys = (e: KeyboardEvent) => {
+    if (e.target !== e.currentTarget) return // a button inside handles its own keys
+    if ((e.key === 'Delete' || e.key === 'Backspace') && onDelete) {
+      e.preventDefault()
+      onDelete()
+      return
+    }
+    const step = ARROWS[e.key]
+    if (!step) return
+    e.preventDefault()
+    const [dx, dy] = [step[0] * 0.01, step[1] * 0.01]
+    onChange(e.shiftKey && resizable ? resizeBox(box, dx || (ratio ? dy : 0), dy, ratio) : moveBox(box, dx, dy))
+  }
+
+  return (
+    <div
+      role="group"
+      tabIndex={0}
+      aria-label={`${label}. Arrow keys move it${resizable ? ', Shift and arrow keys resize it' : ''}${onDelete ? ', Delete removes it' : ''}.`}
+      onFocus={onSelect}
+      onKeyDown={keys}
+      onPointerDown={down(false)}
+      onPointerMove={drag}
+      onPointerUp={up}
+      onPointerCancel={up}
+      className={`absolute cursor-move touch-none select-none ${selected ? 'outline outline-2 outline-accent' : ''} ${className}`}
+      style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }}
+    >
+      {children}
+      {resizable && (
+        <span
+          aria-hidden
+          onPointerDown={down(true)}
+          onPointerMove={drag}
+          onPointerUp={up}
+          onPointerCancel={up}
+          className="absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize touch-none rounded-full border-2 border-white bg-accent"
+        />
+      )}
+    </div>
+  )
+}

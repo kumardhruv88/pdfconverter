@@ -1,6 +1,7 @@
 'use client'
 
 import type { Output } from '@quire/pdf-client/types'
+import { findContent } from './content-box'
 
 type PdfJs = typeof import('pdfjs-dist')
 let lib: Promise<PdfJs> | null = null
@@ -89,4 +90,39 @@ export async function pdfToImages(
   }
   await close()
   return outputs
+}
+
+export type Preview = {
+  pages: number
+  /** Paints a page at the given CSS width and returns its displayed size in points. */
+  render(page: number, canvas: HTMLCanvasElement, cssWidth: number): Promise<{ width: number; height: number }>
+  /** Bounding box of everything that isn't white, as fractions of the page. Null for a blank page. */
+  contentBox(page: number): Promise<{ x: number; y: number; w: number; h: number } | null>
+  close(): Promise<void>
+}
+
+/** Keeps a document open so an editor can flip through its pages. */
+export async function openPreview(file: File): Promise<Preview> {
+  const { doc, close } = await open(file)
+  const paint = async (n: number, canvas: HTMLCanvasElement, pixelWidth: number) => {
+    const page = await doc.getPage(n)
+    const base = page.getViewport({ scale: 1 })
+    const viewport = page.getViewport({ scale: pixelWidth / base.width })
+    canvas.width = Math.ceil(viewport.width)
+    canvas.height = Math.ceil(viewport.height)
+    await page.render({ canvas, viewport, background: 'white' }).promise
+    page.cleanup()
+    return { width: base.width, height: base.height }
+  }
+  return {
+    pages: doc.numPages,
+    render: (n, canvas, cssWidth) => paint(n, canvas, Math.min(2400, cssWidth * (window.devicePixelRatio || 1))),
+    async contentBox(n) {
+      const canvas = document.createElement('canvas')
+      await paint(n, canvas, 600)
+      const { width, height } = canvas
+      return findContent(canvas.getContext('2d')!.getImageData(0, 0, width, height).data, width, height)
+    },
+    close: async () => void (await close()),
+  }
 }
