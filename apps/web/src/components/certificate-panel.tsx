@@ -28,7 +28,7 @@ export function CertificatePanel({ onChange }: { onChange: (certificate: Certifi
   }, [mode, p12, password, name, reason, onChange])
 
   return (
-    <fieldset className="space-y-3">
+    <fieldset className="min-w-0 space-y-3">
       <legend className="mb-2 text-sm font-medium">{t('Digital signature')}</legend>
       <div className="space-y-2">
         {MODES.map((m) => (

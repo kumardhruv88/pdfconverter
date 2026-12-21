@@ -48,7 +48,7 @@ function textsInCode(): Set<string> {
       if (ts.isCallExpression(n) && n.arguments[0]) {
         const f = n.expression.getText()
         // messages kept in state are translated where they are shown
-        if (/^(t|tr|add|set(Error|Status|Note|FileNote|Busy|Message))$/.test(f)) take(n.arguments[0])
+        if (/^(t|tr|add|set(Error|Warning|Status|Note|FileNote|Busy|Message)|show)$/.test(f)) take(n.arguments[0])
         if (f === 'store' && n.arguments[1]) take(n.arguments[1])
       }
       if (ts.isPropertyAssignment(n) && /^(label|hint|message|why|error)$/.test(n.name.getText())) take(n.initializer)

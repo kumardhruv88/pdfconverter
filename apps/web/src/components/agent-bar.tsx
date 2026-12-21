@@ -2,7 +2,7 @@
 
 import { Sparkles } from 'lucide-react'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useT } from '@/i18n'
 import { ApiUnavailable, planWorkflow, type PlanResponse } from '@/lib/api'
 import { guessMime, typesFor } from '@/lib/agent-helpers'
@@ -20,10 +20,14 @@ export function AgentBar() {
   const [result, setResult] = useState<PlanResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState('')
+  const plan = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (result?.plan) plan.current?.focus()
+  }, [result])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (!goal.trim()) return
+    if (!goal.trim() || busy) return
     setBusy(true)
     setError(null)
     setResult(null)
@@ -64,7 +68,7 @@ export function AgentBar() {
   return (
     <div className="space-y-4">
       <form onSubmit={submit} className="flex items-center gap-3 rounded-full border border-rule bg-sheet px-4 py-2">
-        <Sparkles aria-hidden size={16} className="text-accent" />
+        <Sparkles aria-hidden size={16} className="shrink-0 text-accent" />
         <label htmlFor="goal" className="sr-only">
           {t('Tell Quire what you need')}
         </label>
@@ -74,19 +78,20 @@ export function AgentBar() {
           onChange={(e) => setGoal(e.target.value)}
           maxLength={1000}
           placeholder={t('Or tell Quire: "merge these, number the pages and protect it"')}
-          className="flex-1 bg-transparent py-1 outline-none"
+          className="min-w-0 flex-1 bg-transparent py-1 outline-none"
         />
-        <button type="submit" disabled={busy} className="rounded-full bg-ink px-4 py-1.5 text-sm text-paper disabled:opacity-50">
+        <button type="submit" aria-disabled={busy} className="shrink-0 rounded-full bg-ink px-4 py-1.5 text-sm text-paper aria-disabled:opacity-60">
           {busy ? t('Planning…') : t('Plan')}
         </button>
       </form>
 
-      {error && <p className="text-sm text-warn">{error}</p>}
-      {result?.refusal && <p className="text-sm text-danger">{result.refusal}</p>}
+      <p role="status" className="sr-only">{busy ? t('Planning…') : ''}</p>
+      {error && <p role="alert" className="text-sm text-warn">{error}</p>}
+      {result?.refusal && <p role="alert" className="text-sm text-danger">{result.refusal}</p>}
       {result?.plan && (
         <div className="animate-settle rounded-[10px] border border-rule bg-sheet p-5">
           <div className="mb-3 flex items-baseline justify-between">
-            <h3 className="font-display text-xl">{result.plan.name}</h3>
+            <h3 ref={plan} tabIndex={-1} className="min-w-0 break-words font-display text-xl">{result.plan.name}</h3>
             <span className="font-mono text-xs text-ink-2">{result.source === 'rules' ? t('planned by rules') : t('planned by local AI')}</span>
           </div>
           <WorkflowRunner key={JSON.stringify(result.plan)} steps={result.plan.steps} files={files} name={result.plan.name} />

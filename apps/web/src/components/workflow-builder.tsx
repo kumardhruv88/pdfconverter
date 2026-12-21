@@ -86,7 +86,7 @@ export function WorkflowBuilder() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[16rem_1fr]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside className="space-y-6">
         <section className="space-y-2">
           <h2 className="text-sm font-medium">{tr('Saved in this browser')}</h2>
@@ -213,7 +213,7 @@ export function WorkflowBuilder() {
           <section aria-label={tr('Run')} className="space-y-4 border-t border-rule pt-6">
             <h2 className="font-display text-2xl">{tr('Run it')}</h2>
             {files.length > 0 && (
-              <p className="text-sm text-ink-2">
+              <p className="break-words text-sm text-ink-2">
                 {files.map((f) => f.name).join(', ')}{' '}
                 <button onClick={() => setFiles([])} className="ml-2 underline hover:text-danger">{tr('Clear')}</button>
               </p>

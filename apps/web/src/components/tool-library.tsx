@@ -15,6 +15,7 @@ export function ToolLibrary({ searchable = false }: { searchable?: boolean }) {
     return tools.filter((t) => [t.name, t.summary, tr(t.name), tr(t.summary), ...t.keywords].some((s) => s.toLowerCase().includes(needle)))
   }, [q, tr])
 
+  const Heading = searchable ? 'h2' : 'h3' // the full list has no heading above the groups
   return (
     <section aria-label={tr('Tool library')} className="space-y-1">
       {searchable && (
@@ -22,6 +23,7 @@ export function ToolLibrary({ searchable = false }: { searchable?: boolean }) {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
+          aria-label={tr('Search tools: compress, sign, excel…')}
           placeholder={tr('Search tools: compress, sign, excel…')}
           className="mb-6 w-full rounded-[10px] border border-rule bg-sheet px-4 py-3 outline-none focus:border-accent"
         />
@@ -31,9 +33,9 @@ export function ToolLibrary({ searchable = false }: { searchable?: boolean }) {
         if (!items.length) return null
         return (
           <div key={c.id} className="grid grid-cols-[10rem_1fr] gap-4 border-t border-rule py-3">
-            <h3 className="border-l-[3px] pl-3 text-sm font-medium" style={{ borderColor: categoryInk(c.id) }}>
+            <Heading className="border-l-[3px] pl-3 text-sm font-medium" style={{ borderColor: categoryInk(c.id) }}>
               {tr(c.name)}
-            </h3>
+            </Heading>
             <ul className="flex flex-wrap gap-x-5 gap-y-2">
               {items.map((t) => (
                 <li key={t.id}>

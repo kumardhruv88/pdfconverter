@@ -19,6 +19,7 @@ export function PiiFinder({ file, onPick }: { file: File; onPick?: (terms: strin
   useEffect(() => onPick?.([...picked]), [picked, onPick])
 
   async function scan() {
+    if (busy) return
     setError('')
     setBusy('Reading…')
     try {
@@ -40,12 +41,13 @@ export function PiiFinder({ file, onPick }: { file: File; onPick?: (terms: strin
 
   return (
     <div className="space-y-3 rounded-[10px] border border-rule bg-sheet p-4 text-sm">
-      <button onClick={() => void scan()} disabled={Boolean(busy)} className="flex items-center gap-2 rounded-full border border-rule px-3 py-1.5 hover:border-ink-2 disabled:opacity-50">
+      <button onClick={() => void scan()} aria-disabled={Boolean(busy)} className="flex items-center gap-2 rounded-full border border-rule px-3 py-1.5 hover:border-ink-2 aria-disabled:opacity-60">
         <ScanSearch aria-hidden size={14} /> {tr(busy || 'Find personal data')}
       </button>
       {error && <p role="alert" className="text-danger">{tr(error)}</p>}
       {!rows && !error && <p className="text-xs text-ink-2">{tr('Checked on your device: email addresses, phone numbers, card and bank numbers, ID numbers.')}</p>}
-      {rows && !rows.length && <p>{tr('Nothing found. Names, addresses and text inside pictures are not detected, so check those yourself.')}</p>}
+      <p role="status">{busy ? <span className="sr-only">{tr('Working…')}</span> : rows?.length ? tr('Found: {n}.', { n: rows.length }) : ''}</p>
+      {rows && !rows.length && <p role="alert">{tr('Nothing found. Names, addresses and text inside pictures are not detected, so check those yourself.')}</p>}
       {rows && rows.length > 0 && (
         <>
           {onPick && (

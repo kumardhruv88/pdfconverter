@@ -48,9 +48,9 @@ export function Desk() {
         <div className="animate-settle rounded-[10px] border border-rule bg-sheet p-5">
           <div className="flex flex-wrap gap-3">
             {files.map((f, i) => (
-              <span key={i} className="flex items-center gap-2 rounded-md border border-rule px-3 py-2 text-sm">
-                <FileText aria-hidden size={16} className="text-ink-2" />
-                {f.name}
+              <span key={i} className="flex min-w-0 max-w-full items-center gap-2 rounded-md border border-rule px-3 py-2 text-sm">
+                <FileText aria-hidden size={16} className="shrink-0 text-ink-2" />
+                <span className="min-w-0 break-all">{f.name}</span>
               </span>
             ))}
             <button onClick={clear} className="ml-auto text-sm text-ink-2 hover:text-danger">
