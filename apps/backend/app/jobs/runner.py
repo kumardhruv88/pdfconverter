@@ -21,7 +21,11 @@ from app.jobs.store import Artifact, MemoryJobStore
 log = structlog.get_logger()
 
 # slim containers have no /etc/mime.types, so register what we produce
-mimetypes.add_type("application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx")
+_OOXML = "application/vnd.openxmlformats-officedocument"
+mimetypes.add_type(f"{_OOXML}.wordprocessingml.document", ".docx")
+mimetypes.add_type(f"{_OOXML}.spreadsheetml.sheet", ".xlsx")
+mimetypes.add_type(f"{_OOXML}.presentationml.presentation", ".pptx")
+mimetypes.add_type("text/markdown", ".md")
 
 # problems with the input or the options: another engine can't fix them
 FINAL_ERRORS = {
@@ -30,6 +34,8 @@ FINAL_ERRORS = {
     "VALIDATION_ERROR",
     "LANGUAGE_UNAVAILABLE",
     "OCR_REQUIRED",
+    "NO_TEXT",
+    "NOTHING_TO_REDACT",
 }
 
 TIMEOUTS = {"pdf": 120, "office": 180, "ocr": 600, "render": 60, "ai": 900}

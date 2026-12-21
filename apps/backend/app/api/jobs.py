@@ -66,7 +66,15 @@ def _client_ip(request: Request) -> str:
 
 # These engines refuse encrypted files even when they open without a password, so they get a
 # decrypted working copy, but only if the author allowed content extraction.
-NEEDS_DECRYPTED = {"ocr", "pdf-to-word"}
+NEEDS_DECRYPTED = {
+    "ocr",
+    "pdf-to-word",
+    "pdf-to-excel",
+    "pdf-to-powerpoint",
+    "pdf-to-markdown",
+    "pdf-to-pdfa",
+    "redact",
+}
 
 
 def _preflight_pdf(path: Path, tool_id: str, options: dict[str, Any], max_pages: int) -> int:
