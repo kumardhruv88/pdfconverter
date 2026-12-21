@@ -136,9 +136,10 @@ Shared rules for every tool:
 - Requires the correct password. **No brute force, no cracking**: this is an explicit policy and the UI says so.
 - Owner-password-only PDFs (opening needs no password, but there are restrictions): the restrictions are removed when the user confirms they have the right to do so.
 
-### `sign` — Sign PDF · hybrid
+### `sign` — Sign PDF · client
 - **Visual signature (client):** draw, type (pick a script font) or upload an image, then place it on the page with pdf-lib. Also initials, date and name text.
-- **Digital signature (server, optional):** pyHanko PAdES-B-B with a user-uploaded PKCS#12 certificate, or a Quire self-signed certificate (labeled "not trusted by Adobe Reader"). The certificate password stays in memory only.
+- **Digital signature (client, optional):** PAdES B-B (`certificate.ts`, node-forge) with the user's .p12/.pfx file, or a one-time certificate that shows changes but proves no identity. First planned with pyHanko on the server; it runs in the browser so the **private key is never uploaded**. CI checks the signatures with OpenSSL.
+- **Limits:** RSA certificates only. One signature per file: a PDF that is already signed is refused, because saving would break the first one. No timestamp server and no long-term validation (B-T, B-LT), as both need outside services.
 - **Request from others (Phase 5):** signed-in user creates a request; signers get a unique link (email optional through self-hosted SMTP); audit trail PDF appended.
 
 ### `redact` — server · queue `pdf`

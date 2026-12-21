@@ -37,7 +37,7 @@ Server: **compress, word/ppt/excel-to-pdf**
 - [x] Redaction leakage test green (gate): pdfminer, MuPDF and PDFium find nothing
 - [x] crop, edit, sign (visual), redact, pdf-to-powerpoint, pdf-to-excel, pdf-to-pdfa, pdf-to-markdown
 - [x] html-to-pdf (WeasyPrint: pages that need JavaScript do not render fully)
-- [ ] sign: certificate-based signatures (pyHanko)
+- [x] sign: certificate-based signatures, in the browser (RSA, one signature per file)
 
 ## Phase 4 — Agentic layer & workflows (the differentiator)
 - [x] `llm` client (tested with a fake model; **not yet run against a real Ollama**)
@@ -61,8 +61,9 @@ Server: **compress, word/ppt/excel-to-pdf**
 ## Phase 5 — Polish & extend
 - [ ] Request signatures from others (links, audit trail, optional SMTP)
 - [x] Redact suggestions (find personal data → words to remove)
-- [ ] i18n: Hindi, Spanish, French, German, Portuguese
-- [ ] PWA install + offline client tools
+- [x] i18n of the main screens: Hindi, Spanish, French, German, Portuguese (**machine-written, needs a check by native speakers**)
+- [ ] i18n of the page editors, chat, compare, workflow builder and privacy page (still English)
+- [x] PWA install + offline client tools (offline use not yet tried in a real browser)
 - [ ] Optional Tauri desktop app
 
 ## Tracking

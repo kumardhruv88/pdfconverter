@@ -61,3 +61,11 @@ cd apps/backend && python -m pytest -q
 - [ ] Error codes mapped to copy
 - [ ] Privacy badge correct (client/server)
 - [ ] Docs card updated
+
+## Translating the interface
+- The English text is the key: `t('Drop files')` in a client component, `<T>Drop files</T>` in a page. Values go in braces: `t('Remove {name}', { name })`.
+- Add the same key to every file in `apps/web/src/i18n/`. `i18n.test.ts` fails when a language misses a text or a brace.
+- New language: add its JSON file, one line in `LANGUAGES` (`translate.ts`), one in `load` (`index.tsx`) and one in the test.
+
+## Offline copy
+`pnpm build` ends with `scripts/offline.mjs`, which writes `out/sw.js`. It is only registered in production builds, so `pnpm dev` never serves old files.

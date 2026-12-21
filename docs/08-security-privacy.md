@@ -46,6 +46,10 @@ Quire's server spends all day opening untrusted files from strangers with comple
 
 **Pictures from a phone** pass through the server encrypted (AES-GCM). The key is made in the desktop browser and is only in the QR code, after the `#`, which browsers never send. The QR code can add pictures but not read them. Pages are deleted once received, and sessions end after 10 minutes. Someone who photographs the QR code could add pictures to that session.
 
+**Signing certificates** (.p12) and their passwords are read in the browser's Web Worker. They are never uploaded, logged or saved.
+
+**Offline copy:** the service worker stores only the site's own files, listed at build time. Requests to the API go past it, so documents and results are never cached.
+
 ## 6. AI-specific security (short version, full design in [12](12-agentic-ai.md))
 - **Document text is data, never instructions.** It is wrapped in delimiters, and the system prompt says so. An injection classifier scores every chunk.
 - **The agent cannot act on its own.** Plans need a user click. Tool calls are allow-listed from the registry and budgeted (max steps and max pages).
