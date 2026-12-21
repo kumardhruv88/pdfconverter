@@ -4,8 +4,11 @@ import { Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { ApiUnavailable, planWorkflow, type PlanResponse } from '@/lib/api'
-import { getTool, guessMime, toolHref, typesFor } from '@/lib/agent-helpers'
+import { guessMime, typesFor } from '@/lib/agent-helpers'
+import { inspectPdf } from '@/lib/pdfjs'
+import { loadWorkflows, saveWorkflows } from '@/lib/workflows'
 import { useFiles } from './files-provider'
+import { WorkflowRunner } from './workflow-runner'
 
 /** "Tell Quire what you need": goal -> plan cards. Nothing runs without a click (ADR-0007). */
 export function AgentBar() {
@@ -14,6 +17,7 @@ export function AgentBar() {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<PlanResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState('')
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -21,8 +25,18 @@ export function AgentBar() {
     setBusy(true)
     setError(null)
     setResult(null)
+    setSaved('')
     try {
-      const facts = files.map((f) => ({ type: typesFor(f.type || guessMime(f.name))[0] ?? 'pdf', size_mb: f.size / 1_048_576 }))
+      // only facts leave the device, no file and no name: a scan needs OCR first, a locked file its password
+      const facts = await Promise.all(
+        files.slice(0, 20).map(async (f) => {
+          const type = typesFor(f.type || guessMime(f.name))[0] ?? 'pdf'
+          const base = { type, size_mb: f.size / 1_048_576 }
+          if (type !== 'pdf') return base
+          const { pages, textRatio, encrypted, hasForms } = await inspectPdf(f)
+          return { ...base, pages, text_ratio: textRatio, encrypted, has_forms: hasForms }
+        }),
+      )
       setResult(await planWorkflow(goal, facts))
     } catch (err) {
       setError(
@@ -32,6 +46,16 @@ export function AgentBar() {
       )
     } finally {
       setBusy(false)
+    }
+  }
+
+  function save() {
+    if (!result?.plan) return
+    try {
+      saveWorkflows(localStorage, [...loadWorkflows(localStorage), { id: crypto.randomUUID(), ...result.plan }])
+      setSaved('Saved.')
+    } catch {
+      setSaved('This browser does not allow saving.')
     }
   }
 
@@ -63,25 +87,16 @@ export function AgentBar() {
             <h3 className="font-display text-xl">{result.plan.name}</h3>
             <span className="font-mono text-xs text-ink-2">planned by {result.source === 'rules' ? 'rules' : 'local AI'}</span>
           </div>
-          <ol className="space-y-2">
-            {result.plan.steps.map((s, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="font-mono text-xs text-ink-2">{i + 1}</span>
-                <span>
-                  <Link href={toolHref(s.tool)} className="font-medium hover:text-accent">
-                    {getTool(s.tool)?.name ?? s.tool}
-                  </Link>
-                  {s.reason && <span className="text-ink-2"> — {s.reason}</span>}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <WorkflowRunner key={JSON.stringify(result.plan)} steps={result.plan.steps} files={files} name={result.plan.name} />
           {result.warnings.map((w) => (
             <p key={w} className="mt-3 text-xs text-warn">
               {w}
             </p>
           ))}
-          <p className="mt-4 text-xs text-ink-2">Running whole plans arrives with Workflows. For now, open each step.</p>
+          <p className="mt-4 flex gap-3 text-xs text-ink-2">
+            {saved ? <span role="status">{saved}</span> : <button onClick={save} className="underline hover:text-ink">Save as a workflow</button>}
+            <Link href="/workflows/" className="underline hover:text-ink">Open Workflows</Link>
+          </p>
         </div>
       )}
     </div>

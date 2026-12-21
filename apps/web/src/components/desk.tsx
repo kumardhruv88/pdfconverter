@@ -2,7 +2,10 @@
 
 import { FileText } from 'lucide-react'
 import Link from 'next/link'
-import { suggestFor, toolHref, toolStatus } from '@/lib/tools'
+import { useEffect, useState } from 'react'
+import { hintsFor, type Hint } from '@/lib/inspect'
+import { inspectPdf } from '@/lib/pdfjs'
+import { getTool, guessMime, suggestFor, toolHref, toolStatus } from '@/lib/tools'
 import { DropZone } from './drop-zone'
 import { useFiles } from './files-provider'
 
@@ -19,6 +22,19 @@ const POPULAR = [
 export function Desk() {
   const { files, setFiles, clear } = useFiles()
   const suggestions = suggestFor(files)
+  const [hints, setHints] = useState<Hint[]>([])
+
+  // Smart Inbox: look inside a single PDF, on this device, before suggesting anything
+  useEffect(() => {
+    setHints([])
+    const [only] = files
+    if (files.length !== 1 || !only || (only.type || guessMime(only.name)) !== 'application/pdf') return
+    let gone = false
+    inspectPdf(only).then((f) => !gone && setHints(hintsFor(f)), () => {})
+    return () => {
+      gone = true
+    }
+  }, [files])
 
   return (
     <div className="space-y-5">
@@ -37,6 +53,18 @@ export function Desk() {
               Clear
             </button>
           </div>
+          {hints.length > 0 && (
+            <ul className="mt-5 space-y-1" aria-label="Noticed in this file">
+              {hints.map((h) => (
+                <li key={h.tool} className="text-sm">
+                  {h.why}.{' '}
+                  <Link href={toolHref(h.tool)} className="font-medium underline decoration-accent underline-offset-4 hover:text-accent">
+                    {getTool(h.tool)?.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="mt-5 mb-2 text-sm text-ink-2">What next?</p>
           <div className="flex flex-wrap gap-2">
             {suggestions.map((t) => (

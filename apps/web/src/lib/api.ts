@@ -22,6 +22,6 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 /** Quire Agent: goal -> guarded plan. Never runs anything (docs/12 §3). */
-export function planWorkflow(goal: string, files: { type: string; size_mb: number }[]) {
+export function planWorkflow(goal: string, files: { type: string; size_mb: number; pages?: number; text_ratio?: number; encrypted?: boolean; has_forms?: boolean }[]) {
   return post<PlanResponse>('/agent/plan', { goal, files: files.length ? files : [{}] })
 }
