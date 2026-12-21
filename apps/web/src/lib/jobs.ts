@@ -4,7 +4,7 @@ import type { Output } from '@quire/pdf-client/types'
 import { site } from './site'
 
 /** Tools this server build can run (engines in apps/backend/app/engines). */
-export const SERVER_READY = new Set(['compress', 'repair', 'protect', 'unlock', 'word-to-pdf', 'powerpoint-to-pdf', 'excel-to-pdf'])
+export const SERVER_READY = new Set(['compress', 'repair', 'protect', 'unlock', 'word-to-pdf', 'powerpoint-to-pdf', 'excel-to-pdf', 'ocr', 'pdf-to-word'])
 
 export class JobError extends Error {
   constructor(public code: string) {
@@ -13,7 +13,14 @@ export class JobError extends Error {
 }
 
 type Created = { job_id: string; job_token: string; links: { self: string; events: string } }
-type Done = { artifacts: { name: string; mime: string; url: string }[] }
+type Done = { artifacts: { name: string; mime: string; url: string }[]; meta?: { engine?: string } }
+
+export type ServerOutput = Output & { note?: string }
+
+/** Said next to the result when a simpler fallback engine did the work. */
+const ENGINE_NOTES: Record<string, string> = {
+  'libreoffice-pdf-to-docx': 'Converted in basic mode: the text is editable, but the layout may differ from the PDF.',
+}
 
 const origin = () => site.apiUrl.replace(/\/api\/v1\/?$/, '')
 
@@ -31,7 +38,7 @@ export async function runServerTool(
   files: File[],
   options: Record<string, unknown>,
   onProgress: (pct: number, stage: string) => void,
-): Promise<Output[]> {
+): Promise<ServerOutput[]> {
   if (!site.apiUrl) throw new JobError('NO_SERVER')
   const form = new FormData()
   form.set('tool', toolId)
@@ -64,11 +71,12 @@ export async function runServerTool(
   })
 
   onProgress(1, 'Downloading')
+  const note = ENGINE_NOTES[done.meta?.engine ?? '']
   const outputs = await Promise.all(
     done.artifacts.map(async (a) => {
       const r = await fetch(`${origin()}${a.url}`, { headers: auth })
       if (!r.ok) await fail(r)
-      return { name: a.name, mime: a.mime, bytes: new Uint8Array(await r.arrayBuffer()) }
+      return { name: a.name, mime: a.mime, bytes: new Uint8Array(await r.arrayBuffer()), note }
     }),
   )
   fetch(`${origin()}${job.links.self}`, { method: 'DELETE', headers: auth }).catch(() => {})
