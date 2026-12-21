@@ -16,7 +16,7 @@ import time
 import zlib
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 
 FORBIDDEN, UNREACHABLE = 24, 25  # exit codes, see html.py
 PORTS = {"http": 80, "https": 443}
@@ -127,6 +127,7 @@ class Guard:
             try:
                 parts = urlsplit(url)
                 path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+                path = quote(path, safe="/%?=&:;,+@!$'()*~#[]")  # Köln -> K%C3%B6ln
                 conn.request("GET", path, headers={"User-Agent": AGENT, "Accept-Encoding": "gzip"})
                 res = conn.getresponse()
                 if res.status in (301, 302, 303, 307, 308) and res.headers.get("Location"):

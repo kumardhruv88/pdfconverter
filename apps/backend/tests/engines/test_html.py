@@ -186,3 +186,8 @@ def test_internal_url_fails_with_a_clear_code(tmp_path: Path) -> None:
     with pytest.raises(EngineError) as e:
         engine.run(JobContext("j_test", tmp_path), [tmp_path / "x.url"], {})
     assert e.value.code == "URL_FORBIDDEN"
+
+
+def test_addresses_with_other_letters(web: list[str]) -> None:
+    Guard().get("http://public.example/wiki/Köln?q=ü&x=%20")
+    assert Site.hits == ["/wiki/K%C3%B6ln?q=%C3%BC&x=%20"]
