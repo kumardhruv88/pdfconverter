@@ -22,6 +22,7 @@
     "./ids": "./src/ids.ts",
     "./boundary": "./src/boundary.ts",
     "./worker": "./src/worker.ts",
-    "./types": "./src/types.ts"
+    "./types": "./src/types.ts",
+    "./overlay": "./src/tools/overlay.ts"
   }
 }
