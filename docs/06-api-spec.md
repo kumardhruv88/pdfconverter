@@ -120,6 +120,7 @@ Removes the job's files immediately (204). The web app calls this automatically 
 | `QUEUE_FULL` | 503 | Includes `Retry-After` |
 | `JOB_EXPIRED` | 410 | Files were already deleted |
 | `GUARDRAIL_BLOCKED` | 422 | An AI request was blocked; `details.reason` |
-| `URL_FORBIDDEN` | 422 | SSRF guard rejected the URL |
+| `URL_FORBIDDEN` | 422, or a failed job | SSRF guard rejected the URL |
+| `URL_UNREACHABLE` | failed job | The page did not load, or is not HTML |
 | `ENGINE_UNAVAILABLE` | 500 | The tool's engine isn't installed on this server |
 | `NO_IMAGES` | 500 | PDF to JPG (extract mode) found no embedded images |

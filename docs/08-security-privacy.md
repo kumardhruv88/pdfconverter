@@ -33,9 +33,11 @@ Quire's server spends all day opening untrusted files from strangers with comple
 ## 4. SSRF guard (html-to-pdf, `source_url`)
 - Allow `http`/`https` only, on ports 80/443.
 - Resolve DNS **once**, reject private, loopback, link-local, multicast and reserved ranges (IPv4 and IPv6, including `::ffff:` mapped addresses), then connect to *that* IP (this blocks DNS rebinding).
-- Do the same check for every redirect (max 3) and for **every sub-resource Chromium requests** (Playwright `route()` interceptor).
-- The renderer container sits on its own network with egress only. It has no route to Valkey, Postgres or the metadata IPs (iptables rules on the host as a second layer).
-- Limits: 15 s navigation, 50 MB of total responses, JavaScript allowed but no downloads, no `file://`.
+- Do the same check for every redirect (max 3) and for **every image, stylesheet and font** the page asks for. WeasyPrint has no other way to reach the network: all of it goes through `Guard.get` in `engines/html_cli.py`.
+- No URLs with credentials, no `file://` or other schemes. `data:` is allowed because it never leaves the document.
+- No JavaScript. WeasyPrint does not run any, so a page cannot probe the network from inside the renderer.
+- Limits for the whole job: 45 s of loading, 50 MB of responses counted after decompression, 300 requests.
+- The gate is `tests/engines/test_html.py`. The render tests in it run inside the Docker image.
 
 ## 5. Access to results
 - Job id = ULID (not guessable in practice, but still not treated as a secret).

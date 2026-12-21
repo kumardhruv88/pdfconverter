@@ -67,8 +67,8 @@ Shared rules for every tool:
 - Honor EXIF orientation. Embed JPEGs as-is (no recompression).
 
 ### `html-to-pdf` — server · queue `render`
-- **Engine:** Playwright Chromium `page.pdf()` in the isolated `renderer` container.
-- **Input:** URL or pasted HTML. Options: page size, margins, landscape, "screen vs print CSS", wait-for-network-idle (max 15 s).
+- **Engine:** WeasyPrint in its own process. It does not run JavaScript, so pages that build themselves in the browser come out empty or incomplete.
+- **Input:** a public URL or an uploaded `.html` file (images it links to must be public URLs or `data:`). Options: page size, landscape, print or screen CSS. A page's own `@page` size wins.
 - **SSRF protection is mandatory:** see [08 §4](08-security-privacy.md).
 
 ### `scan-to-pdf` — client (phone) + relay

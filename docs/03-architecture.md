@@ -19,7 +19,7 @@ flowchart LR
   W4 --> OL[Ollama<br/>local LLM + embeddings]
   W4 --> DB
   W1 & W2 & W3 & W4 --> FS
-  Q --> R[Renderer: Playwright Chromium<br/>HTML→PDF, egress-only network]
+  Q --> R[HTML→PDF: WeasyPrint subprocess<br/>behind the SSRF guard]
 ```
 
 ## 2. The tool registry: the central idea

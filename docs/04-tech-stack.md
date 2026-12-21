@@ -60,7 +60,7 @@ Legend: ✅ permissive · ⚠️ copyleft (isolated per [ADR-0002](adr/0002-lice
 | Excel write | openpyxl | MIT ✅ | |
 | OCR | **OCRmyPDF** + **Tesseract** | MPL-2.0 / Apache-2.0 ✅ | OCRmyPDF calls Ghostscript for PDF/A |
 | PDF/A validation | veraPDF (CLI) | GPL-3.0 / MPL-2.0 dual ✅ | Use under MPL |
-| HTML → PDF | Playwright + Chromium | Apache-2.0 / BSD ✅ | Separate `renderer` container |
+| HTML → PDF | WeasyPrint 68+ | BSD-3 ✅ | No JavaScript. Chosen over Chromium, which needs more memory than the free 512 MB server has and can be used to attack the internal network |
 | Digital signatures | pyHanko | MIT 🔍 | PAdES, self-signed or user-provided certificate |
 | Form detection | commonforms (FFDNet, YOLO11) | 🔍 (Ultralytics is AGPL ⚠️) | Optional, `ai` queue |
 | Image handling | Pillow | MIT-CMU ✅ | |

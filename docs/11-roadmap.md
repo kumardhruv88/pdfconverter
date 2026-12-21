@@ -33,10 +33,10 @@ Server: **compress, word/ppt/excel-to-pdf**
 
 ## Phase 3 — Convert & edit
 **crop, edit, sign (visual + pyHanko), redact, html-to-pdf, pdf-to-ppt, pdf-to-excel, pdf-to-pdfa, pdf-to-markdown**
-- [ ] SSRF test suite green (gate)
+- [x] SSRF test suite green (gate)
 - [x] Redaction leakage test green (gate): pdfminer, MuPDF and PDFium find nothing
 - [x] crop, edit, sign (visual), redact, pdf-to-powerpoint, pdf-to-excel, pdf-to-pdfa, pdf-to-markdown
-- [ ] html-to-pdf (needs the isolated renderer and the SSRF gate)
+- [x] html-to-pdf (WeasyPrint: pages that need JavaScript do not render fully)
 - [ ] sign: certificate-based signatures (pyHanko)
 
 ## Phase 4 — Agentic layer & workflows (the differentiator)
