@@ -1,21 +1,13 @@
 import * as Comlink from 'comlink'
+import { fromWorker, type PdfApi } from '@quire/pdf-client/boundary'
 import type { Output } from '@quire/pdf-client/types'
 
-type WorkerApi = {
-  run(
-    toolId: string,
-    files: { name: string; bytes: ArrayBuffer }[],
-    options: Record<string, unknown>,
-    progress: (pct: number, stage: string) => void,
-  ): Promise<Output[]>
-}
-
-let api: Comlink.Remote<WorkerApi> | null = null
+let api: Comlink.Remote<PdfApi> | null = null
 
 function getApi() {
   if (!api) {
     const worker = new Worker(new URL('../workers/pdf.worker.ts', import.meta.url), { type: 'module' })
-    api = Comlink.wrap<WorkerApi>(worker)
+    api = Comlink.wrap<PdfApi>(worker)
   }
   return api
 }
@@ -27,10 +19,31 @@ export async function runClientTool(
   onProgress: (pct: number, stage: string) => void,
 ): Promise<Output[]> {
   const payload = await Promise.all(files.map(async (f) => ({ name: f.name, bytes: await f.arrayBuffer() })))
-  return getApi().run(
-    toolId,
-    Comlink.transfer(payload, payload.map((p) => p.bytes)),
-    options,
-    Comlink.proxy(onProgress),
+  return fromWorker(
+    getApi().run(
+      toolId,
+      Comlink.transfer(payload, payload.map((p) => p.bytes)),
+      options,
+      Comlink.proxy(onProgress),
+    ),
   )
+}
+
+const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+
+/** Which of these files need a password? Checked on this device. */
+export async function findLocked(files: File[]): Promise<File[]> {
+  const locked: File[] = []
+  for (const f of files.filter(isPdf)) {
+    const bytes = await f.arrayBuffer()
+    if (await fromWorker(getApi().isLocked(Comlink.transfer(bytes, [bytes])))) locked.push(f)
+  }
+  return locked
+}
+
+/** Unlocked copy with the same name. The password goes to our Web Worker and nowhere else. */
+export async function unlockFile(file: File, password: string): Promise<File> {
+  const bytes = await file.arrayBuffer()
+  const out = await fromWorker(getApi().unlock(Comlink.transfer(bytes, [bytes]), password))
+  return new File([out as BlobPart], file.name, { type: 'application/pdf' })
 }
