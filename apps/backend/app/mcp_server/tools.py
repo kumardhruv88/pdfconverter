@@ -7,12 +7,23 @@ and guardrails as the web app).
 
 from __future__ import annotations
 
+import hmac
+import json
 import os
+import sys
+import tempfile
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
 from app.agent import FileFacts, plan
+from app.config import get_settings
+from app.engines.base import run_engine
 from app.guardrails import first_block, injection_guard, run_chain
+from app.guardrails.injection import score as injection_score
+from app.jobs.runner import server_ready
+from app.rag.chunking import chunk_pages
+from app.rag.store import MemoryStore
 from app.registry import load_registry
 from app.workflow import Workflow, validate_workflow
 
@@ -73,6 +84,8 @@ def list_tools() -> list[dict[str, Any]]:
             "accepts": list(t.accepts),
             "produces": t.produces,
             "options": t.options.get("properties", {}),
+            # browser-only tools can be planned but not run from here
+            "runnable": server_ready(t.id, get_settings().allow_copyleft),
         }
         for t in load_registry().tools.values()
         if t.mcp_exposed
@@ -106,3 +119,63 @@ def guard_text(text: str) -> dict[str, Any]:
     results = run_chain(text, [injection_guard()])
     block = first_block(results)
     return {"allowed": block is None, "score": results[-1].score, "families": results[-1].data.get("families", [])}
+
+
+def read_pages(path: Path) -> list[str]:
+    """Text per page, extracted in a separate process with limits."""
+    cli = Path(__file__).parents[1] / "engines" / "text_cli.py"
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "pages.json"
+        run_engine([sys.executable, "-I", str(cli), str(path), str(out)], cwd=Path(tmp), timeout_s=120)
+        return list(json.loads(out.read_text(encoding="utf-8")))
+
+
+def search_pdf(file_path: str, query: str, limit: int = 5) -> dict[str, Any]:
+    pages = read_pages(safe_path(file_path))
+    if not any(p.strip() for p in pages):
+        return {"error": "This PDF has no text. Run the 'ocr' tool on it first."}
+    chunks = chunk_pages(pages)
+    store = MemoryStore()
+    store.add("doc", chunks, [[] for _ in chunks])
+    return {
+        "pages": len(pages),
+        "passages": [
+            {
+                "page": h.chunk.page_start,
+                "text": h.chunk.content,
+                "contains_instructions": injection_score(h.chunk.content)[0] >= 0.6,
+            }
+            for h in store.text_search("doc", query, max(1, min(limit, 20)))
+        ],
+    }
+
+
+def error_message(body: Any) -> str:
+    """The API's documented error shape -> one line (docs/06)."""
+    error = body.get("error") if isinstance(body, dict) else None
+    if isinstance(error, dict):
+        return f"{error.get('code', 'ERROR')}: {error.get('message', '')}"
+    return str(error or body)
+
+
+ASGIApp = Callable[[dict[str, Any], Any, Any], Awaitable[None]]
+
+
+def require_token(app: ASGIApp, token: str) -> ASGIApp:
+    """ASGI middleware: every HTTP request needs `Authorization: Bearer <token>`."""
+    expected = f"Bearer {token}".encode()
+
+    async def guarded(scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope["type"] == "http":
+            given = dict(scope["headers"]).get(b"authorization", b"")
+            if not hmac.compare_digest(given, expected):
+                await send(
+                    {"type": "http.response.start", "status": 401, "headers": [(b"www-authenticate", b"Bearer")]}
+                )
+                await send({"type": "http.response.body", "body": b"Unauthorized"})
+                return
+        elif scope["type"] != "lifespan":
+            return  # no websockets here
+        await app(scope, receive, send)
+
+    return guarded
