@@ -1,4 +1,5 @@
 import { degrees, PDFDocument } from 'pdf-lib'
+import { copyInfo, copyPages } from '../copy-pages'
 import { loadPdf, savePdf, stem } from '../load'
 import { ToolError, type ClientTool } from '../types'
 
@@ -19,8 +20,9 @@ export const organize: ClientTool<Opts> = {
     if (plan.some((n) => !Number.isInteger(n) || n < 0 || n > count)) {
       throw new ToolError('VALIDATION_ERROR', `Pages must be between 1 and ${count}`)
     }
-    const out = await PDFDocument.create()
-    const copied = await out.copyPages(src, plan.filter((n) => n > 0).map((n) => n - 1))
+    const out = await PDFDocument.create({ updateMetadata: false })
+    copyInfo(src, out)
+    const copied = copyPages(src, out, plan.filter((n) => n > 0).map((n) => n - 1))
     let c = 0
     for (const [i, n] of plan.entries()) {
       let page

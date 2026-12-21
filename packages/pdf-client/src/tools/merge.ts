@@ -1,14 +1,15 @@
 import { PDFDocument } from 'pdf-lib'
+import { copyPages } from '../copy-pages'
 import { loadPdf, savePdf } from '../load'
 import type { ClientTool } from '../types'
 
 export const merge: ClientTool<{ addBlankForOdd?: boolean }> = {
   id: 'merge',
   async run(files, options, progress) {
-    const out = await PDFDocument.create()
+    const out = await PDFDocument.create({ updateMetadata: false })
     for (const [i, f] of files.entries()) {
       const src = await loadPdf(f.bytes)
-      const pages = await out.copyPages(src, src.getPageIndices())
+      const pages = copyPages(src, out, src.getPageIndices())
       pages.forEach((p) => out.addPage(p))
       if (options.addBlankForOdd && pages.length % 2 === 1) {
         const last = pages[pages.length - 1]!

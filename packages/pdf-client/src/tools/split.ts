@@ -1,4 +1,5 @@
 import { PDFDocument } from 'pdf-lib'
+import { copyInfo, copyPages } from '../copy-pages'
 import { loadPdf, savePdf, stem } from '../load'
 import { parsePageRange } from '../pages'
 import { ToolError, type ClientTool, type Output } from '../types'
@@ -27,8 +28,9 @@ export const split: ClientTool<Opts> = {
     const groups = splitGroups(src.getPageCount(), options)
     const outputs: Output[] = []
     for (const [i, group] of groups.entries()) {
-      const doc = await PDFDocument.create()
-      ;(await doc.copyPages(src, group)).forEach((p) => doc.addPage(p))
+      const doc = await PDFDocument.create({ updateMetadata: false })
+      copyInfo(src, doc)
+      copyPages(src, doc, group).forEach((p) => doc.addPage(p))
       const first = group[0]! + 1
       const last = group[group.length - 1]! + 1
       const label = first === last ? `p${first}` : `p${first}-${last}`
