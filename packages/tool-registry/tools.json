@@ -390,9 +390,11 @@
               "type": "string",
               "pattern": "^[a-z_]{3,8}$"
             },
+            "maxItems": 4,
             "default": [
               "eng"
-            ]
+            ],
+            "x-ui": "languages"
           },
           "force": {
             "type": "boolean",
@@ -635,7 +637,20 @@
       "options": {
         "type": "object",
         "additionalProperties": false,
-        "properties": {}
+        "properties": {
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]{3,8}$"
+            },
+            "maxItems": 4,
+            "default": [
+              "eng"
+            ],
+            "x-ui": "languages"
+          }
+        }
       }
     },
     {
