@@ -1,0 +1,10 @@
+# Only backend sources and the tool registry go into the image
+**/node_modules
+**/.next
+**/.turbo
+**/__pycache__
+**/.pytest_cache
+.git
+apps/web
+apps/backend/data
+docs
