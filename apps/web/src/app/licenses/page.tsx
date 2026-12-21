@@ -13,7 +13,8 @@ const ENGINES = [
   ['pdf2docx', 'GPL-3.0', 'PDF to Word'],
   ['LibreOffice', 'MPL-2.0', 'Office ↔ PDF'],
   ['OCRmyPDF + Tesseract', 'MPL-2.0 / Apache-2.0', 'OCR'],
-  ['Docling', 'MIT', 'Tables and Markdown'],
+  ['pdfplumber, openpyxl, python-pptx', 'MIT', 'PDF to Excel, Markdown and PowerPoint'],
+  ['PDFium (pypdfium2)', 'BSD-3-Clause / Apache-2.0', 'Slide backgrounds'],
   ['Ollama', 'MIT', 'Local AI runtime'],
 ]
 
