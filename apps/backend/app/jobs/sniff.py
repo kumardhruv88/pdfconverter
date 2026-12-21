@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import codecs
+import struct
 import zipfile
+import zlib
 from pathlib import Path
 
 OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # legacy .doc/.xls/.ppt
@@ -12,7 +15,22 @@ class UnsafeArchive(ValueError):
     pass
 
 
+def _check_directory(path: Path, max_entries: int) -> None:
+    """Python reads the whole list of entries into memory, so look at how long it says it is first."""
+    with path.open("rb") as f:
+        f.seek(max(0, path.stat().st_size - 65_557))  # the record is at the end, before a comment of up to 64 KB
+        tail = f.read()
+    at = tail.rfind(b"PK\x05\x06")
+    if at < 0 or len(tail) < at + 22:
+        raise UnsafeArchive("no directory")
+    entries, size = struct.unpack("<HL", tail[at + 10 : at + 16])
+    # 0xFFFF and 0xFFFFFFFF point to ZIP64, which no document we take needs
+    if entries > max_entries or size > max_entries * 400:
+        raise UnsafeArchive("too many entries")
+
+
 def _zip_kind(path: Path, max_uncompressed: int, max_entries: int) -> str | None:
+    _check_directory(path, max_entries)
     try:
         with zipfile.ZipFile(path) as z:
             infos = z.infolist()
@@ -21,24 +39,20 @@ def _zip_kind(path: Path, max_uncompressed: int, max_entries: int) -> str | None
             if sum(i.file_size for i in infos) > max_uncompressed:
                 raise UnsafeArchive("uncompressed size too large")
             names = {i.filename for i in infos}
+            if "[Content_Types].xml" in names:
+                for folder, kind in (("word/", "docx"), ("xl/", "xlsx"), ("ppt/", "pptx")):
+                    if any(n.startswith(folder) for n in names):
+                        return kind
+            if "mimetype" in names:  # OpenDocument
+                with z.open("mimetype") as f:
+                    mt = f.read(100)  # not z.read(): that unpacks all of it
+                for word, kind in ((b"text", "docx"), (b"spreadsheet", "xlsx"), (b"presentation", "pptx")):
+                    if b"opendocument." + word in mt:
+                        return kind
     except zipfile.BadZipFile:
         return None
-    if "[Content_Types].xml" in names:
-        if any(n.startswith("word/") for n in names):
-            return "docx"
-        if any(n.startswith("xl/") for n in names):
-            return "xlsx"
-        if any(n.startswith("ppt/") for n in names):
-            return "pptx"
-    if "mimetype" in names:  # OpenDocument
-        with zipfile.ZipFile(path) as z:
-            mt = z.read("mimetype")[:100]
-        if b"opendocument.text" in mt:
-            return "docx"
-        if b"opendocument.spreadsheet" in mt:
-            return "xlsx"
-        if b"opendocument.presentation" in mt:
-            return "pptx"
+    except (RuntimeError, NotImplementedError, zlib.error, EOFError) as e:  # encrypted, or an unknown method
+        raise UnsafeArchive("unreadable entry") from e
     return None
 
 
@@ -61,11 +75,13 @@ def sniff(path: Path, *, max_uncompressed: int = 500 * 1_048_576, max_entries: i
         return {"docx"}
     if b"\x00" not in head:
         try:
-            text = head.decode("utf-8")
+            # not final: the 4096th byte can fall in the middle of a letter
+            text = codecs.getincrementaldecoder("utf-8")().decode(head)
         except UnicodeDecodeError:
             return set()
-        low = text.lstrip().lower()
-        if low.startswith(("<!doctype html", "<html")):
-            return {"html"}
+        low = text.lstrip("\ufeff").lstrip().lower()
+        if low.startswith("<"):
+            # other markup would reach LibreOffice, which opens far more kinds of XML than we want
+            return {"html"} if "<html" in low or "<!doctype html" in low else set()
         return {"docx", "xlsx"}  # plain text / CSV
     return set()
