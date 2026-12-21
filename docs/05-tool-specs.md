@@ -74,7 +74,8 @@ Shared rules for every tool:
 ### `scan-to-pdf` — client
 - Open the page on a phone and take pictures (`<input capture>`), or add photos. Each one becomes a page.
 - Looks: *clean* evens out shadows and keeps colour, *black-and-white* is for text, *original* changes nothing (`scan-look.ts`).
-- **Not built:** finding the page edges, straightening perspective, and sending pictures from phone to desktop by QR code.
+- **Straightening:** the sheet's corners are found in each picture (`page-quad.ts`, no OpenCV) and can be dragged or moved with the arrow keys. A sheet on a background of the same brightness is not found: set the corners by hand, or use the whole picture.
+- **From a phone:** the desktop shows a QR code, the phone opens `/scan/`, and pictures arrive one by one, encrypted end to end ([08 §5](08-security-privacy.md)). Needs the server and https.
 
 ## Convert from PDF
 
@@ -122,7 +123,8 @@ Shared rules for every tool:
 ### `forms` — PDF Forms · client
 - **Fill:** pdf-lib reads the AcroForm; the fields are listed next to a preview of the page. Option: lock the answers (flatten).
 - Letters outside Latin are kept as field values and drawn by the PDF reader. They can't be flattened yet, and the tool says so.
-- **Not built:** creating fields and detecting them automatically.
+- **Add fields:** text, paragraph, tick box and dropdown, placed on the page by hand.
+- **Find fields** looks for writing lines, boxes and table cells in the rendered page (`detect-fields.ts`, rules and no model) and names them after the text beside them. The user checks them before saving. Dotted lines and fields without any line are not found.
 
 ## Security
 
@@ -157,10 +159,11 @@ Shared rules for every tool:
 - **Default, on the device:** picks the key sentences word for word with **page numbers**. The result says it was not written by an AI model.
 - **With a server model** (`QUIRE_LLM_MODEL`) the user can opt in: the text, not the file, goes to `POST /ai/summarize`, which takes notes per part and then summarizes the notes. Lines the document does not support are dropped.
 
-### `translate` — Translate PDF · server · queue `ai` · **not built**
-- **Primary:** BabelDOC with an OpenAI-compatible base URL pointing at local Ollama.
-- **Fallback:** block-level translation with Argos Translate (offline NMT), re-inserted with PyMuPDF `insert_htmlbox` (auto font-shrink to fit the original block).
-- **AC:** page count and image positions are unchanged; no text overflows its block.
+### `translate` — Translate PDF · server · needs a local model
+- PyMuPDF reads the text blocks, the model behind `QUIRE_LLM_BASE_URL` translates them in batches, and `insert_htmlbox` writes them back into the same box, shrinking the text if needed. 18 target languages.
+- **Checks per block:** a translation that loses or changes a number, or is empty or far too long, is not used. That block stays in the original language, and the result says how many did. If too many fail, the job ends with `TRANSLATION_FAILED`.
+- Scans go through OCR first. Sideways text and text inside pictures stay as they are.
+- **Without a model the tool is not offered.** There is no basic version that would be honest. Not yet run with a real model.
 
 ---
 

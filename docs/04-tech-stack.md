@@ -20,7 +20,8 @@ Legend: ✅ permissive · ⚠️ copyleft (isolated per [ADR-0002](adr/0002-lice
 | Worker RPC | Comlink | Apache-2.0 ✅ | Clean Web Worker API |
 | Page editors | Our own (SVG + pointer events) | MIT ✅ | Crop, Edit, Sign, Redact. Small enough not to need Konva or signature_pad, and every object works from the keyboard |
 | Diff | jsdiff + pixelmatch | BSD-3 / ISC ✅ | Compare PDF |
-| Doc scanning | jscanify (on OpenCV.js) | MIT / Apache-2.0 ✅ | Scan to PDF edge detection |
+| Doc scanning | Our own code (`page-quad.ts`) | — | Edge detection without the 8 MB OpenCV download |
+| QR code | qrcode-generator | MIT ✅ | Scan with a phone |
 | HEIC | libheif-js | LGPL-3.0 ⚠️ (dynamic WASM, allowed) 🔍 | iPhone photos |
 | ZIP | fflate | MIT ✅ | Batch downloads |
 | i18n | next-intl | MIT ✅ | |
@@ -62,7 +63,7 @@ Legend: ✅ permissive · ⚠️ copyleft (isolated per [ADR-0002](adr/0002-lice
 | PDF/A validation | veraPDF (CLI) | GPL-3.0 / MPL-2.0 dual ✅ | Use under MPL |
 | HTML → PDF | WeasyPrint 68+ | BSD-3 ✅ | No JavaScript. Chosen over Chromium, which needs more memory than the free 512 MB server has and can be used to attack the internal network |
 | Digital signatures | pyHanko | MIT 🔍 | PAdES, self-signed or user-provided certificate |
-| Form detection | commonforms (FFDNet, YOLO11) | 🔍 (Ultralytics is AGPL ⚠️) | Optional, `ai` queue |
+| Form detection | Our own rules (`detect-fields.ts`) | — | In the browser, no model |
 | Image handling | Pillow | MIT-CMU ✅ | |
 
 ## AI / agentic layer (see [12](12-agentic-ai.md))
@@ -77,7 +78,7 @@ Legend: ✅ permissive · ⚠️ copyleft (isolated per [ADR-0002](adr/0002-lice
 | Document parsing for RAG | Docling (layout-aware chunks with page numbers) | MIT ✅ |
 | MCP | `mcp` Python SDK (FastMCP) | MIT ✅ |
 | PII guard | Microsoft Presidio (analyzer + anonymizer) + regex fallback | MIT ✅ |
-| Translation | BabelDOC → Ollama, or Argos Translate | 🔍 / MIT ✅ |
+| Translation | Ollama + PyMuPDF `insert_htmlbox` | MIT / AGPL ⚠️ |
 | Extractive summary fallback | sumy (TextRank) | Apache-2.0 ✅ |
 | Evals | pytest + our own golden Q/A set (RAGAS-style metrics, implemented locally) | MIT ✅ |
 
