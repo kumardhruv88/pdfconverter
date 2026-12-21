@@ -9,7 +9,16 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-_DEFAULT = Path(__file__).resolve().parents[3] / "packages" / "tool-registry" / "tools.json"
+
+def registry_path(module: Path = Path(__file__)) -> Path:
+    """QUIRE_REGISTRY_PATH, else the monorepo copy. Search upwards: in the image we sit at /app/app."""
+    if env := os.environ.get("QUIRE_REGISTRY_PATH"):
+        return Path(env)
+    for parent in module.resolve().parents:
+        candidate = parent / "packages" / "tool-registry" / "tools.json"
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError("tools.json not found: set QUIRE_REGISTRY_PATH")
 
 
 @dataclass(frozen=True)
@@ -86,5 +95,5 @@ def _parse(raw: dict[str, Any]) -> Registry:
 
 @lru_cache
 def load_registry(path: str | None = None) -> Registry:
-    p = Path(path or os.environ.get("QUIRE_REGISTRY_PATH", _DEFAULT))
+    p = Path(path) if path else registry_path()
     return _parse(json.loads(p.read_text(encoding="utf-8")))
