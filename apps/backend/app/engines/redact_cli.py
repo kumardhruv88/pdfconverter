@@ -45,6 +45,25 @@ def mentions(text: str, terms: list[str], patterns: list[re.Pattern[str]]) -> bo
     return any(t.lower() in low for t in terms) or any(p.search(text) for p in patterns)
 
 
+def drop_active_content(doc: Any) -> None:
+    """scrub() misses scripts that run on opening and attachments in the name tree. Unlink them, and
+    saving with garbage collection then deletes the objects themselves."""
+    catalog = doc.pdf_catalog()
+    names = catalog, "Names/"
+    kind, value = doc.xref_get_key(catalog, "Names")
+    if kind == "xref":
+        names = int(value.split()[0]), ""
+    for xref, key in [
+        (catalog, "OpenAction"),
+        (catalog, "AA"),
+        (catalog, "AF"),
+        *([] if kind == "null" else [(names[0], names[1] + k) for k in ("JavaScript", "EmbeddedFiles")]),
+        *((page.xref, "AA") for page in doc),
+    ]:
+        if doc.xref_get_key(xref, key)[0] != "null":
+            doc.xref_set_key(xref, key, "null")
+
+
 def main(job: dict[str, Any]) -> int:
     import fitz
 
@@ -99,11 +118,23 @@ def main(job: dict[str, Any]) -> int:
         doc.set_toc(clean_toc)
     if not marked:
         return NOTHING_FOUND
-    if job["strip"]:
-        doc.set_metadata({})
-        doc.del_xml_metadata()
-        for name in list(doc.embfile_names()):
-            doc.embfile_del(name)
+    strip = bool(job["strip"])
+    doc.scrub(
+        thumbnails=True,  # always: a thumbnail is a picture of the page before redaction
+        attached_files=strip,
+        embedded_files=strip,
+        javascript=strip,
+        metadata=strip,
+        xml_metadata=strip,
+        clean_pages=False,
+        hidden_text=False,  # the OCR layer of a scan: only the redacted words may go
+        redactions=False,
+        remove_links=False,
+        reset_fields=False,
+        reset_responses=False,
+    )
+    if strip:
+        drop_active_content(doc)
     else:
         meta = {k: "" if mentions(v or "", terms, patterns) else v for k, v in doc.metadata.items()}
         doc.set_metadata({k: v for k, v in meta.items() if k not in ("format", "encryption")})

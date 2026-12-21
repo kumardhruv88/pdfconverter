@@ -8,7 +8,7 @@ import pytest
 from app.engines import EngineError, JobContext
 from app.engines.convert import PdfA, PdfConverter
 from app.engines.redact import PyMuPdfRedact, parse_boxes
-from tests.engines.samples import LINES, scan_pdf, table_pdf, text_pdf
+from tests.engines.samples import LINES, ocr_layer_pdf, scan_pdf, table_pdf, text_pdf
 from tests.engines.test_real_engines import need
 
 pytestmark = pytest.mark.engine
@@ -170,6 +170,50 @@ def test_redaction_covers_comments_and_form_fields(tmp_path: Path) -> None:
     data = all_bytes(out)
     assert b"ebra" not in data
     assert b"harmless" in data
+
+
+def test_redaction_gate_three_extractors_find_nothing(tmp_path: Path) -> None:
+    """Release gate (docs/05, docs/08): three unrelated libraries must not find the redacted words."""
+    engine = need(PyMuPdfRedact())
+    fitz, pdfium = pytest.importorskip("fitz"), pytest.importorskip("pypdfium2")
+    pdfplumber = pytest.importorskip("pdfplumber")
+
+    def extract(path: Path) -> list[str]:
+        with pdfplumber.open(path) as doc:
+            miner = " ".join(p.extract_text() for p in doc.pages)
+        with fitz.open(path) as doc:
+            mupdf = " ".join(p.get_text() for p in doc)
+        doc = pdfium.PdfDocument(path)
+        chrome = " ".join(p.get_textpage().get_text_bounded() for p in doc)
+        doc.close()
+        return [miner, mupdf, chrome]
+
+    for make in (text_pdf, ocr_layer_pdf):
+        work = tmp_path / make.__name__
+        work.mkdir()
+        src = make(work / "in.pdf")
+        assert all("Revenue" in t and "finance" in t for t in extract(src))
+        [out] = engine.run(ctx(work), [src], {"terms": ["revenue"], "regex": ["fin\\w+"]})
+        for text in extract(out):
+            assert "evenue" not in text and "finance" not in text
+            assert "Quarterly" in text  # the rest is still there
+
+
+def test_redaction_strips_scripts_thumbnails_and_attachments(tmp_path: Path) -> None:
+    src = text_pdf(tmp_path / "t.pdf")
+    with pikepdf.open(src, allow_overwriting_input=True) as pdf:
+        pdf.Root.OpenAction = pikepdf.Dictionary(S=pikepdf.Name.JavaScript, JS="app.alert('script-marker')")
+        thumb = pikepdf.Stream(pdf, b"thumb-marker" * 4)
+        thumb.Width, thumb.Height, thumb.BitsPerComponent = 4, 4, 8
+        thumb.ColorSpace = pikepdf.Name.DeviceRGB
+        pdf.pages[0].obj.Thumb = pdf.make_indirect(thumb)
+        pdf.attachments["note.txt"] = b"attachment-marker"
+        pdf.docinfo["/Author"] = "author-marker"
+        pdf.save(src)
+    assert all(m in all_bytes(src) for m in (b"script-m", b"thumb-m", b"attachment-m", b"author-m"))
+    [out] = need(PyMuPdfRedact()).run(ctx(tmp_path), [src], {"terms": ["revenue"]})
+    data = all_bytes(out)
+    assert not [m for m in (b"script-m", b"thumb-m", b"attachment-m", b"author-m") if m in data]
 
 
 def test_redaction_reports_no_match(tmp_path: Path) -> None:
