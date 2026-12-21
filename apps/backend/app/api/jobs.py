@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 
 from app.api.ratelimit import RateLimiter
 from app.config import Settings, get_settings
+from app.engines.html_cli import ForbiddenURL, check_url
 from app.jobs.runner import InlineRunner, server_ready
 from app.jobs.sniff import UnsafeArchive, sniff
 from app.jobs.storage import JobFiles, purge_expired, safe_name
@@ -132,8 +133,9 @@ def _job_for(job_id: str, token: str | None) -> Job:
 async def create_job(
     request: Request,
     tool: Annotated[str, Form()],
-    files: Annotated[list[UploadFile], File()],
+    files: Annotated[list[UploadFile], File(default_factory=list)],
     options: Annotated[str, Form()] = "{}",
+    source_url: Annotated[str, Form(max_length=2000)] = "",
 ) -> dict[str, Any]:
     st = state()
     s = st.settings
@@ -152,7 +154,14 @@ async def create_job(
     problems = validate_options(opts, reg_tool.options)
     if problems:
         raise err(422, "VALIDATION_ERROR", "; ".join(problems))
-    if not files or len(files) > s.max_files_per_job or (reg_tool.multi_file == "none" and len(files) > 1):
+    if source_url:
+        if "url" not in reg_tool.accepts or files:
+            raise err(422, "VALIDATION_ERROR", "this tool does not take a URL")
+        try:
+            _, host, _ = check_url(source_url)  # the engine checks the address again when it connects
+        except ForbiddenURL:
+            raise err(422, "URL_FORBIDDEN") from None
+    elif not files or len(files) > s.max_files_per_job or (reg_tool.multi_file == "none" and len(files) > 1):
         raise err(422, "VALIDATION_ERROR", "wrong number of files")
     if st.store.active_count() >= s.max_active_jobs:
         raise err(503, "QUEUE_FULL", headers={"Retry-After": "30"})
@@ -187,6 +196,10 @@ async def create_job(
     except HTTPException:
         st.files.delete(job_id)
         raise
+    if source_url:
+        dest = in_dir / f"{safe_name(host)}.url"
+        dest.write_text(source_url, encoding="utf-8")
+        saved.append(dest)
 
     token, token_hash = new_token()
     st.store.add(Job(id=job_id, tool=tool, token_hash=token_hash, meta={"input_size": total, "files": len(saved)}))

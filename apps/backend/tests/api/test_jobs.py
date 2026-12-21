@@ -166,3 +166,27 @@ def test_outputs_keep_the_original_name_and_never_collide() -> None:
 def test_job_meta_names_the_engine() -> None:
     job = create("repair", [("a.pdf", pdf_bytes())]).json()
     assert wait(job["job_id"], job["job_token"])["meta"]["engine"] == "qpdf-repair"
+
+
+def test_source_url_is_checked_and_only_for_html_to_pdf(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = []
+
+    def fake_run(self, ctx, inputs, options):  # type: ignore[no-untyped-def]
+        seen.append((inputs[0].name, inputs[0].read_text()))
+        out = ctx.workdir / "out" / "page.pdf"
+        out.parent.mkdir()
+        out.write_bytes(pdf_bytes())
+        return [out]
+
+    monkeypatch.setattr("app.engines.html.WeasyPrintHtml.available", lambda self: True)
+    monkeypatch.setattr("app.engines.html.WeasyPrintHtml.run", fake_run)
+
+    def post(tool: str, url: str):  # type: ignore[no-untyped-def]
+        return client.post("/api/v1/jobs", data={"tool": tool, "source_url": url})
+
+    assert post("html-to-pdf", "file:///etc/passwd").json()["error"]["code"] == "URL_FORBIDDEN"
+    assert post("repair", "https://example.com/").json()["error"]["code"] == "VALIDATION_ERROR"
+    assert client.post("/api/v1/jobs", data={"tool": "html-to-pdf"}).status_code == 422
+    job = post("html-to-pdf", "https://example.com/a?b=1").json()
+    assert wait(job["job_id"], job["job_token"])["status"] == "succeeded"
+    assert seen == [("example.com.url", "https://example.com/a?b=1")]
