@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
+import signal
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -61,6 +63,14 @@ def _limits(mem_mb: int, cpu_s: int, fsize_mb: int):  # type: ignore[no-untyped-
     return apply
 
 
+def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
+    """Kill the engine and its children: OCRmyPDF and soffice spawn helpers that would outlive them."""
+    if sys.platform != "win32":
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(proc.pid, signal.SIGKILL)  # the child called setsid(), so its pid is the group id
+    proc.kill()
+
+
 def run_engine(
     cmd: Sequence[str],
     *,
@@ -69,9 +79,11 @@ def run_engine(
     mem_mb: int = 2048,
     fsize_mb: int = 1024,
     env: dict[str, str] | None = None,
+    exit_codes: Mapping[int, str] | None = None,
 ) -> subprocess.CompletedProcess[bytes]:
     """Run an engine binary with a clean env, hard timeout and (on Linux) rlimits.
 
+    `exit_codes` maps an engine's documented exit codes to our error codes; others are ENGINE_FAILED.
     Never log stdout/stderr content verbatim upstream: it can contain document text.
     """
     clean_env = {"PATH": os.environ.get("PATH", ""), "HOME": str(cwd), "LANG": "C.UTF-8", "TMPDIR": str(cwd)}
@@ -80,19 +92,24 @@ def run_engine(
     clean_env.update(env or {})
     preexec = _limits(mem_mb, timeout_s + 5, fsize_mb) if sys.platform != "win32" else None
     try:
-        proc = subprocess.run(  # noqa: S603 - argv list, no shell
+        proc = subprocess.Popen(  # noqa: S603 - argv list, no shell
             list(cmd),
             cwd=cwd,
             env=clean_env,
-            capture_output=True,
-            timeout=timeout_s,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             preexec_fn=preexec,
-            check=False,
         )
-    except subprocess.TimeoutExpired as e:
-        raise EngineError("ENGINE_TIMEOUT", f"{cmd[0]} exceeded {timeout_s}s") from e
     except FileNotFoundError as e:
         raise EngineError("ENGINE_UNAVAILABLE", f"{cmd[0]} is not installed") from e
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout_s)
+    except subprocess.TimeoutExpired as e:
+        _kill_tree(proc)
+        proc.communicate()  # reap it; the pipes are closed now that the whole group is gone
+        raise EngineError("ENGINE_TIMEOUT", f"{Path(cmd[0]).name} exceeded {timeout_s}s") from e
     if proc.returncode != 0:
-        raise EngineError("ENGINE_FAILED", f"{Path(cmd[0]).name} exited with {proc.returncode}")
-    return proc
+        code = (exit_codes or {}).get(proc.returncode, "ENGINE_FAILED")
+        raise EngineError(code, f"{Path(cmd[0]).name} exited with {proc.returncode}")
+    return subprocess.CompletedProcess(list(cmd), proc.returncode, stdout, stderr)
