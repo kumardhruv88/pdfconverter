@@ -25,7 +25,7 @@ for _ in $(seq 40); do curl -sf localhost:9000/healthz >/dev/null && break; slee
 
 step="tools available"
 for tool in compress repair protect unlock ocr pdf-to-word pdf-to-excel pdf-to-powerpoint \
-  pdf-to-markdown pdf-to-pdfa redact word-to-pdf excel-to-pdf powerpoint-to-pdf; do
+  pdf-to-markdown html-to-pdf pdf-to-pdfa redact word-to-pdf excel-to-pdf powerpoint-to-pdf; do
   curl -sf $base/tools | jq -e --arg t "$tool" 'any(.[]; .id == $t and .available)' >/dev/null ||
     { echo "$tool is not available"; exit 1; }
 done

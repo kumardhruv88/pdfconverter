@@ -10,6 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       tesseract-ocr-hin tesseract-ocr-spa tesseract-ocr-fra tesseract-ocr-deu tesseract-ocr-por \
       tesseract-ocr-ita tesseract-ocr-rus tesseract-ocr-ara tesseract-ocr-chi-sim tesseract-ocr-jpn \
       libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui libreoffice-draw-nogui \
+      libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
       fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea fonts-noto-core \
     && rm -rf /var/lib/apt/lists/*
 
