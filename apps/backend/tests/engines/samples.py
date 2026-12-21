@@ -65,3 +65,36 @@ def scan_pdf(path: Path) -> Path:
         draw.text((150, 250 + i * 110), line, fill=0, font=font)
     img.save(path, "PDF", resolution=200)
     return path
+
+
+def table_pdf(
+    path: Path, rows: list[list[str]], pages: int = 1, title: str = "", bullets: list[str] | None = None
+) -> Path:
+    """A ruled table, optionally under a heading and a bullet list."""
+    pdf = pikepdf.new()
+
+    def text(x: float, y: float, size: int, value: str) -> bytes:
+        for ch in "\\()":
+            value = value.replace(ch, "\\" + ch)
+        return b"BT /F1 %d Tf %d %d Td (%s) Tj ET\n" % (size, x, y, value.encode("latin-1"))
+
+    for _ in range(pages):
+        ops = b""
+        if title:
+            ops += text(60, 760, 24, title)
+        for i, item in enumerate(bullets or []):
+            ops += text(60, 720 - 16 * i, 11, f"- {item}")
+        top, cw, rh = 640, 120, 24
+        right, bottom = 60 + cw * len(rows[0]), top - rh * len(rows)
+        for i in range(len(rows) + 1):
+            ops += b"60 %d m %d %d l S\n" % (top - i * rh, right, top - i * rh)
+        for j in range(len(rows[0]) + 1):
+            ops += b"%d %d m %d %d l S\n" % (60 + j * cw, top, 60 + j * cw, bottom)
+        for i, row in enumerate(rows):
+            for j, value in enumerate(row):
+                ops += text(66 + j * cw, top - rh * (i + 1) + 8, 11, value)
+        page = pdf.add_blank_page(page_size=(595, 842))
+        page.Resources = pikepdf.Dictionary(Font=_font(pdf))
+        page.Contents = pikepdf.Stream(pdf, ops)
+    pdf.save(path)
+    return path

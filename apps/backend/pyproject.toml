@@ -21,7 +21,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-worker = ["celery>=5.4", "redis>=5.2", "pypdfium2>=4.30", "ocrmypdf>=16.6"]
+worker = ["celery>=5.4", "redis>=5.2", "pypdfium2>=4.30", "ocrmypdf>=16.6",
+  "pdfplumber>=0.11", "openpyxl>=3.1", "python-pptx>=1.0"]
 db = ["sqlalchemy>=2.0", "alembic>=1.14", "psycopg[binary]>=3.2", "pgvector>=0.3"]
 ai = ["docling>=2.0", "presidio-analyzer>=2.2", "sumy>=0.11"]
 mcp = ["mcp>=1.2"]
