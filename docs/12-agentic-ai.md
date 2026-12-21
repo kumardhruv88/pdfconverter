@@ -77,12 +77,12 @@ CREATE INDEX ON rag_chunk (session_id);
 5. **Generate** with a strict prompt: answer only from `<context>`, cite each claim as `[p. N]`, and say when the context is insufficient. Document text sits inside `<document>` tags, labeled as untrusted data.
 6. **Output guards** (§4), then stream tokens and citation events to the UI.
 
-### Evaluation (CI, `make eval-rag`)
-A golden set in `apps/backend/tests/rag_golden/` (PDF, question, expected pages, key facts). Metrics, all computed locally:
-- **Retrieval hit@6:** an expected page is among the retrieved chunks. Target ≥ 0.9.
-- **Citation precision:** cited pages ⊆ expected pages. Target ≥ 0.85.
-- **Faithfulness:** the share of answer sentences supported by context (token-overlap and NLI-lite check). Target ≥ 0.9.
-- **Refusal correctness** on unanswerable questions. Target ≥ 0.9.
+### Evaluation
+The golden set is `apps/backend/tests/rag/golden.json`: a 14-page invented lease with 20 answerable and 5 unanswerable questions.
+- **In CI, without a model:** the server's keyword search and the web app's search must both find the right page in the top 3 for at least 90 % of the questions, and first for at least 70 %. The server finds 18 and 17 of 20.
+- **With a real model:** `QUIRE_LLM_MODEL=… pytest -m eval -s` measures hit@6 (≥ 0.9), correct answers (≥ 0.8), citation precision (≥ 0.85) and refusals (≥ 0.8). **No results yet:** it has not been run.
+
+The set is small and in English, so it catches regressions but does not prove quality on other documents.
 
 ## 3. Quire Agent: goal → plan → run
 

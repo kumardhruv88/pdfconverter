@@ -46,14 +46,17 @@ Server: **compress, word/ppt/excel-to-pdf**
 - [x] Quire Agent: rules planner → LLM planner → plan guards → plan that runs after a click
 - [x] Chat: passages with page numbers on the device; opt-in cited answers from a server model, sessions in memory
 - [x] Guardrails on every AI path
-- [ ] Guard metrics; pgvector store and Docling parsing (only needed for large or long-lived collections)
+- [x] Guard metrics
+- [ ] pgvector store and Docling parsing (only needed for large or long-lived collections)
 - [x] MCP server, stdio and streamable HTTP, tested with a real MCP client
 - [x] compare, forms (fill), summarize, scan-to-pdf (camera and clean-up), find personal data
-- [ ] forms: create and auto-detect fields
-- [ ] scan-to-pdf: page edges, perspective, phone to desktop by QR code
-- [ ] translate (needs a local model on the server; there is no honest basic version)
-- [ ] Accounts for saved workflows and history (today: local storage)
-- [ ] RAG eval against a golden set with a real model
+- [x] forms: create and auto-detect fields
+- [x] scan-to-pdf: page edges, perspective, phone to desktop by QR code
+- [x] translate (needs a local model on the server; **not yet run against a real one**)
+- [x] Workflows can be exported and imported as a file
+- [ ] Accounts for saved workflows and history. Deferred: Render's free Postgres expires, so a free deployment would lose them
+- [x] RAG golden set, search scored in CI
+- [ ] Run the golden set with a real model
 
 ## Phase 5 — Polish & extend
 - [ ] Request signatures from others (links, audit trail, optional SMTP)
