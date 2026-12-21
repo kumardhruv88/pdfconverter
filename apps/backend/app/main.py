@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -10,7 +11,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from app import __version__
@@ -18,7 +19,9 @@ from app.agent import FileFacts, plan, suggest
 from app.api.ai import router as ai_router
 from app.api.jobs import janitor_loop
 from app.api.jobs import router as jobs_router
+from app.api.scan import router as scan_router
 from app.config import get_settings
+from app.guardrails.base import decisions
 from app.jobs.runner import server_ready
 from app.registry import load_registry
 from app.workflow import Workflow, validate_workflow
@@ -46,6 +49,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
+    expose_headers=["X-Page-Number"],
 )
 
 
@@ -78,6 +82,19 @@ class WorkflowIn(BaseModel):
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics(request: Request) -> PlainTextResponse:
+    """Guard decisions as Prometheus counters. Off unless QUIRE_METRICS_TOKEN is set."""
+    expected = f"Bearer {settings.metrics_token}"
+    given = request.headers.get("Authorization", "")
+    if not settings.metrics_token or not hmac.compare_digest(given.encode(), expected.encode()):
+        raise _error(404, "NOT_FOUND", "Not found")
+    lines = ["# TYPE quire_guard_decisions_total counter"]
+    for (guard, decision), n in sorted(decisions().items()):
+        lines.append(f'quire_guard_decisions_total{{guard="{guard}",decision="{decision}"}} {n}')
+    return PlainTextResponse("\n".join(lines) + "\n")
 
 
 @app.get("/api/v1/tools")
@@ -156,3 +173,4 @@ async def validation_error(_: Request, exc: RequestValidationError) -> JSONRespo
 
 app.include_router(jobs_router)
 app.include_router(ai_router)
+app.include_router(scan_router)

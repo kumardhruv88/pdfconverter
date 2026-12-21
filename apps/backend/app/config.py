@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     embed_dim: int = 768
     rag_session_ttl_hours: int = 24
     guard_mask_pii_in_answers: bool = False
+    metrics_token: str = ""  # empty = /metrics is off
 
     @property
     def llm_enabled(self) -> bool:
