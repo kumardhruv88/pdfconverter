@@ -51,7 +51,7 @@ def _xobject(resources: Any, name: Any) -> Any:
         return None
 
 
-def _scan(stream: Any, resources: Any, out: PageText, mode: int, depth: int) -> None:
+def _scan(stream: Any, resources: Any, out: PageText, mode: int, depth: int, seen: set[Any]) -> None:
     import pikepdf
 
     stack: list[int] = []
@@ -79,7 +79,11 @@ def _scan(stream: Any, resources: Any, out: PageText, mode: int, depth: int) -> 
             if subtype == "/Image":
                 out.images += 1
             elif subtype == "/Form" and depth < MAX_DEPTH:
-                _scan(xobj, xobj.get("/Resources", resources), out, mode, depth + 1)
+                # once is enough: forms that draw each other many times would take hours
+                key = (xobj.objgen, mode == INVISIBLE)
+                if key not in seen:
+                    seen.add(key)
+                    _scan(xobj, xobj.get("/Resources", resources), out, mode, depth + 1, seen)
 
 
 def inspect_page(page: Any) -> PageText:
@@ -87,7 +91,7 @@ def inspect_page(page: Any) -> PageText:
 
     out = PageText()
     try:
-        _scan(page, page.resources, out, 0, 0)
+        _scan(page, page.resources, out, 0, 0, set())
     except (pikepdf.PdfError, AttributeError, TypeError, ValueError):
         out.visible += 1  # unreadable content stream: treat as text, leave the page alone
     return out

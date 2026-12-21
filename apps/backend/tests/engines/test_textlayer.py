@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 import pikepdf
@@ -68,3 +69,18 @@ def test_strip_text_keeps_pictures(tmp_path: Path) -> None:
     strip_text(ocr_layer_pdf(tmp_path / "o.pdf"), tmp_path / "bg.pdf")
     page = first_page(tmp_path / "bg.pdf")
     assert (page.visible, page.hidden, page.images) == (0, 0, 1)
+
+
+def test_forms_that_draw_each_other_are_read_once(tmp_path: Path) -> None:
+    pdf = pikepdf.new()
+    page = pdf.add_blank_page()
+    inner = pdf.make_stream(b"BT (x) Tj ET", Type=pikepdf.Name.XObject, Subtype=pikepdf.Name.Form)
+    for _ in range(6):  # 30 to the power of 6 without the check
+        outer = pdf.make_stream(b"/F Do " * 30, Type=pikepdf.Name.XObject, Subtype=pikepdf.Name.Form)
+        outer.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(F=inner))
+        inner = outer
+    page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(F=inner))
+    page.Contents = pdf.make_stream(b"/F Do")
+    started = time.monotonic()
+    inspect_page(page)
+    assert time.monotonic() - started < 2

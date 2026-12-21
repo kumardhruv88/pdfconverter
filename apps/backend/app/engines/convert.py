@@ -8,12 +8,12 @@ from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
+from app.engines import isolated
 from app.engines.base import EngineError, JobContext, run_engine
 from app.engines.ghostscript import GhostscriptCompress
 from app.engines.ocr import OcrMyPdf
 from app.engines.pdf_to_word import prepare
 from app.engines.pikepdf_engines import PikepdfExtractImages
-from app.engines.textlayer import strip_text
 
 CLI = Path(__file__).with_name("convert_cli.py")
 EXIT_CODES = {20: "NO_TEXT"}
@@ -51,7 +51,7 @@ class PdfConverter:
             return {"src": str(src), "background": str(src), "mode": "image"}, []
         source = prepare(ctx, src, options)
         background = ctx.workdir / "tmp" / "background.pdf"
-        strip_text(source, background)
+        isolated.call("strip_text", cwd=ctx.workdir, timeout_s=ctx.timeout_s, src=source, dst=background)
         return {"src": str(source), "background": str(background), "mode": "editable"}, []
 
     def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]:
@@ -87,8 +87,6 @@ class PdfA:
         return [*cmd, "--output-type", f"pdfa-{level[0]}", "--jobs", "1", "--quiet", str(src), str(dst)]
 
     def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]:
-        import pikepdf
-
         level = options.get("level", "2b")
         dst = ctx.workdir / "out" / f"{inputs[0].stem}_pdfa.pdf"
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -98,7 +96,7 @@ class PdfA:
             timeout_s=ctx.timeout_s,
             exit_codes={3: "ENGINE_UNAVAILABLE", 8: "PDF_ENCRYPTED", 10: "PDFA_FAILED"},
         )
-        with pikepdf.open(dst) as pdf, pdf.open_metadata() as meta:
-            if meta.pdfa_status.lower() != level:  # the converter gave up on conformance
-                raise EngineError("PDFA_FAILED", f"result is '{meta.pdfa_status}', not {level}")
+        status = isolated.call("pdfa_status", cwd=ctx.workdir, timeout_s=ctx.timeout_s, src=dst)
+        if status.lower() != level:  # the converter gave up on conformance
+            raise EngineError("PDFA_FAILED", f"result is '{status}', not {level}")
         return [dst]

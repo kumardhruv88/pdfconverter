@@ -1,6 +1,8 @@
 """pikepdf/qpdf engines (MPL-2.0 / Apache-2.0): permissive, pure-Python-installable.
 
 compress (fallback when Ghostscript is absent), repair, protect, unlock.
+
+`run` is called in the API process and only starts pdf_cli.py; `work` is what happens there, for one file.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from app.engines import isolated
 from app.engines.base import EngineError, JobContext
 
 LEVELS = {  # max image side in px, JPEG quality
@@ -86,59 +89,73 @@ def _recompress_images(pdf: Any, max_side: int, quality: int) -> int:
     return changed
 
 
-class PikepdfCompress:
-    id = "pikepdf-compress"
-    license = "MPL-2.0"
+class _Isolated:
+    id: str
+    stage = ""
 
     def available(self) -> bool:
         return _available()
 
-    def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]:
-        import pikepdf
+    def work(self, ctx: JobContext, src: Path, options: dict[str, Any]) -> list[Path]:
+        raise NotImplementedError
 
-        max_side, quality = LEVELS.get(options.get("level", "recommended"), LEVELS["recommended"])
-        outputs = []
+    def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]:
+        outputs: list[Path] = []
         for i, src in enumerate(inputs):
-            dst = _out(ctx, src, "compressed")
-            with _open(src) as pdf:
-                _recompress_images(pdf, max_side, quality)
-                pdf.remove_unreferenced_resources()
-                pdf.save(
-                    dst,
-                    compress_streams=True,
-                    recompress_flate=True,
-                    object_stream_mode=pikepdf.ObjectStreamMode.generate,
-                )
-            if dst.stat().st_size >= src.stat().st_size:
-                shutil.copyfile(src, dst)  # never return a bigger file
-            outputs.append(dst)
-            ctx.report((i + 1) / len(inputs), "compress")
+            made = isolated.call(
+                "engine",
+                cwd=ctx.workdir,
+                timeout_s=ctx.timeout_s,
+                id=self.id,
+                workdir=ctx.workdir.resolve(),
+                src=src.resolve(),
+                options=options,
+            )
+            outputs += [Path(p) for p in made]
+            ctx.report((i + 1) / len(inputs), self.stage)
         return outputs
 
 
-class PikepdfRepair:
+class PikepdfCompress(_Isolated):
+    id = "pikepdf-compress"
+    stage = "compress"
+    license = "MPL-2.0"
+
+    def work(self, ctx: JobContext, src: Path, options: dict[str, Any]) -> list[Path]:
+        import pikepdf
+
+        max_side, quality = LEVELS.get(options.get("level", "recommended"), LEVELS["recommended"])
+        dst = _out(ctx, src, "compressed")
+        with _open(src) as pdf:
+            _recompress_images(pdf, max_side, quality)
+            pdf.remove_unreferenced_resources()
+            pdf.save(
+                dst,
+                compress_streams=True,
+                recompress_flate=True,
+                object_stream_mode=pikepdf.ObjectStreamMode.generate,
+            )
+        if dst.stat().st_size >= src.stat().st_size:
+            shutil.copyfile(src, dst)  # never return a bigger file
+        return [dst]
+
+
+class PikepdfRepair(_Isolated):
     id = "qpdf-repair"
     license = "Apache-2.0"
 
-    def available(self) -> bool:
-        return _available()
-
-    def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]:
-        src = inputs[0]
+    def work(self, ctx: JobContext, src: Path, options: dict[str, Any]) -> list[Path]:
         dst = _out(ctx, src, "repaired")
         with _open(src) as pdf:  # qpdf reconstructs broken xref tables on open
             pdf.save(dst)
         return [dst]
 
 
-class PikepdfProtect:
+class PikepdfProtect(_Isolated):
     id = "pikepdf-protect"
     license = "MPL-2.0"
 
-    def available(self) -> bool:
-        return _available()
-
-    def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]:
+    def work(self, ctx: JobContext, src: Path, options: dict[str, Any]) -> list[Path]:
         import pikepdf
 
         password = options.get("password") or ""
@@ -154,42 +171,32 @@ class PikepdfProtect:
             modify_assembly=False,
             modify_form=False,
         )
-        outputs = []
-        for src in inputs:
-            dst = _out(ctx, src, "protected")
-            with _open(src) as pdf:
-                pdf.save(
-                    dst, encryption=pikepdf.Encryption(owner=secrets.token_urlsafe(24), user=password, R=6, allow=allow)
-                )
-            outputs.append(dst)
-        return outputs
+        dst = _out(ctx, src, "protected")
+        with _open(src) as pdf:
+            pdf.save(
+                dst, encryption=pikepdf.Encryption(owner=secrets.token_urlsafe(24), user=password, R=6, allow=allow)
+            )
+        return [dst]
 
 
-class PikepdfUnlock:
+class PikepdfUnlock(_Isolated):
     id = "pikepdf-unlock"
     license = "MPL-2.0"
 
-    def available(self) -> bool:
-        return _available()
-
-    def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]:
-        src = inputs[0]
+    def work(self, ctx: JobContext, src: Path, options: dict[str, Any]) -> list[Path]:
         dst = _out(ctx, src, "unlocked")
         with _open(src, options.get("password") or "") as pdf:
             pdf.save(dst)  # saving without `encryption=` writes an unencrypted file
         return [dst]
 
 
-class PikepdfExtractImages:
+class PikepdfExtractImages(_Isolated):
     """PDF to JPG, mode "extract": pull embedded images out in their original encoding."""
 
     id = "pikepdf-extract-images"
     license = "MPL-2.0"
 
-    def available(self) -> bool:
-        return _available()
-
-    def run(self, ctx: JobContext, inputs: list[Path], options: dict[str, Any]) -> list[Path]:
+    def work(self, ctx: JobContext, src: Path, options: dict[str, Any]) -> list[Path]:
         import pikepdf
 
         if options.get("mode", "pages") != "extract":
@@ -198,23 +205,27 @@ class PikepdfExtractImages:
         outdir.mkdir(parents=True, exist_ok=True)
         outputs: list[Path] = []
         seen: set[tuple[int, int]] = set()
-        for src in inputs:
-            with _open(src) as pdf:
-                for pno, page in enumerate(pdf.pages, start=1):
-                    images = page.get_images() if hasattr(page, "get_images") else page.images
-                    for k, (_, raw) in enumerate(images.items(), start=1):
-                        if raw.objgen in seen:
-                            continue
-                        seen.add(raw.objgen)
-                        try:
-                            written = pikepdf.PdfImage(raw).extract_to(
-                                fileprefix=str(outdir / f"{src.stem}_p{pno:03d}_{k}")
-                            )
-                        except Exception:  # noqa: BLE001,S112 - exotic encodings are skipped
-                            continue
-                        outputs.append(Path(written))
-                        if len(outputs) >= 500:
-                            return outputs
+        with _open(src) as pdf:
+            for pno, page in enumerate(pdf.pages, start=1):
+                images = page.get_images() if hasattr(page, "get_images") else page.images
+                for k, (_, raw) in enumerate(images.items(), start=1):
+                    if raw.objgen in seen:
+                        continue
+                    seen.add(raw.objgen)
+                    try:
+                        written = pikepdf.PdfImage(raw).extract_to(
+                            fileprefix=str(outdir / f"{src.stem}_p{pno:03d}_{k}")
+                        )
+                    except Exception:  # noqa: BLE001,S112 - exotic encodings are skipped
+                        continue
+                    outputs.append(Path(written))
+                    if len(outputs) >= 500:
+                        return outputs
         if not outputs:
             raise EngineError("NO_IMAGES", "no embedded images found")
         return outputs
+
+
+ENGINES: dict[str, _Isolated] = {
+    e.id: e for e in (PikepdfCompress(), PikepdfRepair(), PikepdfProtect(), PikepdfUnlock(), PikepdfExtractImages())
+}

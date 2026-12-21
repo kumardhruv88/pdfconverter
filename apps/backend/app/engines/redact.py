@@ -9,9 +9,9 @@ from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
+from app.engines import isolated
 from app.engines.base import EngineError, JobContext, run_engine
 from app.engines.ocr import DEFAULT_LANGUAGES, OcrMyPdf
-from app.engines.textlayer import needs_ocr
 
 CLI = Path(__file__).with_name("redact_cli.py")
 EXIT_CODES = {21: "NOTHING_TO_REDACT", 22: "REDACTION_INCOMPLETE", 23: "VALIDATION_ERROR"}
@@ -57,7 +57,7 @@ class PyMuPdfRedact:
         work = ctx.workdir / "tmp"
         work.mkdir(parents=True, exist_ok=True)
         dst.parent.mkdir(parents=True, exist_ok=True)
-        if (terms or regex) and needs_ocr(src):
+        if (terms or regex) and isolated.call("needs_ocr", cwd=work, timeout_s=ctx.timeout_s, src=src):
             # searching a scan without OCR would find nothing and look like success
             ocr = OcrMyPdf()
             if not ocr.available():
