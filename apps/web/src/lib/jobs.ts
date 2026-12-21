@@ -4,7 +4,8 @@ import type { Output } from '@quire/pdf-client/types'
 import { site } from './site'
 
 /** Tools this server build can run (engines in apps/backend/app/engines). */
-export const SERVER_READY = new Set(['compress', 'repair', 'protect', 'unlock', 'word-to-pdf', 'powerpoint-to-pdf', 'excel-to-pdf', 'ocr', 'pdf-to-word'])
+export const SERVER_READY = new Set(['compress', 'repair', 'protect', 'unlock', 'word-to-pdf', 'powerpoint-to-pdf', 'excel-to-pdf', 'ocr', 'pdf-to-word',
+  'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-markdown', 'pdf-to-pdfa', 'redact'])
 
 export class JobError extends Error {
   constructor(public code: string) {

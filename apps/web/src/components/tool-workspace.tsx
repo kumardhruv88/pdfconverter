@@ -9,10 +9,13 @@ import { findLocked, runClientTool } from '@/lib/pdf-runner'
 import { pdfToImages } from '@/lib/pdfjs'
 import { defaultsFor, fieldsFor, toOptions } from '@/lib/schema-form'
 import { acceptFor, getTool, runsInBrowser, toolHref, toolStatus, tools } from '@/lib/tools'
+import { prepareItems, type PlacedItem } from '@/lib/overlay-prep'
 import { zipOutputs } from '@/lib/zip'
+import { CropEditor, RedactEditor } from './box-editor'
 import { DropZone } from './drop-zone'
 import { useFiles } from './files-provider'
 import { OptionsForm } from './options-form'
+import { OverlayEditor } from './overlay-editor'
 import { PageGrid } from './page-grid'
 import { PasswordPrompt } from './password-prompt'
 import { PrivacyBadge } from './privacy-badge'
@@ -34,6 +37,12 @@ const ERRORS: Record<string, string> = {
   NO_SERVER: 'This tool needs the Quire server, which is not configured in this build.',
   LANGUAGE_UNAVAILABLE: 'One of the chosen languages is not installed on the server. Pick another.',
   OCR_REQUIRED: 'This looks like a scan, and this server cannot read text from images.',
+  NO_TEXT: 'No text was found in this PDF.',
+  PDFA_FAILED: 'This PDF uses features that PDF/A does not allow, so it could not be converted at this level.',
+  NOTHING_TO_REDACT: 'None of those words were found, so nothing was removed.',
+  REDACTION_INCOMPLETE: 'Some of the text could not be removed safely, so no file was created.',
+  NOTHING_MARKED: 'Draw a box or enter the words to remove first.',
+  NOTHING_PLACED: 'Add something to the page first.',
   NO_IMAGES: 'No embedded images were found in this PDF. Try the “pages” mode instead.',
 }
 
@@ -47,6 +56,9 @@ async function runAny(tool: ReturnType<typeof getTool> & object, files: File[], 
   }
   return runsInBrowser(tool) ? runClientTool(tool.id, files, options, progress) : runServerTool(tool.id, files, options, progress)
 }
+
+/** Tools with their own page editor. Its result is sent next to the form's options. */
+const EDITORS = new Set(['organize', 'crop', 'redact', 'edit', 'sign'])
 
 const mb = (n: number) => `${(n / 1_048_576).toFixed(n > 10_485_760 ? 0 : 1)} MB`
 
@@ -65,7 +77,13 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const status = toolStatus(tool)
   const ready = status === 'ready'
   const ordered = tool.multiFile === 'ordered'
-  const onGrid = useCallback((order: number[], rotations: number[]) => setValues((v) => ({ ...v, order, rotations })), [])
+  const [extra, setExtra] = useState<Record<string, unknown>>({})
+  const onGrid = useCallback((order: number[], rotations: number[]) => setExtra({ order, rotations }), [])
+  const onCrop = useCallback((box: unknown) => setExtra({ box }), [])
+  const onBoxes = useCallback((boxes: unknown[]) => setExtra(boxes.length ? { boxes } : {}), [])
+  const onItems = useCallback((items: PlacedItem[]) => setExtra({ items }), [])
+  // Extracting embedded images is the one mode of a browser tool that uploads the file
+  const local = runsInBrowser(tool) && !(tool.id === 'pdf-to-jpg' && values.mode === 'extract')
 
   const onGridLocked = useCallback((file: File) => setLocked({ files: [file], rerun: false }), [])
   // a file the user removed no longer needs its password
@@ -87,7 +105,11 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     setOutputs([])
     setProgress({ pct: 0, stage: 'Starting' })
     try {
-      const options = tool.id === 'organize' ? { order: values.order, rotations: values.rotations } : toOptions(fields, values)
+      const options: Record<string, unknown> = { ...toOptions(fields, values), ...extra }
+      if (options.items) options.items = await prepareItems(options.items as PlacedItem[])
+      if (tool.id === 'redact' && !options.terms && !options.regex && !options.boxes) {
+        throw Object.assign(new Error(), { code: 'NOTHING_MARKED' })
+      }
       const result = await runAny(tool, input, options, (pct, stage) => setProgress({ pct, stage }))
       setOutputs(result.map((o) => ({ ...o, url: URL.createObjectURL(new Blob([o.bytes as BlobPart], { type: o.mime })) })))
     } catch (e) {
@@ -96,14 +118,14 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         const found = await findLocked(input).catch(() => [])
         if (found.length) {
           // Organize without a page order yet: show the pages first instead of re-running
-          const nothingPlanned = tool.id === 'organize' && !(values.order as unknown[] | undefined)?.length
+          const nothingPlanned = tool.id === 'organize' && !(extra.order as unknown[] | undefined)?.length
           setLocked({ files: found, rerun: !nothingPlanned })
           return
         }
       }
       setError(
         ERRORS[code] ??
-          (runsInBrowser(tool)
+          (local
             ? 'Something went wrong while processing. Your file never left this device.'
             : 'Something went wrong on the server. Please try again.'),
       )
@@ -176,8 +198,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
             ))}
           </ul>
         )}
-        {tool.id === 'organize' && files[0] ? (
-          <PageGrid file={files[0]} onChange={onGrid} onLocked={onGridLocked} />
+        {EDITORS.has(tool.id) && ready && files[0] ? (
+          <PageEditor key={fileKey(files[0])} id={tool.id} file={files[0]} onLocked={onGridLocked} {...{ onGrid, onCrop, onBoxes, onItems }} />
         ) : (
           <DropZone onFiles={addFiles} accept={acceptFor(tool)} multiple={tool.multiFile !== 'none'} compact={files.length > 0} />
         )}
@@ -190,7 +212,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
 
       <aside aria-label="Options" className="space-y-5 rounded-[10px] border border-rule bg-sheet p-5 lg:sticky lg:top-6 lg:self-start">
         <OptionsForm fields={fields} values={values} onChange={(k, v) => setValues((s) => ({ ...s, [k]: v }))} />
-        <PrivacyBadge tool={tool} />
+        <PrivacyBadge local={local} />
         {ready ? (
           <button
             onClick={() => void run(files)}
@@ -243,4 +265,29 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
       )}
     </div>
   )
+}
+
+// a new File object (another document, or its unlocked copy) starts a fresh editor
+const keys = new WeakMap<File, number>()
+let lastKey = 0
+function fileKey(file: File): number {
+  if (!keys.has(file)) keys.set(file, ++lastKey)
+  return keys.get(file)!
+}
+
+type EditorProps = {
+  id: string
+  file: File
+  onLocked: (file: File) => void
+  onGrid: (order: number[], rotations: number[]) => void
+  onCrop: (box: unknown) => void
+  onBoxes: (boxes: unknown[]) => void
+  onItems: (items: PlacedItem[]) => void
+}
+
+function PageEditor({ id, file, onLocked, onGrid, onCrop, onBoxes, onItems }: EditorProps) {
+  if (id === 'organize') return <PageGrid file={file} onChange={onGrid} onLocked={onLocked} />
+  if (id === 'crop') return <CropEditor file={file} onLocked={onLocked} onChange={onCrop} />
+  if (id === 'redact') return <RedactEditor file={file} onLocked={onLocked} onChange={onBoxes} />
+  return <OverlayEditor kind={id === 'sign' ? 'sign' : 'edit'} file={file} onLocked={onLocked} onChange={onItems} />
 }
