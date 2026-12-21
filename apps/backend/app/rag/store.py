@@ -4,11 +4,12 @@ MCP server's ephemeral single-file sessions."""
 from __future__ import annotations
 
 import math
-import re
+from collections import Counter
 from dataclasses import dataclass
 from typing import Protocol
 
 from app.rag.chunking import Chunk
+from app.rag.words import terms
 
 
 @dataclass
@@ -31,9 +32,6 @@ def cosine(a: list[float], b: list[float]) -> float:
     return dot / (na * nb) if na and nb else 0.0
 
 
-_WORD = re.compile(r"\w+")
-
-
 class MemoryStore:
     def __init__(self) -> None:
         self._rows: list[tuple[str, Chunk, list[float]]] = []
@@ -46,15 +44,22 @@ class MemoryStore:
         return sorted(hits, key=lambda h: h.vector_sim, reverse=True)[:k]
 
     def text_search(self, session_id: str, query: str, k: int) -> list[Hit]:
-        terms = {w.lower() for w in _WORD.findall(query) if len(w) > 2}
+        """BM25: rare words count more than common ones, and long chunks have no advantage."""
+        rows = [(i, c, Counter(terms(c.contextualized))) for i, (s, c, _) in enumerate(self._rows) if s == session_id]
+        wanted = set(terms(query))
+        if not rows or not wanted:
+            return []
+        average = sum(w.total() for _, _, w in rows) / len(rows) or 1
+        rarity = {}
+        for t in wanted:
+            df = sum(t in w for _, _, w in rows)
+            rarity[t] = math.log(1 + (len(rows) - df + 0.5) / (df + 0.5))
         hits = []
-        for i, (s, c, _) in enumerate(self._rows):
-            if s != session_id:
-                continue
-            words = [w.lower() for w in _WORD.findall(c.contextualized)]
-            tf = sum(words.count(t) for t in terms) / (len(words) + 1)
-            if tf > 0:
-                hits.append(Hit(i, c, text_rank=tf))
+        for i, c, words in rows:
+            norm = 1.2 * (0.25 + 0.75 * words.total() / average)
+            score = sum(rarity[t] * words[t] * 2.2 / (words[t] + norm) for t in wanted if words[t])
+            if score > 0:
+                hits.append(Hit(i, c, text_rank=score))
         return sorted(hits, key=lambda h: h.text_rank, reverse=True)[:k]
 
 
