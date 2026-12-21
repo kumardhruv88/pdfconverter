@@ -1020,7 +1020,9 @@
         "properties": {
           "text": {
             "type": "string",
-            "maxLength": 200
+            "minLength": 1,
+            "maxLength": 200,
+            "default": "CONFIDENTIAL"
           },
           "opacity": {
             "type": "number",
@@ -1049,7 +1051,10 @@
             "default": "all",
             "x-ui": "page-range"
           }
-        }
+        },
+        "required": [
+          "text"
+        ]
       }
     },
     {
