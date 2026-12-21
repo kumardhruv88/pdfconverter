@@ -24,7 +24,8 @@ docker run -d --name api --memory 512m --memory-swap 512m -e PORT=9000 -p 9000:9
 for _ in $(seq 40); do curl -sf localhost:9000/healthz >/dev/null && break; sleep 1; done
 
 step="tools available"
-for tool in compress repair protect unlock ocr pdf-to-word word-to-pdf excel-to-pdf powerpoint-to-pdf; do
+for tool in compress repair protect unlock ocr pdf-to-word pdf-to-excel pdf-to-powerpoint \
+  pdf-to-markdown pdf-to-pdfa redact word-to-pdf excel-to-pdf powerpoint-to-pdf; do
   curl -sf $base/tools | jq -e --arg t "$tool" 'any(.[]; .id == $t and .available)' >/dev/null ||
     { echo "$tool is not available"; exit 1; }
 done

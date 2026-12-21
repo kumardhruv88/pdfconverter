@@ -50,7 +50,7 @@ jobs:
           docker run --rm --user root --memory 512m --memory-swap 512m -e QUIRE_REQUIRE_ENGINES=1 \
             -v "$PWD/apps/backend/tests:/app/tests:ro" -v "$PWD/apps/backend/pyproject.toml:/app/pyproject.toml:ro" \
             quire-api:ci sh -c "pip install -q pytest && runuser -u quire -- \
-              python -m pytest -q -p no:cacheprovider -m engine tests/engines/test_real_engines.py -rs --durations=8"
+              python -m pytest -q -p no:cacheprovider -m engine tests/engines -rs --durations=8"
       - name: Convert a scan to Word over HTTP (512 MB)
         run: bash infra/docker/smoke.sh quire-api:ci
 
