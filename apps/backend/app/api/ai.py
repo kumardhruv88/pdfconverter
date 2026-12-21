@@ -18,6 +18,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
 
 from app.api.jobs import err
+from app.api.limits import client_ip
 from app.api.ratelimit import RateLimiter
 from app.config import get_settings
 from app.guardrails import first_block, injection_guard, length_guard, run_chain
@@ -84,7 +85,7 @@ def _start(request: Request) -> LLMClient:
         raise err(503, "ENGINE_UNAVAILABLE", "no AI model is configured on this server")
     with _lock:
         _limiter = _limiter or RateLimiter(get_settings().rate_limit_per_minute)
-    allowed, _, reset_in = _limiter.hit(request.client.host if request.client else "unknown")
+    allowed, _, reset_in = _limiter.hit(client_ip(request))
     if not allowed:
         raise err(429, "RATE_LIMITED", headers={"Retry-After": str(reset_in)})
     return llm

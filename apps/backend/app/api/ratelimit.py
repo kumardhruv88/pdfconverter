@@ -15,13 +15,13 @@ class RateLimiter:
         self._hits: dict[str, tuple[int, int]] = {}
         self._lock = threading.Lock()
 
-    def _key(self, ip: str) -> str:
+    def key(self, ip: str) -> str:
         return hashlib.sha256(self._salt + ip.encode()).hexdigest()[:24]
 
     def hit(self, ip: str) -> tuple[bool, int, int]:
         """Returns (allowed, remaining, seconds_until_reset)."""
         window = int(time.time() // 60)
-        key = self._key(ip)
+        key = self.key(ip)
         with self._lock:
             w, n = self._hits.get(key, (window, 0))
             if w != window:

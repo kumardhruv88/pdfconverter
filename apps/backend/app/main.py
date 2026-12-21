@@ -19,6 +19,8 @@ from app.agent import FileFacts, plan, suggest
 from app.api.ai import router as ai_router
 from app.api.jobs import janitor_loop
 from app.api.jobs import router as jobs_router
+from app.api.limits import RequestLimits
+from app.api.scan import drop_expired
 from app.api.scan import router as scan_router
 from app.config import get_settings
 from app.guardrails.base import decisions
@@ -31,7 +33,7 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    janitor = asyncio.create_task(janitor_loop())
+    janitor = asyncio.create_task(janitor_loop(also=drop_expired))
     yield
     janitor.cancel()
 
@@ -43,6 +45,7 @@ app = FastAPI(
     docs_url="/api/v1/docs",
     lifespan=lifespan,
 )
+app.add_middleware(RequestLimits)  # inside CORS, so that browsers can read its answers
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -128,7 +131,7 @@ def get_tool(tool_id: str) -> dict[str, Any]:
 def validate(body: WorkflowIn) -> dict[str, Any]:
     try:
         wf = Workflow.from_dict(body.workflow)
-    except (KeyError, TypeError) as e:
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
         raise _error(422, "VALIDATION_ERROR", "Malformed workflow") from e
     issues = validate_workflow(wf, load_registry(), set(body.input_types))
     return {"valid": not issues, "issues": [i.__dict__ for i in issues]}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import re
 import shutil
 import time
@@ -60,6 +61,7 @@ def purge_expired(store: MemoryJobStore, files: JobFiles, now: float | None = No
     # orphans (e.g. after a restart, the in-memory store is empty but files remain)
     known_cutoff = now - 2 * 3600
     for d in files.root.glob("j_*"):
-        if d.is_dir() and store.get(d.name) is None and d.stat().st_mtime < known_cutoff:
-            shutil.rmtree(d, ignore_errors=True)
+        with contextlib.suppress(FileNotFoundError):  # deleted by its owner a moment ago
+            if d.is_dir() and store.get(d.name) is None and d.stat().st_mtime < known_cutoff:
+                shutil.rmtree(d, ignore_errors=True)
     return len(expired)

@@ -18,12 +18,14 @@ from fastapi import APIRouter, Header, Query, Request
 from fastapi.responses import Response
 
 from app.api.jobs import err
+from app.api.limits import client_ip
 from app.api.ratelimit import RateLimiter
 
 router = APIRouter(prefix="/api/v1/scan", tags=["scan"])
 
 TTL_S = 600
 MAX_SESSIONS = 50
+MAX_SESSIONS_PER_IP = 5
 MAX_PAGES = 50  # per session, collected ones included
 MAX_PAGE_BYTES = 6 * 1_048_576
 MAX_TOTAL_BYTES = 48 * 1_048_576  # everything waiting, all sessions: the free server has 512 MB
@@ -35,6 +37,8 @@ class Relay:
     add_token: str
     read_token: str
     expires: float
+    owner: str = ""  # hash of the address that made it
+    receiving: int = 0  # bytes of a page that is still arriving
     count: int = 0
     pages: dict[int, bytes] = field(default_factory=dict)
     changed: asyncio.Event = field(default_factory=asyncio.Event)
@@ -50,14 +54,14 @@ def reset() -> None:
     _limiter = RateLimiter(10)
 
 
-def _drop_expired() -> None:
+def drop_expired() -> None:
     now = time.monotonic()
     for key in [k for k, r in _relays.items() if r.expires < now]:
         del _relays[key]
 
 
 def _find(session_id: str, token: str | None, which: Callable[[Relay], str]) -> Relay:
-    _drop_expired()
+    drop_expired()
     relay = _relays.get(session_id)
     if relay is None or not secrets.compare_digest(which(relay).encode(), (token or "").encode()):
         raise err(404, "NOT_FOUND", "unknown or expired session")
@@ -66,14 +70,16 @@ def _find(session_id: str, token: str | None, which: Callable[[Relay], str]) -> 
 
 @router.post("/sessions", status_code=201)
 async def create(request: Request) -> dict[str, Any]:
-    allowed, _, wait = _limiter.hit(request.client.host if request.client else "unknown")
+    ip = client_ip(request)
+    allowed, _, wait = _limiter.hit(ip)
     if not allowed:
         raise err(429, "RATE_LIMITED", headers={"Retry-After": str(wait)})
-    _drop_expired()
-    if len(_relays) >= MAX_SESSIONS:
+    drop_expired()
+    owner = _limiter.key(ip)
+    if len(_relays) >= MAX_SESSIONS or sum(r.owner == owner for r in _relays.values()) >= MAX_SESSIONS_PER_IP:
         raise err(503, "QUEUE_FULL", headers={"Retry-After": "60"})
     session_id = secrets.token_urlsafe(9)
-    relay = Relay(secrets.token_urlsafe(16), secrets.token_urlsafe(16), time.monotonic() + TTL_S)
+    relay = Relay(secrets.token_urlsafe(16), secrets.token_urlsafe(16), time.monotonic() + TTL_S, owner)
     _relays[session_id] = relay
     return {"id": session_id, "add_token": relay.add_token, "read_token": relay.read_token, "expires_in": TTL_S}
 
@@ -85,15 +91,21 @@ async def add_page(
     relay = _find(session_id, x_scan_token, lambda r: r.add_token)
     if relay.count >= MAX_PAGES:
         raise err(422, "TOO_MANY_PAGES", limit=MAX_PAGES)
+    if relay.receiving:  # the phone sends one after the other
+        raise err(503, "QUEUE_FULL", headers={"Retry-After": "5"})
     body = bytearray()
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > MAX_PAGE_BYTES:
-            raise err(413, "FILE_TOO_LARGE")
+    try:
+        async for chunk in request.stream():
+            body += chunk
+            relay.receiving = len(body)
+            if len(body) > MAX_PAGE_BYTES:
+                raise err(413, "FILE_TOO_LARGE")
+            if sum(r.receiving + sum(map(len, r.pages.values())) for r in _relays.values()) > MAX_TOTAL_BYTES:
+                raise err(503, "QUEUE_FULL", headers={"Retry-After": "10"})
+    finally:
+        relay.receiving = 0
     if not body:
         raise err(422, "VALIDATION_ERROR", "empty page")
-    if sum(len(p) for r in _relays.values() for p in r.pages.values()) + len(body) > MAX_TOTAL_BYTES:
-        raise err(503, "QUEUE_FULL", headers={"Retry-After": "10"})
     relay.count += 1
     relay.pages[relay.count] = bytes(body)
     relay.expires = time.monotonic() + TTL_S  # still in use

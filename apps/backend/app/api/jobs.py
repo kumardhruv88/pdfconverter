@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import asyncio
 import json
-import time
+import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
 
+import structlog
 from fastapi import APIRouter, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 
 from app.api.ratelimit import RateLimiter
 from app.config import Settings, get_settings
+from app.engines import EngineError, isolated
 from app.engines.html_cli import ForbiddenURL, check_url
 from app.jobs.runner import InlineRunner, server_ready
 from app.jobs.sniff import UnsafeArchive, sniff
@@ -22,6 +25,7 @@ from app.registry import load_registry
 from app.workflow import validate_options
 
 router = APIRouter(prefix="/api/v1")
+log = structlog.get_logger()
 
 
 class State:
@@ -60,11 +64,6 @@ def err(
     )
 
 
-def _client_ip(request: Request) -> str:
-    # Render/Vercel put the real client first in X-Forwarded-For; uvicorn --proxy-headers sets client.host
-    return request.client.host if request.client else "unknown"
-
-
 # These engines refuse encrypted files even when they open without a password, so they get a
 # decrypted working copy, but only if the author allowed content extraction.
 NEEDS_DECRYPTED = {
@@ -79,31 +78,28 @@ NEEDS_DECRYPTED = {
 }
 
 
-def _preflight_pdf(path: Path, tool_id: str, options: dict[str, Any], max_pages: int) -> int:
+PREFLIGHT_TIMEOUT_S = 60
+_preflights = threading.Semaphore(1)  # one at a time: each may use as much memory as an engine
+
+
+def _preflight(paths: list[Path], tool_id: str, options: dict[str, Any], workdir: Path) -> list[int]:
+    """Page counts. Refuses locked and damaged files before they are queued."""
+    unlocking = tool_id == "unlock"
     try:
-        import pikepdf
-    except ImportError:
-        return 0
-    password = options.get("password") or "" if tool_id == "unlock" else ""
-    decrypted = path.parent / f"{path.name}.decrypted"
-    try:
-        with pikepdf.open(path, password=password) as pdf:
-            pages = len(pdf.pages)
-            if pdf.is_encrypted and tool_id in NEEDS_DECRYPTED:
-                if not pdf.allow.extract:
-                    raise err(422, "PDF_ENCRYPTED", "Copying is restricted: remove it with the owner password")
-                pdf.save(decrypted)
-        if decrypted.exists():
-            decrypted.replace(path)
-        return pages
-    except pikepdf.PasswordError as e:
-        if tool_id == "unlock":
-            raise err(422, "WRONG_PASSWORD") from e
-        raise err(422, "PDF_ENCRYPTED", "Unlock the PDF first") from e
-    except pikepdf.PdfError:
-        if tool_id == "repair":
-            return 0  # that's what repair is for
-        raise err(422, "PDF_CORRUPT", "Try Repair PDF") from None
+        with _preflights:
+            return isolated.call(
+                "preflight",
+                cwd=workdir,
+                timeout_s=PREFLIGHT_TIMEOUT_S,
+                paths=[str(p) for p in paths],
+                password=(options.get("password") or "") if unlocking else "",
+                decrypt=tool_id in NEEDS_DECRYPTED,
+                unlocking=unlocking,
+                repairing=tool_id == "repair",
+            )
+    except EngineError as e:
+        # ENGINE_FAILED: it ran out of memory or crashed the parser
+        raise err(422, "PDF_CORRUPT" if e.code == "ENGINE_FAILED" else e.code) from None
 
 
 def _unique_name(name: str, taken: set[str]) -> str:
@@ -140,10 +136,7 @@ async def create_job(
 ) -> dict[str, Any]:
     st = state()
     s = st.settings
-    allowed, remaining, reset = st.limiter.hit(_client_ip(request))
-    if not allowed:
-        raise err(429, "RATE_LIMITED", headers={"Retry-After": str(reset)})
-
+    # rate limit, queue and body size were checked before the upload was read: see limits.py
     reg_tool = load_registry().get(tool)
     if reg_tool is None or reg_tool.runtime == "client":
         raise err(422, "VALIDATION_ERROR", f"'{tool}' is not a server tool")
@@ -166,12 +159,11 @@ async def create_job(
             raise err(422, "URL_FORBIDDEN") from None
     elif not files or len(files) > s.max_files_per_job or (reg_tool.multi_file == "none" and len(files) > 1):
         raise err(422, "VALIDATION_ERROR", "wrong number of files")
-    if st.store.active_count() >= s.max_active_jobs:
-        raise err(503, "QUEUE_FULL", headers={"Retry-After": "30"})
 
     job_id = new_job_id()
     in_dir = st.files.inputs(job_id)
     saved: list[Path] = []
+    pdfs: list[Path] = []
     taken: set[str] = set()
     total = 0
     try:
@@ -186,17 +178,19 @@ async def create_job(
                         raise err(413, "FILE_TOO_LARGE")
                     out.write(chunk)
             try:
-                kinds = sniff(dest)
+                kinds = await asyncio.to_thread(sniff, dest)
             except UnsafeArchive:
                 raise err(415, "UNSUPPORTED_TYPE", "archive rejected") from None
             if not kinds & set(reg_tool.accepts):
                 raise err(415, "UNSUPPORTED_TYPE")
             if "pdf" in kinds:
-                pages = await asyncio.to_thread(_preflight_pdf, dest, tool, opts, s.max_pages_heavy)
-                if pages > s.max_pages_heavy:
-                    raise err(422, "TOO_MANY_PAGES", limit=s.max_pages_heavy)
+                pdfs.append(dest)
             saved.append(dest)
-    except HTTPException:
+        if pdfs:
+            counts = await asyncio.to_thread(_preflight, pdfs, tool, opts, st.files.dir(job_id))
+            if max(counts) > s.max_pages_heavy:
+                raise err(422, "TOO_MANY_PAGES", limit=s.max_pages_heavy)
+    except BaseException:  # also a full disk, or a client that went away
         st.files.delete(job_id)
         raise
     if source_url:
@@ -224,7 +218,7 @@ async def create_job(
         "status": "queued",
         "queue_position": st.store.queue_position(job_id),
         "links": {"self": self_url, "events": f"{self_url}/events"},
-        "rate_limit_remaining": remaining,
+        "rate_limit_remaining": getattr(request.state, "rate_limit_remaining", 0),
     }
 
 
@@ -251,13 +245,13 @@ async def job_events(
 
     async def stream():  # type: ignore[no-untyped-def]
         last = None
-        deadline = time.monotonic() + 15 * 60
-        while time.monotonic() < deadline:
+        while True:  # ends with the job: finished, failed, deleted or expired
             job = state().store.get(job_id)
             if job is None:
                 yield 'event: failed\ndata: {"code": "JOB_EXPIRED"}\n\n'
                 return
-            snapshot = (job.status, job.progress, job.stage)
+            position = state().store.queue_position(job_id)
+            snapshot = (job.status, job.progress, job.stage, position)
             if snapshot != last:
                 last = snapshot
                 if job.status == "succeeded":
@@ -270,7 +264,7 @@ async def job_events(
                     "status": job.status,
                     "pct": job.progress,
                     "stage": job.stage,
-                    "queue_position": state().store.queue_position(job_id),
+                    "queue_position": position,
                 }
                 yield f"event: progress\ndata: {json.dumps(payload)}\n\n"
             else:
@@ -307,12 +301,18 @@ def delete_job(
     job_id: str, x_job_token: Annotated[str | None, Header()] = None, t: Annotated[str | None, Query()] = None
 ) -> Response:
     _job_for(job_id, x_job_token or t)
-    state().files.delete(job_id)
     state().store.delete(job_id)
+    state().runner.cancel(job_id)
+    state().files.delete(job_id)
     return Response(status_code=204)
 
 
-async def janitor_loop(interval_s: int = 300) -> None:
+async def janitor_loop(interval_s: float = 300, also: Callable[[], None] | None = None) -> None:
     while True:
-        await asyncio.to_thread(purge_expired, state().store, state().files)
+        try:
+            if also:
+                also()
+            await asyncio.to_thread(purge_expired, state().store, state().files)
+        except Exception as e:  # noqa: BLE001 - must go on: without it nothing would ever be deleted again
+            log.error("janitor_failed", error=type(e).__name__)  # no traceback: it can show file names
         await asyncio.sleep(interval_s)

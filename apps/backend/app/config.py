@@ -1,9 +1,12 @@
 """Runtime configuration (12-factor). Every field maps to a QUIRE_* env var; see .env.example."""
 
+import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated, Any
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -17,7 +20,10 @@ class Settings(BaseSettings):
     max_job_mb: int = 300
     max_pages_heavy: int = 500
     allow_copyleft: bool = True
-    cors_origins: list[str] = ["http://localhost:3000"]
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:3000"]  # comma-separated, or a JSON list
+    # Header in which the hosting provider puts the visitor's address, replacing what the visitor sent.
+    # Empty: the last X-Forwarded-For entry is used.
+    client_ip_header: str = ""
     inline_jobs: bool = True  # run jobs in the API process (Render free: no separate workers)
     inline_concurrency: int = 1
     max_active_jobs: int = 20  # queue cap -> 503 QUEUE_FULL
@@ -34,6 +40,15 @@ class Settings(BaseSettings):
     rag_session_ttl_hours: int = 24
     guard_mask_pii_in_answers: bool = False
     metrics_token: str = ""  # empty = /metrics is off
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _origins(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            text = value.strip()
+            value = json.loads(text) if text.startswith("[") else text.split(",")
+        # browsers send an origin without a slash at the end
+        return [o for o in (str(v).strip().rstrip("/") for v in value) if o]
 
     @property
     def llm_enabled(self) -> bool:

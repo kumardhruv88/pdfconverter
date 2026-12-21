@@ -61,3 +61,7 @@ def test_sessions_expire_and_are_rate_limited() -> None:
     scan._relays[s["id"]].expires = 0
     assert client.get(f"{URL}/{s['id']}/next", headers=head(s["read_token"])).status_code == 404
     assert [client.post(URL).status_code for _ in range(10)][-1] == 429
+
+
+def test_one_address_cannot_take_all_sessions() -> None:
+    assert [client.post(URL).status_code for _ in range(6)] == [201] * 5 + [503]
