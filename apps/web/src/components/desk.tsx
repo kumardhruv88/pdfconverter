@@ -24,6 +24,15 @@ export function Desk() {
   const suggestions = suggestFor(files)
   const [hints, setHints] = useState<Hint[]>([])
 
+  // installed as an app: PDFs opened from the computer's file manager arrive here
+  useEffect(() => {
+    type Launch = { files?: { getFile(): Promise<File> }[] }
+    const queue = (window as { launchQueue?: { setConsumer(f: (l: Launch) => void): void } }).launchQueue
+    queue?.setConsumer((l) => {
+      if (l.files?.length) void Promise.all(l.files.map((f) => f.getFile())).then(setFiles)
+    })
+  }, [setFiles])
+
   // Smart Inbox: look inside a single PDF, on this device, before suggesting anything
   useEffect(() => {
     setHints([])
