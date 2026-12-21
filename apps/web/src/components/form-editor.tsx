@@ -1,11 +1,13 @@
 'use client'
 
-import type { FormInfo, FormValues } from '@quire/pdf-client/forms'
-import { useEffect, useState } from 'react'
+import type { FormInfo, FormValues, NewField } from '@quire/pdf-client/forms'
+import { useCallback, useEffect, useState } from 'react'
 import { readForm } from '@/lib/pdf-runner'
+import { FormBuilder } from './form-builder'
 import { PageStage } from './page-stage'
 
-type Props = { file: File; onLocked: (file: File) => void; onChange: (values: FormValues) => void }
+export type FormWork = { values: FormValues } | { fields: NewField[] }
+type Props = { file: File; onLocked: (file: File) => void; onChange: (work: FormWork) => void }
 
 const input = 'w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent'
 /** "applicant.first_name[0]" -> "applicant first name" */
@@ -16,6 +18,7 @@ export function FormEditor({ file, onLocked, onChange }: Props) {
   const [form, setForm] = useState<FormInfo | null>(null)
   const [values, setValues] = useState<FormValues>({})
   const [error, setError] = useState('')
+  const [mode, setMode] = useState<'fill' | 'add' | null>(null)
 
   useEffect(() => {
     let gone = false
@@ -33,17 +36,34 @@ export function FormEditor({ file, onLocked, onChange }: Props) {
       gone = true
     }
   }, [file])
-  useEffect(() => onChange(values), [values, onChange])
+  // a PDF without fields has nothing to fill in, so start with adding some
+  const adding = mode ? mode === 'add' : form !== null && !form.fields.length
+  useEffect(() => {
+    if (!adding) onChange({ values })
+  }, [adding, values, onChange])
+  const onFields = useCallback((fields: NewField[]) => onChange({ fields }), [onChange])
   const set = (name: string, value: string | boolean) => setValues((v) => ({ ...v, [name]: value }))
 
+  const tab = (on: boolean) => `rounded-full border px-3 py-1 text-sm ${on ? 'border-ink bg-ink text-paper' : 'border-rule hover:border-ink-2'}`
   return (
+    <div className="space-y-4">
+      <div role="group" aria-label="What to do" className="flex gap-2">
+        <button aria-pressed={!adding} className={tab(!adding)} onClick={() => setMode('fill')}>Fill in</button>
+        <button aria-pressed={adding} className={tab(adding)} onClick={() => setMode('add')}>Add fields</button>
+      </div>
+      {adding ? <FormBuilder file={file} onLocked={onLocked} onChange={onFields} /> : fill()}
+    </div>
+  )
+
+  function fill() {
+    return (
     <div className="grid gap-6 xl:grid-cols-2">
       <div className="min-w-0"><PageStage file={file} onLocked={onLocked}>{() => null}</PageStage></div>
       <div className="space-y-4">
         {error && <p role="alert" className="text-danger">{error}</p>}
         {form?.signed && <p className="text-sm text-warn">This document is digitally signed. Changing it makes the signature invalid.</p>}
         {form && !form.fields.length && (
-          <p className="text-ink-2">This PDF has no fillable fields. Use Edit PDF to write on top of the page instead.</p>
+          <p className="text-ink-2">This PDF has no fillable fields yet. Choose “Add fields” to make some, or use Edit PDF to write on the page.</p>
         )}
         {form?.fields.map((f, i) => {
           const id = `field-${i}`
@@ -74,5 +94,6 @@ export function FormEditor({ file, onLocked, onChange }: Props) {
         })}
       </div>
     </div>
-  )
+    )
+  }
 }

@@ -2,6 +2,7 @@
 
 import type { Output } from '@quire/pdf-client/types'
 import { findContent } from './content-box'
+import { detectFields, labelFor, type Spot } from './detect-fields'
 import { DIFF_CELL, differentCells } from './diff-image'
 import type { Facts } from './inspect'
 import { joinItems, type TextItem } from './page-text'
@@ -222,4 +223,50 @@ export async function comparePages(a: File, b: File, page: number, width = 900) 
   pb.ctx.fillStyle = 'rgba(220, 38, 38, 0.25)'
   for (const [x, y] of cells) pb.ctx.fillRect(x, y, DIFF_CELL, DIFF_CELL)
   return { a: pa.canvas, b: pb.canvas, changed: cells.length }
+}
+
+export type FoundField = Spot & { page: number; name: string }
+
+/** Looks for places to write on every page, on this device, and names them after the text beside them. */
+export async function findFormFields(file: File, onPage?: (done: number, total: number) => void): Promise<FoundField[]> {
+  const { doc, close } = await open(file)
+  const found: FoundField[] = []
+  try {
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n)
+      const viewport = page.getViewport({ scale: 1400 / page.getViewport({ scale: 1 }).width })
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.ceil(viewport.width)
+      canvas.height = Math.ceil(viewport.height)
+      // existing fields and comments are left out: only the printed page counts
+      await page.render({ canvas, viewport, background: 'white', annotationMode: 0 }).promise
+      const image = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+      const { items } = await page.getTextContent()
+      const words = (items as (TextItem & { width: number })[])
+        .filter((it) => it.str.trim() && it.transform)
+        .map((it) => {
+          const [a, b, c, d, e, f] = it.transform as [number, number, number, number, number, number]
+          const size = Math.hypot(c, d)
+          const run = Math.hypot(a, b) || 1
+          const [x1, y1] = viewport.convertToViewportPoint(e, f)
+          const [x2, y2] = viewport.convertToViewportPoint(e + (a / run) * it.width + (c / size) * size, f + (b / run) * it.width + (d / size) * size)
+          return {
+            text: it.str,
+            x: Math.min(x1!, x2!) / viewport.width,
+            y: Math.min(y1!, y2!) / viewport.height,
+            w: Math.abs(x2! - x1!) / viewport.width,
+            h: Math.abs(y2! - y1!) / viewport.height,
+          }
+        })
+      for (const spot of detectFields(image.data, canvas.width, canvas.height)) {
+        found.push({ ...spot, page: n, name: labelFor(spot, words) })
+      }
+      canvas.width = canvas.height = 0
+      page.cleanup()
+      onPage?.(n, doc.numPages)
+    }
+    return found
+  } finally {
+    await close()
+  }
 }
