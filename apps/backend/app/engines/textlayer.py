@@ -100,14 +100,17 @@ def needs_ocr(path: Path) -> bool:
         return any(inspect_page(page).needs_ocr for page in pdf.pages)
 
 
-def _rewrite(stream: Any, resources: Any, seen: set[tuple[int, int]], depth: int) -> bytes:
+def _rewrite(stream: Any, resources: Any, seen: set[tuple[int, int]], depth: int, drop_text: bool = False) -> bytes:
+    """Make hidden text visible and drop images, or with `drop_text` do the reverse: images only."""
     import pikepdf
 
     kept = []
     for instruction in pikepdf.parse_content_stream(stream):
         operands, operator = instruction
         op = str(operator)
-        if op == "INLINE IMAGE":
+        if drop_text and op in SHOW:
+            continue
+        if op == "INLINE IMAGE" and not drop_text:
             continue
         if op == "Tr" and operands and int(operands[0]) == INVISIBLE:
             kept.append(([0], pikepdf.Operator("Tr")))
@@ -115,11 +118,11 @@ def _rewrite(stream: Any, resources: Any, seen: set[tuple[int, int]], depth: int
         if op == "Do" and operands:
             xobj = _xobject(resources, operands[0])
             subtype = str(xobj.get("/Subtype", "")) if xobj is not None else ""
-            if subtype == "/Image":
+            if subtype == "/Image" and not drop_text:
                 continue
             if subtype == "/Form" and depth < MAX_DEPTH and xobj.objgen not in seen:
                 seen.add(xobj.objgen)
-                xobj.write(_rewrite(xobj, xobj.get("/Resources", resources), seen, depth + 1))
+                xobj.write(_rewrite(xobj, xobj.get("/Resources", resources), seen, depth + 1, drop_text))
         kept.append(instruction)
     return pikepdf.unparse_content_stream(kept)
 
@@ -138,3 +141,17 @@ def reveal_ocr_text(src: Path, dst: Path) -> int:
         if changed:
             pdf.save(dst)
     return changed
+
+
+def strip_text(src: Path, dst: Path) -> None:
+    """Copy of the PDF without any text: the backdrop for editable PowerPoint slides."""
+    import pikepdf
+
+    seen: set[tuple[int, int]] = set()
+    with pikepdf.open(src) as pdf:
+        for page in pdf.pages:
+            try:
+                page.obj.Contents = pdf.make_stream(_rewrite(page, page.resources, seen, 0, drop_text=True))
+            except (pikepdf.PdfError, AttributeError, TypeError, ValueError):
+                continue  # unreadable content stream: leave the page as it is
+        pdf.save(dst)

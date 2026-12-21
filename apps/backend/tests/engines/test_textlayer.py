@@ -3,7 +3,7 @@ from pathlib import Path
 import pikepdf
 import pytest
 
-from app.engines.textlayer import inspect_page, needs_ocr, reveal_ocr_text
+from app.engines.textlayer import inspect_page, needs_ocr, reveal_ocr_text, strip_text
 from tests.engines.samples import ocr_layer_pdf, scan_pdf, text_pdf
 
 
@@ -62,3 +62,9 @@ def test_self_referencing_form_terminates(tmp_path: Path) -> None:
     page.Contents = pikepdf.Stream(pdf, b"/Me Do")
     pdf.save(tmp_path / "loop.pdf")
     assert reveal_ocr_text(tmp_path / "loop.pdf", tmp_path / "out.pdf") == 1
+
+
+def test_strip_text_keeps_pictures(tmp_path: Path) -> None:
+    strip_text(ocr_layer_pdf(tmp_path / "o.pdf"), tmp_path / "bg.pdf")
+    page = first_page(tmp_path / "bg.pdf")
+    assert (page.visible, page.hidden, page.images) == (0, 0, 1)
