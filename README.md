@@ -49,7 +49,7 @@ quire/
 └── turbo.json, pnpm-workspace.yaml, package.json
 ```
 
-## Quick start (after Phase 0 scaffolding is done)
+## Quick start
 
 ```bash
 pnpm install
