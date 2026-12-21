@@ -64,6 +64,24 @@ export function OptionsForm({ fields, values, onChange }: Props) {
             </fieldset>
           )
         }
+        if (f.kind === 'lines') {
+          return (
+            <div key={f.key}>
+              <label htmlFor={id} className="mb-1 block text-sm font-medium">
+                {f.label} <span className="ml-1 font-normal text-ink-2">one per line</span>
+              </label>
+              <textarea
+                id={id}
+                rows={3}
+                spellCheck={false}
+                autoComplete="off"
+                value={String(v ?? '')}
+                onChange={(e) => onChange(f.key, e.target.value)}
+                className="w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
+              />
+            </div>
+          )
+        }
         if (f.kind === 'toggle') {
           return (
             <label key={f.key} htmlFor={id} className="flex items-center gap-3 text-sm">

@@ -1,6 +1,7 @@
 /** Turns a tool's options JSON Schema (from the registry) into form field descriptors. */
 
 type Schema = {
+  title?: string
   type?: string
   enum?: (string | number)[]
   default?: unknown
@@ -18,6 +19,7 @@ export type Field =
   | { key: string; label: string; kind: 'toggle'; default: boolean }
   | { key: string; label: string; kind: 'number'; min?: number; max?: number; step: number; default: number }
   | { key: string; label: string; kind: 'languages'; max: number; default: string[] }
+  | { key: string; label: string; kind: 'lines'; default: string }
   | { key: string; label: string; kind: 'text' | 'password' | 'page-range' | 'list'; default: string; required: boolean }
 
 export const humanize = (key: string) =>
@@ -30,7 +32,7 @@ export function fieldsFor(options: Record<string, unknown>): Field[] {
   return Object.entries(props)
     .filter(([, s]) => s['x-ui'] !== 'hidden')
     .map(([key, s]): Field => {
-    const label = humanize(key)
+    const label = s.title ?? humanize(key)
     if (s.enum) return { key, label, kind: 'choice', options: s.enum, default: (s.default as string | number) ?? s.enum[0]! }
     if (s.type === 'boolean') return { key, label, kind: 'toggle', default: Boolean(s.default) }
     if (s.type === 'integer' || s.type === 'number') {
@@ -40,6 +42,7 @@ export function fieldsFor(options: Record<string, unknown>): Field[] {
     if (s['x-ui'] === 'languages') {
       return { key, label: 'Languages in the document', kind: 'languages', max: s.maxItems ?? 4, default: (s.default as string[]) ?? [] }
     }
+    if (s['x-ui'] === 'lines') return { key, label, kind: 'lines', default: '' }
     if (s.type === 'array') {
       const d = Array.isArray(s.default) ? (s.default as string[]).join(', ') : ''
       return { key, label, kind: 'list', default: d, required: required.has(key) }
@@ -58,7 +61,10 @@ export function toOptions(fields: Field[], values: Record<string, unknown>): Rec
   const out: Record<string, unknown> = {}
   for (const f of fields) {
     const v = values[f.key]
-    if (f.kind === 'list') {
+    if (f.kind === 'lines') {
+      const lines = String(v ?? '').split('\n').map((x) => x.trim()).filter(Boolean)
+      if (lines.length) out[f.key] = lines
+    } else if (f.kind === 'list') {
       const items = String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean)
       if (items.length) out[f.key] = items
     } else if (f.kind === 'languages') {

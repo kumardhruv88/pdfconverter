@@ -20,6 +20,12 @@ describe('schema-form', () => {
     const fields = fieldsFor({ properties: { tags: { type: 'array', items: { type: 'string' } } } })
     expect(toOptions(fields, { tags: 'a, b,' })).toEqual({ tags: ['a', 'b'] })
   })
+  it('keeps commas in one-per-line fields', () => {
+    const fields = fieldsFor(getTool('redact')!.options)
+    const values = { ...defaultsFor(fields), terms: 'Doe, Jane\n\nAcme ', regex: '\\d{2,4}' }
+    expect(toOptions(fields, values)).toMatchObject({ terms: ['Doe, Jane', 'Acme'], regex: ['\\d{2,4}'], stripMetadata: true })
+    expect(fields.some((f) => f.key === 'boxes')).toBe(false)
+  })
   it('gives OCR languages their own picker', () => {
     for (const id of ['ocr', 'pdf-to-word']) {
       const fields = fieldsFor(getTool(id)!.options)

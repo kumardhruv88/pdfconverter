@@ -1212,7 +1212,9 @@
               "type": "string",
               "maxLength": 200
             },
-            "maxItems": 200
+            "maxItems": 200,
+            "title": "Words to remove",
+            "x-ui": "lines"
           },
           "regex": {
             "type": "array",
@@ -1220,7 +1222,9 @@
               "type": "string",
               "maxLength": 200
             },
-            "maxItems": 50
+            "maxItems": 50,
+            "title": "Patterns (regular expressions)",
+            "x-ui": "lines"
           },
           "stripMetadata": {
             "type": "boolean",
