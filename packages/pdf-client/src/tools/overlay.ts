@@ -2,6 +2,7 @@ import {
   BlendMode, concatTransformationMatrix, LineCapStyle, popGraphicsState, pushGraphicsState, rgb, StandardFonts,
   type PDFDocument, type PDFFont, type PDFImage, type PDFPage,
 } from 'pdf-lib'
+import { signWithCertificate, type Certificate } from '../certificate'
 import { displayMatrix, displaySize, type Box } from '../geometry'
 import { loadPdf, savePdf, stem } from '../load'
 import { ToolError, type ClientTool } from '../types'
@@ -122,12 +123,14 @@ class Painter {
   }
 }
 
-function overlayTool(id: 'edit' | 'sign', suffix: string): ClientTool<{ items?: Item[] }> {
+function overlayTool(id: 'edit' | 'sign', suffix: string): ClientTool<{ items?: Item[]; certificate?: Certificate }> {
   return {
     id,
-    async run(files, { items = [] }, progress) {
-      if (!items.length) throw new ToolError('NOTHING_PLACED')
+    async run(files, { items = [], certificate }, progress) {
+      if (!items.length && !certificate) throw new ToolError('NOTHING_PLACED')
       const f = files[0]!
+      const name = `${stem(f.name)}_${suffix}.pdf`
+      if (!items.length) return [{ name, bytes: await signWithCertificate(f.bytes, certificate!), mime: 'application/pdf' }]
       const doc = await loadPdf(f.bytes)
       const pages = doc.getPages()
       const painter = new Painter(doc)
@@ -140,7 +143,12 @@ function overlayTool(id: 'edit' | 'sign', suffix: string): ClientTool<{ items?: 
         page.pushOperators(popGraphicsState())
         progress((i + 1) / items.length, 'Placing')
       }
-      return [{ name: `${stem(f.name)}_${suffix}.pdf`, bytes: await savePdf(doc), mime: 'application/pdf' }]
+      let bytes = await savePdf(doc)
+      if (certificate) {
+        progress(1, 'Signing')
+        bytes = await signWithCertificate(bytes.slice().buffer as ArrayBuffer, certificate)
+      }
+      return [{ name, bytes, mime: 'application/pdf' }]
     },
   }
 }

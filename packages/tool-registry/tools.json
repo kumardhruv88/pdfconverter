@@ -1211,6 +1211,11 @@
             },
             "description": "Placed objects, see packages/pdf-client/src/tools/overlay.ts",
             "x-ui": "hidden"
+          },
+          "certificate": {
+            "type": "object",
+            "description": "Digital signature, see packages/pdf-client/src/certificate.ts. Browser only: never sent to a server",
+            "x-ui": "hidden"
           }
         }
       }
