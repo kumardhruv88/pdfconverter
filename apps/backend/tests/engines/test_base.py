@@ -8,7 +8,7 @@ from app.engines import EngineError, GhostscriptCompress, pick, run_engine
 
 
 def test_run_engine_ok(tmp_path: Path) -> None:
-    out = run_engine([sys.executable, "-c", "print('hi')"], cwd=tmp_path)
+    out = run_engine([sys.executable, "-c", "print('hi')"], cwd=tmp_path, capture=True)
     assert out.stdout.strip() == b"hi"
 
 
@@ -46,7 +46,8 @@ def test_timeout_kills_grandchildren(tmp_path: Path) -> None:
 
 def test_env_is_clean(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("QUIRE_SECRET_KEY", "leak-me")
-    out = run_engine([sys.executable, "-c", "import os; print(os.environ.get('QUIRE_SECRET_KEY'))"], cwd=tmp_path)
+    script = "import os; print(os.environ.get('QUIRE_SECRET_KEY'))"
+    out = run_engine([sys.executable, "-c", script], cwd=tmp_path, capture=True)
     assert out.stdout.strip() == b"None"
 
 
