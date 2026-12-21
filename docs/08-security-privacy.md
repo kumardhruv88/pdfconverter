@@ -19,15 +19,18 @@ Quire's server spends all day opening untrusted files from strangers with comple
 ## 2. Input validation (API, before queueing)
 1. Stream the upload to disk with a byte counter and abort when it passes the limit (don't trust `Content-Length`).
 2. Detect the type with **magic bytes** (`puremagic` / `filetype`) and check it against the tool's `accepts`. Ignore extensions and the client MIME type.
-3. PDFs: a cheap pre-flight with pikepdf (opens? encrypted? page count) in a subprocess with a 10 s timeout.
-4. ZIP-based Office files: check the total uncompressed size and entry count (zip-bomb guard).
+3. PDFs: a cheap pre-flight with pikepdf (opens? encrypted? page count) in a child process with a time and memory limit. No uploaded PDF is ever parsed inside the API process: our own pikepdf code runs through `engines/pdf_cli.py`.
+4. ZIP-based Office files: check the entry count before Python reads the directory, then the total uncompressed size (zip-bomb guard). XML other than HTML is refused, because LibreOffice opens many kinds of it.
 5. Validate options against the registry JSON Schema and reject unknown keys.
+6. All of this comes after `app/api/limits.py`, which refuses a request before its body is read: rate limit, queue, uploads in progress, free disk space, and a size limit for every route (8 MB, or `QUIRE_MAX_JOB_MB` for `/jobs`).
+7. Visitors are counted by the address in `QUIRE_CLIENT_IP_HEADER`, or else the **last** `X-Forwarded-For` entry. The first one is whatever the visitor sent.
 
 ## 3. Worker sandbox
 - Containers run as a **non-root** user (`uid 10001`) with a **read-only root FS**. Writable: only `/data/jobs/{id}` and `/tmp` (tmpfs).
 - `cap_drop: [ALL]`, `no-new-privileges`, default seccomp, `pids_limit`, `mem_limit` per worker service.
 - **No network** for the `pdf`, `office` and `ocr` workers (`internal: true` Docker network that reaches only Valkey). The `ai` worker can reach only Ollama and Postgres.
-- Every engine call goes through `run_engine()`: a subprocess with a `timeout`, `RLIMIT_AS`, `RLIMIT_CPU` and `RLIMIT_FSIZE`, and a clean env. Ghostscript always gets `-dSAFER -dNOPAUSE -dBATCH`.
+- Every engine call goes through `run_engine()`: a subprocess with a `timeout`, `RLIMIT_AS`, `RLIMIT_CPU` and `RLIMIT_FSIZE`, and a clean env. Its output is thrown away. If memory runs out, the kernel ends the engine first (`oom_score_adj`), not the API. Ghostscript always gets `-dSAFER -dNOPAUSE -dBATCH`.
+- LibreOffice gets a locked profile per job: links to other files or sites are not followed, macros and active content are off, and its proxy leads nowhere. `test_office_never_fetches_what_a_document_links_to` checks this in the Docker image.
 - Celery `task_time_limit` is a hard kill, and `worker_max_tasks_per_child=50` recycles processes to limit damage from leaks or exploits.
 
 ## 4. SSRF guard (html-to-pdf, `source_url`)
@@ -59,10 +62,11 @@ Quire's server spends all day opening untrusted files from strangers with comple
 
 ## 7. Privacy commitments (shown on /privacy)
 - Client-side tools: the file never leaves the browser. We can't see it.
+- Pages removed with Split or Organize are really gone from the new file, with their form fields, links and pictures (`packages/pdf-client/src/copy-pages.ts`).
 - Server tools: files are deleted ≤ 60 min after the job finishes, or immediately with "Delete now".
 - Chat sessions: embeddings are deleted after 24 h or when the user deletes the session.
 - No third-party scripts, cookies only for sign-in, optional self-hosted cookieless analytics.
-- Logs: request path, status, duration, tool and job id. Never file names, content, passwords, prompts or IPs (IPs are hashed with a daily salt, for rate limiting only).
+- Logs: request path, status, duration, tool and job id. Never file names, content, passwords, prompts or IPs (IPs are hashed with a random salt that lives until the next restart, for rate limiting only). The web server's own access log is off, because it would hold job tokens and file names.
 
 ## 8. Supply chain
 - Lockfiles committed (`pnpm-lock.yaml`, `uv.lock`). Renovate (MIT, self-hosted or the free GitHub app) opens dependency PRs.

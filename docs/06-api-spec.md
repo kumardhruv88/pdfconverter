@@ -37,9 +37,9 @@ Base path `/api/v1`. JSON unless noted. FastAPI serves an always-current OpenAPI
 ```
 Every later call needs the token, either as an `X-Job-Token` header or as `?t=` (EventSource can't send headers). A wrong or missing token returns **404**, so job existence isn't leaked.
 
-**Validation order:** rate limit → tool exists and has a server engine → options schema → file count → queue cap → streamed upload with size limits → magic-byte type check (zip-bomb guard for Office files) → PDF preflight (encrypted? page count?).
+**Validation order:** before the upload is read: rate limit → queue cap, uploads in progress, free disk space → size (declared, then counted as it arrives). After it: tool exists and has a server engine → options schema → file count → size per file → magic-byte type check (zip-bomb guard for Office files) → PDF preflight in a child process (encrypted? page count?).
 
-**Execution:** on Render free (`QUIRE_INLINE_JOBS=true`), jobs run in a thread pool inside the API process (`QUIRE_INLINE_CONCURRENCY`, default 1). The store is in memory, so a restart forgets jobs, and the janitor removes their orphaned files after 2 h. Passwords in `options` are dropped from memory as soon as the engine finishes.
+**Execution:** on Render free (`QUIRE_INLINE_JOBS=true`), jobs run in a thread pool inside the API process (`QUIRE_INLINE_CONCURRENCY`, default 1). The store is in memory, so a restart forgets jobs, and the janitor removes their orphaned files after 2 h. Passwords in `options` are dropped from memory as soon as the engine finishes. Each job has one time limit for all its files and fallback engines (5 min for PDF tools, 10 for Office, 20 for OCR). `DELETE /jobs/{id}` also stops a job that is waiting or running.
 
 **Locked input:** there is no password field. The web app unlocks files in the browser and uploads the plain copy; other clients run the `unlock` tool first.
 

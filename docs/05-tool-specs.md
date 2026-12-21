@@ -12,7 +12,7 @@ Shared rules for every tool:
 ## Organize
 
 ### `merge` — Merge PDF · client
-- **Engine:** pdf-lib `copyPages` into a new document. Keep bookmarks if possible (pdf-lib can't copy outlines natively, so rebuild a top-level outline with one entry per source file).
+- **Engine:** our own page copier on pdf-lib (`copy-pages.ts`), shared with split and organize. It keeps links and form fields between the copied pages and takes nothing else along. Bookmarks are not kept yet.
 - **Options:** file order (drag), `addBlankForOdd` (bool, for duplex printing).
 - **Edge cases:** mixed page sizes (keep them as they are); form fields with the same names in two files (rename with a `_n` suffix to avoid merged fields).
 - **AC:** 2–50 files; page count = sum of inputs; text stays selectable.
@@ -55,7 +55,7 @@ Shared rules for every tool:
 ## Convert to PDF
 
 ### `word-to-pdf`, `powerpoint-to-pdf`, `excel-to-pdf` — server · queue `office`
-- **Engine:** unoserver `convert --convert-to pdf`. Excel option: `fitToPage` (sets the page scale through a LibreOffice filter option).
+- **Engine:** unoserver `convert --convert-to pdf`. Excel option: `fitToPage` puts each sheet on one page (LibreOffice's `SinglePageSheets`).
 - **Accepts:** doc, docx, odt, rtf, txt / ppt, pptx, odp / xls, xlsx, ods, csv.
 - **Fonts:** the image bundles fonts with metrics compatible with MS core fonts (Liberation, Carlito, Caladea) plus Noto for scripts. Missing fonts are the #1 cause of fidelity bugs.
 - **Macros:** disabled (`MacroSecurityLevel` high). Never execute document macros.
@@ -117,7 +117,7 @@ Shared rules for every tool:
 - Position (6 spots), start number, page range, format (`{n}`, `{n} of {total}`, `Page {n}`), font, size, margin, skip first page.
 
 ### `watermark` — client
-- Text or image. Opacity, rotation, position (9-grid or tiled), layer (over/under content), page range.
+- Text, opacity, rotation, position (centre, tiled, top, bottom), page range. Placed on the page as it is displayed and sized to fit. Letters outside Latin are drawn by the browser as a picture.
 - Note in the UI: a watermark can be removed with editing tools. For tamper evidence, use Sign.
 
 ### `forms` — PDF Forms · client

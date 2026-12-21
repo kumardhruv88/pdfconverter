@@ -62,8 +62,9 @@ Server: **compress, word/ppt/excel-to-pdf**
 - [ ] Request signatures from others (links, audit trail, optional SMTP)
 - [x] Redact suggestions (find personal data → words to remove)
 - [x] i18n of the main screens: Hindi, Spanish, French, German, Portuguese (**machine-written, needs a check by native speakers**)
-- [ ] i18n of the page editors, chat, compare, workflow builder and privacy page (still English)
+- [x] i18n of every other screen. A test finds text that was not translated. The licenses page stays English
 - [x] PWA install + offline client tools (offline use not yet tried in a real browser)
+- [x] Full review before deployment: bugs, security, accessibility, page weight (**screens not yet tried in a real browser or with a screen reader**)
 - [ ] Optional Tauri desktop app
 
 ## Tracking

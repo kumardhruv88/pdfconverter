@@ -13,8 +13,9 @@ No Docker or other heavy software is needed on a developer machine. Vercel build
 
 ### API → Render
 1. In Render: **New → Blueprint**, pick this repo, and it reads [`render.yaml`](../render.yaml).
-2. Set `QUIRE_CORS_ORIGINS` to a JSON list with your Vercel URL, e.g. `["https://quire.vercel.app"]`.
+2. Set `QUIRE_CORS_ORIGINS` to your Vercel URL, e.g. `https://quire.vercel.app`. Separate several with commas.
 3. Render builds `infra/docker/backend.Dockerfile` and runs it with `$PORT`. The health check is `/healthz`.
+4. **Check the rate limit once.** `render.yaml` counts visitors by `CF-Connecting-IP`, because Render's edge is believed to run on Cloudflare, which overwrites that header. Render doesn't document it, so test it: send 35 quick `POST /api/v1/jobs` requests, each with a different made-up `CF-Connecting-IP` and `X-Forwarded-For`. The last ones must answer 429. If they don't, empty `QUIRE_CLIENT_IP_HEADER` and test again.
 
 **Free-plan realities (check Render's current limits before relying on them):** the service sleeps after ~15 min idle (the first request after that takes ~1 min), RAM is small (~512 MB), background workers aren't free, and free Postgres databases expire after a set period. So, on the free plan:
 - the API runs the agent planner, registry and validation (rules planner, no LLM);
