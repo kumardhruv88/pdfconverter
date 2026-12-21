@@ -1,28 +1,34 @@
 'use client'
 
-import { ArrowDown, ArrowUp, Download, FileText, Trash2, X } from 'lucide-react'
+import type { FormValues } from '@quire/pdf-client/forms'
+import { ArrowDown, ArrowUp, Camera, FileText, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useAiAvailable } from '@/lib/ai'
 import { ERRORS } from '@/lib/errors'
 import type { ServerOutput } from '@/lib/jobs'
 import { findLocked } from '@/lib/pdf-runner'
-import { runTool, toFile } from '@/lib/run-tool'
+import { readPages } from '@/lib/pdfjs'
+import { stillThere } from '@/lib/pii'
+import { runsLocally, runTool, toFile } from '@/lib/run-tool'
 import { defaultsFor, fieldsFor, toOptions } from '@/lib/schema-form'
-import { acceptFor, getTool, runsInBrowser, toolHref, toolStatus, tools } from '@/lib/tools'
+import { acceptFor, getTool, toolHref, toolStatus, tools } from '@/lib/tools'
 import { prepareItems, type PlacedItem } from '@/lib/overlay-prep'
-import { zipOutputs } from '@/lib/zip'
 import { CropEditor, RedactEditor } from './box-editor'
 import { DropZone } from './drop-zone'
 import { useFiles } from './files-provider'
+import { FormEditor } from './form-editor'
 import { OptionsForm } from './options-form'
 import { OverlayEditor } from './overlay-editor'
 import { PageGrid } from './page-grid'
 import { PasswordPrompt } from './password-prompt'
+import { PiiFinder } from './pii-finder'
 import { PrivacyBadge } from './privacy-badge'
+import { Results } from './results'
 
 /** Tools with their own page editor. Its result is sent next to the form's options. */
-const EDITORS = new Set(['organize', 'crop', 'redact', 'edit', 'sign'])
+const EDITORS = new Set(['organize', 'crop', 'redact', 'edit', 'sign', 'forms'])
 
 const mb = (n: number) => `${(n / 1_048_576).toFixed(n > 10_485_760 ? 0 : 1)} MB`
 
@@ -34,7 +40,11 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const fields = useMemo(() => fieldsFor(tool.options), [tool])
   const [values, setValues] = useState(() => defaultsFor(fields))
   const [progress, setProgress] = useState<{ pct: number; stage: string } | null>(null)
-  const [outputs, setOutputs] = useState<(ServerOutput & { url: string })[]>([])
+  const [outputs, setOutputs] = useState<ServerOutput[]>([])
+  const [warning, setWarning] = useState('')
+  const [found, setFound] = useState<string[]>([]) // personal data picked for redaction
+  const [useAi, setUseAi] = useState(false)
+  const aiAvailable = useAiAvailable()
   const [error, setError] = useState<string | null>(null)
   // files waiting for a password; rerun = the user had already pressed the button
   const [locked, setLocked] = useState<{ files: File[]; rerun: boolean }>({ files: [], rerun: false })
@@ -48,14 +58,13 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const onCrop = useCallback((box: unknown) => setExtra({ box }), [])
   const onBoxes = useCallback((boxes: unknown[]) => setExtra(boxes.length ? { boxes } : {}), [])
   const onItems = useCallback((items: PlacedItem[]) => setExtra({ items }), [])
-  // Extracting embedded images is the one mode of a browser tool that uploads the file
-  const local = runsInBrowser(tool) && !(tool.id === 'pdf-to-jpg' && values.mode === 'extract')
+  const onForm = useCallback((filled: FormValues) => setExtra({ values: filled }), [])
+  const ai = tool.id === 'summarize' && aiAvailable && useAi
+  const local = runsLocally(tool, { ...values, useAi: ai })
 
   const onGridLocked = useCallback((file: File) => setLocked({ files: [file], rerun: false }), [])
   // a file the user removed no longer needs its password
   const waiting = locked.files.filter((f) => files.includes(f))
-
-  useEffect(() => () => outputs.forEach((o) => URL.revokeObjectURL(o.url)), [outputs])
 
   const move = (i: number, d: -1 | 1) => {
     const next = [...files]
@@ -69,15 +78,19 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     setError(null)
     setLocked({ files: [], rerun: false })
     setOutputs([])
+    setWarning('')
     setProgress({ pct: 0, stage: 'Starting' })
     try {
       const options: Record<string, unknown> = { ...toOptions(fields, values), ...extra }
+      if (ai) options.useAi = true
+      if (found.length) options.terms = [...new Set([...((options.terms as string[] | undefined) ?? []), ...found])]
       if (options.items) options.items = await prepareItems(options.items as PlacedItem[])
       if (tool.id === 'redact' && !options.terms && !options.regex && !options.boxes) {
         throw Object.assign(new Error(), { code: 'NOTHING_MARKED' })
       }
       const result = await runTool(tool, input, options, (pct, stage) => setProgress({ pct, stage }), input.length ? undefined : address)
-      setOutputs(result.map((o) => ({ ...o, url: URL.createObjectURL(new Blob([o.bytes as BlobPart], { type: o.mime })) })))
+      if (tool.id === 'redact' && Array.isArray(options.terms)) setWarning(await checkRedaction(result[0]!, options.terms as string[]))
+      setOutputs(result)
     } catch (e) {
       const code = (e as { code?: string }).code ?? ''
       if (code === 'PDF_ENCRYPTED') {
@@ -115,12 +128,6 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
 
   const pdfResults = outputs.length > 0 && outputs.every((o) => o.mime === 'application/pdf')
   const nextTools = pdfResults ? tools.filter((t) => t.id !== tool.id && t.accepts.includes('pdf') && toolStatus(t) === 'ready') : []
-  const downloadAll = () => {
-    const url = URL.createObjectURL(zipOutputs(outputs))
-    const a = Object.assign(document.createElement('a'), { href: url, download: `quire_${tool.id}_${outputs.length}-files.zip` })
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 10_000)
-  }
   const minFiles = ordered && tool.id === 'merge' ? 2 : 1
   const takesUrl = tool.accepts.includes('url')
   const canRun = ready && (files.length >= minFiles || (takesUrl && address !== '')) && !progress && !waiting.length
@@ -185,10 +192,26 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           </div>
         )}
         {EDITORS.has(tool.id) && ready && files[0] ? (
-          <PageEditor key={fileKey(files[0])} id={tool.id} file={files[0]} onLocked={onGridLocked} {...{ onGrid, onCrop, onBoxes, onItems }} />
+          <PageEditor key={fileKey(files[0])} id={tool.id} file={files[0]} onLocked={onGridLocked} {...{ onGrid, onCrop, onBoxes, onItems, onForm }} />
         ) : (
           <DropZone onFiles={addFiles} accept={acceptFor(tool)} multiple={tool.multiFile !== 'none'} compact={files.length > 0} />
         )}
+        {tool.id === 'scan-to-pdf' && (
+          <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-white focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+            <Camera aria-hidden size={18} /> {files.length ? 'Photograph the next page' : 'Photograph a page'}
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="sr-only"
+              onChange={(e) => {
+                addFiles(Array.from(e.target.files ?? []))
+                e.target.value = ''
+              }}
+            />
+          </label>
+        )}
+        {tool.id === 'redact' && ready && files[0] && <PiiFinder key={`pii-${fileKey(files[0])}`} file={files[0]} onPick={setFound} />}
         {files.length > 0 && (
           <button onClick={() => setFiles([])} className="flex items-center gap-1 text-xs text-ink-2 hover:text-danger">
             <Trash2 size={12} /> Clear all
@@ -198,6 +221,16 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
 
       <aside aria-label="Options" className="space-y-5 rounded-[10px] border border-rule bg-sheet p-5 lg:sticky lg:top-6 lg:self-start">
         <OptionsForm fields={fields} values={values} onChange={(k, v) => setValues((s) => ({ ...s, [k]: v }))} />
+        {tool.id === 'summarize' && aiAvailable && (
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-1" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} />
+            <span>
+              Write it with the AI model on the Quire server
+              <span className="block text-xs text-ink-2">Sends the text of the document, not the file.</span>
+            </span>
+          </label>
+        )}
+        {tool.id === 'summarize' && !ai && <p className="text-xs text-ink-2">Picks the key sentences word for word, with page numbers.</p>}
         <PrivacyBadge local={local} />
         {ready ? (
           <button
@@ -221,21 +254,9 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
       {outputs.length > 0 && (
         <section aria-label="Result" className="animate-settle space-y-4 lg:col-span-2">
           <h2 className="font-display text-3xl">Done.</h2>
-          {outputs.length > 1 && (
-            <button onClick={downloadAll} className="inline-flex items-center gap-2 rounded-full border border-ink px-4 py-2">
-              <Download size={16} /> Download all ({outputs.length} files, .zip)
-            </button>
-          )}
-          {outputs[0]?.note && <p className="text-sm text-ink-2">{outputs[0].note}</p>}
-          <ul className="space-y-2">
-            {outputs.map((o) => (
-              <li key={o.name}>
-                <a href={o.url} download={o.name} className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-paper">
-                  <Download size={16} /> {o.name} <span className="font-mono text-xs opacity-70">{mb(o.bytes.byteLength)}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          {warning && <p role="alert" className="text-danger">{warning}</p>}
+          <Results outputs={outputs} zipName={`quire_${tool.id}_${outputs.length}-files`} />
+          {tool.id === 'summarize' && <TextPreview output={outputs[0]!} />}
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {nextTools.length > 0 && <span className="text-ink-2">Continue with</span>}
             {nextTools.map((t) => (
@@ -249,6 +270,24 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           </div>
         </section>
       )}
+    </div>
+  )
+}
+
+/** The server already checks its own work. Look again here, with a different PDF library. */
+async function checkRedaction(output: ServerOutput, terms: string[]): Promise<string> {
+  try {
+    const left = stillThere(await readPages(toFile(output)), terms)
+    return left.length ? `Still readable after redaction: ${left.join(', ')}. Draw a box over each one and run it again.` : ''
+  } catch {
+    return 'The result could not be double-checked on this device. Open it and search for the removed words before you share it.'
+  }
+}
+
+function TextPreview({ output }: { output: ServerOutput }) {
+  return (
+    <div className="max-w-3xl whitespace-pre-wrap rounded-[10px] border border-rule bg-sheet p-5 leading-relaxed">
+      {new TextDecoder().decode(output.bytes).replace(/^#.*\n+/, '')}
     </div>
   )
 }
@@ -269,10 +308,12 @@ type EditorProps = {
   onCrop: (box: unknown) => void
   onBoxes: (boxes: unknown[]) => void
   onItems: (items: PlacedItem[]) => void
+  onForm: (values: FormValues) => void
 }
 
-function PageEditor({ id, file, onLocked, onGrid, onCrop, onBoxes, onItems }: EditorProps) {
+function PageEditor({ id, file, onLocked, onGrid, onCrop, onBoxes, onItems, onForm }: EditorProps) {
   if (id === 'organize') return <PageGrid file={file} onChange={onGrid} onLocked={onLocked} />
+  if (id === 'forms') return <FormEditor file={file} onLocked={onLocked} onChange={onForm} />
   if (id === 'crop') return <CropEditor file={file} onLocked={onLocked} onChange={onCrop} />
   if (id === 'redact') return <RedactEditor file={file} onLocked={onLocked} onChange={onBoxes} />
   return <OverlayEditor kind={id === 'sign' ? 'sign' : 'edit'} file={file} onLocked={onLocked} onChange={onItems} />

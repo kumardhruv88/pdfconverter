@@ -23,5 +23,10 @@ export const ERRORS: Record<string, string> = {
   NOTHING_PLACED: 'Add something to the page first.',
   URL_FORBIDDEN: 'Only public web pages (http or https) can be converted.',
   URL_UNREACHABLE: 'That page could not be loaded. Check the address, or save the page as an .html file and add that instead.',
+  SCAN_NO_TEXT: 'This PDF has no text, probably because it is a scan. Run OCR on it first.',
+  NOTHING_TO_SUMMARIZE: 'There are not enough full sentences in this PDF to summarize.',
+  GUARDRAIL_BLOCKED: 'That was stopped by a safety check, or the document does not support an answer.',
+  NO_FORM: 'This PDF has no form fields. Use Edit PDF to write on the page instead.',
+  UNSUPPORTED_TEXT: 'Answers with non-Latin letters can’t be locked yet. Turn that option off to keep them as form fields.',
   NO_IMAGES: 'No embedded images were found in this PDF. Try the “pages” mode instead.',
 }
