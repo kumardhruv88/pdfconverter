@@ -2,6 +2,8 @@
 
 import type { Output } from '@quire/pdf-client/types'
 import { findContent } from './content-box'
+import type { Facts } from './inspect'
+import { joinItems, type TextItem } from './page-text'
 
 type PdfJs = typeof import('pdfjs-dist')
 let lib: Promise<PdfJs> | null = null
@@ -124,5 +126,60 @@ export async function openPreview(file: File): Promise<Preview> {
       return findContent(canvas.getContext('2d')!.getImageData(0, 0, width, height).data, width, height)
     },
     close: async () => void (await close()),
+  }
+}
+
+type Doc = Awaited<ReturnType<typeof open>>['doc']
+
+async function pageText(doc: Doc, n: number): Promise<string> {
+  const page = await doc.getPage(n)
+  const { items } = await page.getTextContent()
+  page.cleanup()
+  return joinItems(items as TextItem[])
+}
+
+/** The text of every page, read on this device. A scanned page gives an empty string. */
+export async function readPages(file: File, onPage?: (done: number, total: number) => void): Promise<string[]> {
+  const { doc, close } = await open(file)
+  try {
+    const pages: string[] = []
+    for (let i = 1; i <= doc.numPages; i++) {
+      pages.push(await pageText(doc, i))
+      onPage?.(i, doc.numPages)
+    }
+    return pages
+  } finally {
+    await close()
+  }
+}
+
+/** Quick facts for the Smart Inbox. Looks at no more than 8 pages, spread over the document. */
+export async function inspectPdf(file: File): Promise<Facts> {
+  const facts: Facts = { pages: 0, textRatio: 1, encrypted: false, hasForms: false, sizeMb: file.size / 1_048_576 }
+  let opened: Awaited<ReturnType<typeof open>>
+  try {
+    opened = await open(file)
+  } catch (e) {
+    const locked = (e as { code?: string }).code === 'PDF_ENCRYPTED'
+    return { ...facts, encrypted: locked, damaged: !locked }
+  }
+  const { doc, close } = opened
+  try {
+    const step = Math.max(1, Math.ceil(doc.numPages / 8))
+    let looked = 0
+    let withText = 0
+    for (let i = 1; i <= doc.numPages; i += step) {
+      looked++
+      if ((await pageText(doc, i)).length > 20) withText++
+    }
+    const fields = await doc.getFieldObjects().catch(() => null)
+    return {
+      ...facts,
+      pages: doc.numPages,
+      textRatio: looked ? withText / looked : 1,
+      hasForms: Boolean(fields && Object.keys(fields).length),
+    }
+  } finally {
+    await close()
   }
 }
