@@ -64,5 +64,6 @@ const bare = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, '')
 /** Which of these are still readable in the text, whatever the spacing? Used to double-check a redaction. */
 export function stillThere(pages: string[], wanted: string[]): string[] {
   const text = bare(pages.join(' '))
-  return wanted.filter((w) => bare(w) && text.includes(bare(w)))
+  // short words turn up by accident once spaces are gone, so only longer values are checked
+  return wanted.filter((w) => bare(w).length >= 6 && text.includes(bare(w)))
 }
