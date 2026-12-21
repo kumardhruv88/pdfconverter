@@ -3,8 +3,10 @@
 CI runs these inside the Docker image with QUIRE_REQUIRE_ENGINES=1, where a missing engine is a failure.
 """
 
+import http.server
 import os
 import re
+import threading
 import zipfile
 from pathlib import Path
 
@@ -90,3 +92,63 @@ def test_ghostscript_compress(tmp_path: Path) -> None:
     except EngineError as e:
         pytest.fail(f"{e.code}: {e}")
     assert out.read_bytes().startswith(b"%PDF")
+
+
+def test_office_never_fetches_what_a_document_links_to(tmp_path: Path) -> None:
+    hits: list[str] = []
+
+    class Spy(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            hits.append(self.path)
+            self.send_error(404)
+
+        do_HEAD = do_OPTIONS = do_PROPFIND = do_GET
+
+        def log_message(self, *args: object) -> None:
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Spy)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    link = f"http://127.0.0.1:{server.server_port}/secret.png"
+    names = {
+        "office": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
+        "text": "urn:oasis:names:tc:opendocument:xmlns:text:1.0",
+        "draw": "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0",
+        "svg": "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0",
+        "xlink": "http://www.w3.org/1999/xlink",
+    }
+    spaces = " ".join(f'xmlns:{k}="{v}"' for k, v in names.items())
+    with zipfile.ZipFile(tmp_path / "linked.odt", "w") as z:
+        z.writestr("mimetype", "application/vnd.oasis.opendocument.text")
+        z.writestr(
+            "META-INF/manifest.xml",
+            '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0">'
+            '<manifest:file-entry manifest:full-path="/"'
+            ' manifest:media-type="application/vnd.oasis.opendocument.text"/>'
+            '<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>'
+            "</manifest:manifest>",
+        )
+        z.writestr(
+            "content.xml",
+            f'<office:document-content {spaces} office:version="1.2"><office:body><office:text><text:p>Hello'
+            '<draw:frame svg:width="3cm" svg:height="3cm" text:anchor-type="as-char">'
+            f'<draw:image xlink:href="{link}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>'
+            "</draw:frame></text:p></office:text></office:body></office:document-content>",
+        )
+    try:
+        [out] = need(LibreOfficeConvert()).run(ctx(tmp_path), [tmp_path / "linked.odt"], {})
+    finally:
+        server.shutdown()
+    assert out.read_bytes().startswith(b"%PDF")
+    assert hits == []
+
+
+def test_excel_fits_each_sheet_on_one_page(tmp_path: Path) -> None:
+    pikepdf = pytest.importorskip("pikepdf")
+    (tmp_path / "long.csv").write_text("\n".join(f"{i},{i * 2}" for i in range(300)), encoding="utf-8")
+    pages = []
+    for fit in (False, True):
+        [out] = need(LibreOfficeConvert()).run(ctx(tmp_path), [tmp_path / "long.csv"], {"fitToPage": fit})
+        with pikepdf.open(out) as pdf:
+            pages.append(len(pdf.pages))
+    assert pages[0] > 1 and pages[1] == 1

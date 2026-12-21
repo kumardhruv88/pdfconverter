@@ -10,10 +10,10 @@ from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
+from app.engines import isolated
 from app.engines.base import EngineError, JobContext, run_engine
-from app.engines.libreoffice import LibreOfficeConvert
+from app.engines.libreoffice import LibreOfficeConvert, locked_profile
 from app.engines.ocr import DEFAULT_LANGUAGES, OcrMyPdf
-from app.engines.textlayer import needs_ocr, reveal_ocr_text
 
 CLI = Path(__file__).with_name("pdf2docx_cli.py")
 OCR_TIMEOUT_S = 600
@@ -23,14 +23,15 @@ _ocr = OcrMyPdf()
 def _prepare(ctx: JobContext, src: Path, options: dict[str, Any]) -> Path:
     work = ctx.workdir / "tmp"
     work.mkdir(parents=True, exist_ok=True)
-    if needs_ocr(src):
+    if isolated.call("needs_ocr", cwd=work, timeout_s=ctx.timeout_s, src=src):
         if not _ocr.available():
             raise EngineError("OCR_REQUIRED", "scanned PDF, but OCR is not installed")
         ctx.report(0.05, "Recognizing text")
         ocr_ctx = JobContext(ctx.job_id, ctx.workdir, max(ctx.timeout_s, OCR_TIMEOUT_S))
         src = _ocr.convert(ocr_ctx, src, work / f"{src.stem}_ocr.pdf", options.get("languages") or DEFAULT_LANGUAGES)
     revealed = work / f"{src.stem}_text.pdf"
-    return revealed if reveal_ocr_text(src, revealed) else src
+    changed = isolated.call("reveal_ocr_text", cwd=work, timeout_s=ctx.timeout_s, src=src, dst=revealed)
+    return revealed if changed else src
 
 
 def prepare(ctx: JobContext, src: Path, options: dict[str, Any]) -> Path:
@@ -78,9 +79,8 @@ class Pdf2Docx:
 class LibreOfficePdfToDocx(LibreOfficeConvert):
     id = "libreoffice-pdf-to-docx"
 
-    def command(self, src: Path, outdir: Path, profile: Path) -> list[str]:
-        cmd = super().command(src, outdir, profile)
-        cmd[cmd.index("--convert-to") + 1] = "docx:MS Word 2007 XML"
+    def command(self, src: Path, outdir: Path, profile: Path, target: str = "docx:MS Word 2007 XML") -> list[str]:
+        cmd = super().command(src, outdir, profile, target)
         cmd.insert(cmd.index("--convert-to"), "--infilter=writer_pdf_import")
         return cmd
 
@@ -90,7 +90,7 @@ class LibreOfficePdfToDocx(LibreOfficeConvert):
         ctx.report(0.6, "Building the document (basic mode)")
         outdir = ctx.workdir / "tmp" / "lo"
         run_engine(
-            self.command(source, outdir, ctx.workdir / "lo-profile"),
+            self.command(source, outdir, locked_profile(ctx.workdir / "lo-profile")),
             cwd=ctx.workdir,
             timeout_s=ctx.timeout_s,
             mem_mb=1536,
