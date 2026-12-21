@@ -4,7 +4,7 @@ vi.mock('./site', () => ({ site: { apiUrl: 'https://api.example/api/v1' } }))
 
 import { fromHash, openRelay, seal, sendPicture, toHash, unseal } from './relay'
 
-const KEY = 'AAECAwQFBgcICQoLDA0ODw'
+const KEY = btoa(String.fromCharCode(...Array(16).keys())).replace(/=+$/, '') // bytes 0 to 15, not a secret
 afterEach(() => vi.unstubAllGlobals())
 
 it('only the key opens a sealed picture', async () => {
