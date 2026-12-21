@@ -1,4 +1,5 @@
 import { crop } from './tools/crop'
+import { forms } from './tools/forms'
 import { jpgToPdf } from './tools/jpg-to-pdf'
 import { merge } from './tools/merge'
 import { organize } from './tools/organize'
@@ -26,4 +27,5 @@ export const clientTools: Record<string, ClientTool<any>> = {
   crop,
   edit,
   sign,
+  forms,
 }

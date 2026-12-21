@@ -11,9 +11,9 @@ export async function loadPdf(bytes: ArrayBuffer): Promise<PDFDocument> {
   }
 }
 
-export async function savePdf(doc: PDFDocument): Promise<Uint8Array> {
+export async function savePdf(doc: PDFDocument, redrawFields = true): Promise<Uint8Array> {
   doc.setProducer('Quire')
-  return doc.save({ useObjectStreams: true })
+  return doc.save({ useObjectStreams: true, updateFieldAppearances: redrawFields })
 }
 
 export const stem = (name: string) => name.replace(/\.[^.]+$/, '')

@@ -1,6 +1,7 @@
 import * as Comlink from 'comlink'
 import { toBoundary } from './boundary'
 import { clientTools } from './index'
+import { readForm } from './tools/forms'
 import { ToolError, type Output, type ProgressFn } from './types'
 import { isLocked, unlockPdf } from './unlock'
 
@@ -19,6 +20,7 @@ export const pdfApi = {
     return Comlink.transfer(outputs, outputs.map((o) => o.bytes.buffer as ArrayBuffer))
   },
   isLocked: (bytes: ArrayBuffer) => isLocked(bytes),
+  readForm: (bytes: ArrayBuffer) => toBoundary(readForm(bytes)),
   async unlock(bytes: ArrayBuffer, password: string) {
     const out = await toBoundary(unlockPdf(bytes, password))
     return Comlink.transfer(out, [out.buffer as ArrayBuffer])
