@@ -31,6 +31,29 @@ jobs:
       - run: pnpm --filter @quire/web build
         env: { NEXT_TELEMETRY_DISABLED: "1" }
 
+  # Builds the image Render deploys and runs the real engines in it, with the free plan's 512 MB.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/backend.Dockerfile
+          tags: quire-api:ci
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Real engine tests (512 MB)
+        run: |
+          docker run --rm --user root --memory 512m --memory-swap 512m -e QUIRE_REQUIRE_ENGINES=1 \
+            -v "$PWD/apps/backend/tests:/app/tests:ro" -v "$PWD/apps/backend/pyproject.toml:/app/pyproject.toml:ro" \
+            quire-api:ci sh -c "pip install -q pytest && runuser -u quire -- \
+              python -m pytest -q -p no:cacheprovider -m engine tests/engines/test_real_engines.py -rs --durations=8"
+      - name: Convert a scan to Word over HTTP (512 MB)
+        run: bash infra/docker/smoke.sh quire-api:ci
+
   secrets:
     runs-on: ubuntu-latest
     steps:
