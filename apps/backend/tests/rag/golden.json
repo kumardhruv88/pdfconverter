@@ -1,0 +1,200 @@
+{
+  "about": "Invented lease. Facts are words a correct answer has to contain.",
+  "pages": [
+    "Residential Lease Agreement\n\nThis agreement is made on 3 March 2025 between Nordlicht Homes, the landlord, and Mira Castellan, the tenant. It covers the flat at 14 Harbour Lane, third floor, and the storage room in the basement.\n\nThe words used in this agreement have their everyday meaning unless a clause says otherwise.",
+    "1. Term\n\nThe lease starts on 1 April 2025 and runs for twenty-four months. After that it continues from month to month until either party ends it.\n\nThe tenant receives two sets of keys and one entry card on the first day.",
+    "2. Rent\n\nThe monthly rent is 940 euros and is due on the third working day of each month by bank transfer.\n\nA late fee of 35 euros applies when the rent arrives more than five days after the due date. The rent may be raised once a year, by at most three percent, with two months of notice.",
+    "3. Security deposit\n\nThe tenant pays a deposit of 1,880 euros before moving in. The landlord keeps it in a separate account.\n\nThe deposit is returned within six weeks after the tenant moves out, less the cost of repairs for damage beyond normal wear.",
+    "4. Utilities\n\nHeating, cold water and waste collection are included in the rent. The tenant arranges and pays for electricity and internet.\n\nMeter readings are taken by the caretaker every January.",
+    "5. Maintenance and repairs\n\nThe landlord repairs the building, the heating system and the appliances listed in annex A. The tenant reports defects in writing without delay.\n\nIn an emergency such as a burst pipe, the tenant calls the caretaker at any hour. Small repairs up to 80 euros are paid by the tenant.",
+    "6. Pets\n\nCats and small caged animals are allowed. Dogs need written consent from the landlord, who may ask for proof of insurance.\n\nThe tenant pays for any damage caused by animals.",
+    "7. Alterations\n\nThe tenant may paint the walls in light colours. Drilling into bathroom tiles, removing walls or changing the floor needs written consent.\n\nAt the end of the lease the landlord can ask for the original state to be restored.",
+    "8. Subletting and guests\n\nGuests may stay for up to six weeks. Subletting a room requires permission, which is not refused without a good reason.\n\nShort holiday rentals through online platforms are forbidden.",
+    "9. Quiet hours\n\nQuiet hours are from 22:00 to 07:00, and all day on Sundays and public holidays. Musical instruments may be played for two hours a day outside quiet hours.",
+    "10. Access\n\nThe landlord may enter the flat for inspections once a year, announced at least 48 hours ahead. In an emergency no announcement is needed.",
+    "11. Termination\n\nAfter the first term, the tenant can end the lease with three months of written notice. The landlord needs six months.\n\nThe landlord can end the lease at once if two months of rent are unpaid.",
+    "12. Insurance\n\nThe building is insured against fire, storm and water. The tenant's furniture and belongings are not covered, and the tenant is advised to take out a home contents policy.",
+    "13. Law and signatures\n\nThis agreement follows the law of the place where the flat is located. Changes are valid only in writing and signed by both parties.\n\nAnnex A lists the oven, the dishwasher, the refrigerator and the washing machine."
+  ],
+  "answerable": [
+    {
+      "question": "Who is the landlord?",
+      "pages": [
+        1
+      ],
+      "facts": [
+        "Nordlicht"
+      ]
+    },
+    {
+      "question": "When does the lease start?",
+      "pages": [
+        2
+      ],
+      "facts": [
+        "April"
+      ]
+    },
+    {
+      "question": "How many keys do I get?",
+      "pages": [
+        2
+      ],
+      "facts": [
+        "two"
+      ]
+    },
+    {
+      "question": "How much is the monthly rent?",
+      "pages": [
+        3
+      ],
+      "facts": [
+        "940"
+      ]
+    },
+    {
+      "question": "What happens if I pay the rent late?",
+      "pages": [
+        3
+      ],
+      "facts": [
+        "35"
+      ]
+    },
+    {
+      "question": "By how much can the rent be raised?",
+      "pages": [
+        3
+      ],
+      "facts": [
+        "three"
+      ]
+    },
+    {
+      "question": "When do I get my deposit back?",
+      "pages": [
+        4
+      ],
+      "facts": [
+        "six weeks"
+      ]
+    },
+    {
+      "question": "Do I have to pay for electricity myself?",
+      "pages": [
+        5
+      ],
+      "facts": []
+    },
+    {
+      "question": "Is heating included?",
+      "pages": [
+        5
+      ],
+      "facts": []
+    },
+    {
+      "question": "Who do I call when a pipe bursts?",
+      "pages": [
+        6
+      ],
+      "facts": [
+        "caretaker"
+      ]
+    },
+    {
+      "question": "Who pays for small repairs?",
+      "pages": [
+        6
+      ],
+      "facts": [
+        "tenant"
+      ]
+    },
+    {
+      "question": "Can I have a dog?",
+      "pages": [
+        7
+      ],
+      "facts": [
+        "consent"
+      ]
+    },
+    {
+      "question": "Am I allowed to paint the walls?",
+      "pages": [
+        8
+      ],
+      "facts": []
+    },
+    {
+      "question": "May I list the flat on a holiday rental platform?",
+      "pages": [
+        9
+      ],
+      "facts": []
+    },
+    {
+      "question": "How long can guests stay?",
+      "pages": [
+        9
+      ],
+      "facts": [
+        "six weeks"
+      ]
+    },
+    {
+      "question": "When are the quiet hours?",
+      "pages": [
+        10
+      ],
+      "facts": [
+        "22:00"
+      ]
+    },
+    {
+      "question": "How often may the landlord inspect the flat?",
+      "pages": [
+        11
+      ],
+      "facts": [
+        "year"
+      ]
+    },
+    {
+      "question": "How much notice must the tenant give to end the lease?",
+      "pages": [
+        12
+      ],
+      "facts": [
+        "three months"
+      ]
+    },
+    {
+      "question": "Is my furniture insured?",
+      "pages": [
+        13
+      ],
+      "facts": [
+        "not"
+      ]
+    },
+    {
+      "question": "Which appliances are listed in annex A?",
+      "pages": [
+        14
+      ],
+      "facts": [
+        "oven"
+      ]
+    }
+  ],
+  "unanswerable": [
+    "What is the wifi password?",
+    "Where is the nearest swimming pool?",
+    "What is the landlord's phone number?",
+    "Is there a parking space for my car?",
+    "Which school district does the flat belong to?"
+  ]
+}
