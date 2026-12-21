@@ -20,6 +20,18 @@ from app.jobs.store import Artifact, MemoryJobStore
 
 log = structlog.get_logger()
 
+# slim containers have no /etc/mime.types, so register what we produce
+mimetypes.add_type("application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx")
+
+# problems with the input or the options: another engine can't fix them
+FINAL_ERRORS = {
+    "PDF_ENCRYPTED",
+    "WRONG_PASSWORD",
+    "VALIDATION_ERROR",
+    "LANGUAGE_UNAVAILABLE",
+    "OCR_REQUIRED",
+}
+
 TIMEOUTS = {"pdf": 120, "office": 180, "ocr": 600, "render": 60, "ai": 900}
 
 
@@ -49,18 +61,18 @@ def execute(
     started = time.monotonic()
     error: str | None = None
     outputs: list[Path] = []
+    used: str | None = None
     engines = pick(TOOL_ENGINES.get(tool_id, []), allow_copyleft)
     if not engines:
         error = "ENGINE_UNAVAILABLE"
     for engine in engines:
         try:
             outputs = engine.run(ctx, inputs, options)
-            error = None
+            error, used = None, engine.id
             break
         except EngineError as e:
             error = e.code
-            # input problems won't be fixed by another engine
-            if e.code in {"PDF_ENCRYPTED", "WRONG_PASSWORD", "VALIDATION_ERROR"}:
+            if e.code in FINAL_ERRORS:
                 break
         except Exception:  # noqa: BLE001 - engine bug: try the next one, never leak details
             error = "ENGINE_FAILED"
@@ -79,7 +91,7 @@ def execute(
         ]
         out_size = sum(a.size for a in artifacts)
         job = store.get(job_id)
-        meta = {**(job.meta if job else {}), "output_size": out_size}
+        meta = {**(job.meta if job else {}), "output_size": out_size, "engine": used}
         store.update(
             job_id,
             status="succeeded",
@@ -97,6 +109,7 @@ def execute(
         tool=tool_id,
         status="failed" if error else "succeeded",
         error=error,
+        engine=used,
         ms=int((time.monotonic() - started) * 1000),
     )
 

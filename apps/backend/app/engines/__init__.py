@@ -4,6 +4,8 @@ installed one runs, the rest are fallbacks (ADR-0002)."""
 from app.engines.base import Engine, EngineError, JobContext, pick, run_engine
 from app.engines.ghostscript import GhostscriptCompress
 from app.engines.libreoffice import LibreOfficeConvert
+from app.engines.ocr import OcrMyPdf
+from app.engines.pdf_to_word import LibreOfficePdfToDocx, Pdf2Docx
 from app.engines.pikepdf_engines import (
     PikepdfCompress,
     PikepdfExtractImages,
@@ -22,6 +24,8 @@ TOOL_ENGINES: dict[str, list[Engine]] = {
     "word-to-pdf": [_office],
     "powerpoint-to-pdf": [_office],
     "excel-to-pdf": [_office],
+    "ocr": [OcrMyPdf()],
+    "pdf-to-word": [Pdf2Docx(), LibreOfficePdfToDocx()],
     "pdf-to-jpg": [PikepdfExtractImages()],  # extract mode only; page rendering is client-side
 }
 
