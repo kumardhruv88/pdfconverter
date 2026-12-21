@@ -4,9 +4,8 @@ import { ArrowDown, ArrowUp, Download, FileText, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Output } from '@quire/pdf-client/types'
-import { runServerTool } from '@/lib/jobs'
-import { runClientTool } from '@/lib/pdf-runner'
+import { runServerTool, type ServerOutput } from '@/lib/jobs'
+import { findLocked, runClientTool } from '@/lib/pdf-runner'
 import { pdfToImages } from '@/lib/pdfjs'
 import { defaultsFor, fieldsFor, toOptions } from '@/lib/schema-form'
 import { acceptFor, getTool, runsInBrowser, toolHref, toolStatus, tools } from '@/lib/tools'
@@ -15,11 +14,12 @@ import { DropZone } from './drop-zone'
 import { useFiles } from './files-provider'
 import { OptionsForm } from './options-form'
 import { PageGrid } from './page-grid'
+import { PasswordPrompt } from './password-prompt'
 import { PrivacyBadge } from './privacy-badge'
 
 /** Error codes (docs/06) -> human copy. */
 const ERRORS: Record<string, string> = {
-  PDF_ENCRYPTED: 'This PDF is password-protected. Unlock it first, then try again.',
+  PDF_ENCRYPTED: 'This PDF is protected and could not be opened.',
   WRONG_PASSWORD: 'That password is not correct.',
   PDF_CORRUPT: 'This PDF looks damaged. Try Repair PDF first.',
   VALIDATION_ERROR: 'Some options are invalid. Check the values and try again.',
@@ -32,14 +32,16 @@ const ERRORS: Record<string, string> = {
   ENGINE_UNAVAILABLE: 'This tool is not available on the server right now.',
   CONNECTION_LOST: 'Lost the connection to the server. Try again.',
   NO_SERVER: 'This tool needs the Quire server, which is not configured in this build.',
+  LANGUAGE_UNAVAILABLE: 'One of the chosen languages is not installed on the server. Pick another.',
+  OCR_REQUIRED: 'This looks like a scan, and this server cannot read text from images.',
   NO_IMAGES: 'No embedded images were found in this PDF. Try the “pages” mode instead.',
 }
 
 async function runAny(tool: ReturnType<typeof getTool> & object, files: File[], options: Record<string, unknown>,
-  progress: (pct: number, stage: string) => void): Promise<Output[]> {
+  progress: (pct: number, stage: string) => void): Promise<ServerOutput[]> {
   if (tool.id === 'pdf-to-jpg') {
     if (options.mode === 'extract') return runServerTool(tool.id, files, options, progress)
-    const out: Output[] = []
+    const out: ServerOutput[] = []
     for (const f of files) out.push(...(await pdfToImages(f, options as { dpi?: number; format?: 'jpg' | 'png' }, progress)))
     return out
   }
@@ -56,12 +58,18 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const fields = useMemo(() => fieldsFor(tool.options), [tool])
   const [values, setValues] = useState(() => defaultsFor(fields))
   const [progress, setProgress] = useState<{ pct: number; stage: string } | null>(null)
-  const [outputs, setOutputs] = useState<(Output & { url: string })[]>([])
+  const [outputs, setOutputs] = useState<(ServerOutput & { url: string })[]>([])
   const [error, setError] = useState<string | null>(null)
+  // files waiting for a password; rerun = the user had already pressed the button
+  const [locked, setLocked] = useState<{ files: File[]; rerun: boolean }>({ files: [], rerun: false })
   const status = toolStatus(tool)
   const ready = status === 'ready'
   const ordered = tool.multiFile === 'ordered'
   const onGrid = useCallback((order: number[], rotations: number[]) => setValues((v) => ({ ...v, order, rotations })), [])
+
+  const onGridLocked = useCallback((file: File) => setLocked({ files: [file], rerun: false }), [])
+  // a file the user removed no longer needs its password
+  const waiting = locked.files.filter((f) => files.includes(f))
 
   useEffect(() => () => outputs.forEach((o) => URL.revokeObjectURL(o.url)), [outputs])
 
@@ -73,16 +81,26 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     setFiles(next)
   }
 
-  async function run() {
+  async function run(input: File[]) {
     setError(null)
+    setLocked({ files: [], rerun: false })
     setOutputs([])
     setProgress({ pct: 0, stage: 'Starting' })
     try {
       const options = tool.id === 'organize' ? { order: values.order, rotations: values.rotations } : toOptions(fields, values)
-      const result = await runAny(tool, files, options, (pct, stage) => setProgress({ pct, stage }))
+      const result = await runAny(tool, input, options, (pct, stage) => setProgress({ pct, stage }))
       setOutputs(result.map((o) => ({ ...o, url: URL.createObjectURL(new Blob([o.bytes as BlobPart], { type: o.mime })) })))
     } catch (e) {
       const code = (e as { code?: string }).code ?? ''
+      if (code === 'PDF_ENCRYPTED') {
+        const found = await findLocked(input).catch(() => [])
+        if (found.length) {
+          // Organize without a page order yet: show the pages first instead of re-running
+          const nothingPlanned = tool.id === 'organize' && !(values.order as unknown[] | undefined)?.length
+          setLocked({ files: found, rerun: !nothingPlanned })
+          return
+        }
+      }
       setError(
         ERRORS[code] ??
           (runsInBrowser(tool)
@@ -92,6 +110,14 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     } finally {
       setProgress(null)
     }
+  }
+
+  function onUnlocked(original: File, unlocked: File) {
+    const next = files.map((f) => (f === original ? unlocked : f))
+    const rest = waiting.filter((f) => f !== original)
+    setFiles(next)
+    setLocked({ files: rest, rerun: locked.rerun })
+    if (locked.rerun && !rest.length) void run(next)
   }
 
   function continueWith(nextId: string) {
@@ -108,11 +134,20 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
   const minFiles = ordered && tool.id === 'merge' ? 2 : 1
-  const canRun = ready && files.length >= minFiles && !progress
+  const canRun = ready && files.length >= minFiles && !progress && !waiting.length
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <section aria-label="Files" className="space-y-3">
+        {waiting[0] && (
+          <PasswordPrompt
+            key={`${waiting[0].name}-${waiting.length}`}
+            file={waiting[0]}
+            remaining={waiting.length - 1}
+            onUnlocked={(unlocked) => onUnlocked(waiting[0]!, unlocked)}
+            onCancel={() => setLocked({ files: [], rerun: false })}
+          />
+        )}
         {files.length > 0 && (
           <ul className="divide-y divide-rule rounded-[10px] border border-rule bg-sheet">
             {files.map((f, i) => (
@@ -142,7 +177,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           </ul>
         )}
         {tool.id === 'organize' && files[0] ? (
-          <PageGrid file={files[0]} onChange={onGrid} />
+          <PageGrid file={files[0]} onChange={onGrid} onLocked={onGridLocked} />
         ) : (
           <DropZone onFiles={addFiles} accept={acceptFor(tool)} multiple={tool.multiFile !== 'none'} compact={files.length > 0} />
         )}
@@ -158,7 +193,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         <PrivacyBadge tool={tool} />
         {ready ? (
           <button
-            onClick={run}
+            onClick={() => void run(files)}
             disabled={!canRun}
             className="w-full rounded-full bg-ink py-2.5 text-paper disabled:cursor-not-allowed disabled:opacity-40"
           >
@@ -183,6 +218,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
               <Download size={16} /> Download all ({outputs.length} files, .zip)
             </button>
           )}
+          {outputs[0]?.note && <p className="text-sm text-ink-2">{outputs[0].note}</p>}
           <ul className="space-y-2">
             {outputs.map((o) => (
               <li key={o.name}>

@@ -6,12 +6,12 @@ import { renderThumbnails } from '@/lib/pdfjs'
 
 export type PageItem = { key: number; source: number; rotate: number } // source: 1-based page, 0 = blank
 
-type Props = { file: File; onChange: (order: number[], rotations: number[]) => void }
+type Props = { file: File; onChange: (order: number[], rotations: number[]) => void; onLocked: (file: File) => void }
 
 let nextKey = 1
 
 /** Organize PDF: thumbnails with move / rotate / duplicate / delete / insert blank. All buttons, so keyboard works. */
-export function PageGrid({ file, onChange }: Props) {
+export function PageGrid({ file, onChange, onLocked }: Props) {
   const [thumbs, setThumbs] = useState<string[]>([])
   const [items, setItems] = useState<PageItem[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -25,13 +25,15 @@ export function PageGrid({ file, onChange }: Props) {
       if (cancelled) return
       setThumbs((t) => Object.assign([...t], { [i]: url }))
       setItems((list) => [...list, { key: nextKey++, source: i + 1, rotate: 0 }])
-    }).catch((e: { code?: string }) =>
-      !cancelled && setError(e.code === 'PDF_ENCRYPTED' ? 'This PDF is password-protected. Unlock it first.' : 'Could not read this PDF.'),
-    )
+    }).catch((e: { code?: string }) => {
+      if (cancelled) return
+      if (e.code === 'PDF_ENCRYPTED') onLocked(file)
+      setError(e.code === 'PDF_ENCRYPTED' ? 'Unlock this PDF to see its pages.' : 'Could not read this PDF.')
+    })
     return () => {
       cancelled = true
     }
-  }, [file])
+  }, [file, onLocked])
 
   useEffect(() => onChange(items.map((i) => i.source), items.map((i) => i.rotate)), [items, onChange])
 
