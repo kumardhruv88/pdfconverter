@@ -82,9 +82,12 @@ export function withoutSecrets(steps: Step[]): Step[] {
 
 const KEY = 'quire.workflows'
 
-export function loadWorkflows(store: Pick<Storage, 'getItem'>): Workflow[] {
+export const loadWorkflows = (store: Pick<Storage, 'getItem'>) => parseWorkflows(store.getItem(KEY) ?? '[]')
+
+/** Keeps only what is a real workflow. The text may come from a file somebody else made. */
+export function parseWorkflows(text: string): Workflow[] {
   try {
-    const list = JSON.parse(store.getItem(KEY) ?? '[]') as Workflow[]
+    const list = JSON.parse(text) as Workflow[]
     return list.filter(
       (w) =>
         typeof w?.id === 'string' &&
@@ -98,8 +101,11 @@ export function loadWorkflows(store: Pick<Storage, 'getItem'>): Workflow[] {
 }
 
 export function saveWorkflows(store: Pick<Storage, 'setItem'>, list: Workflow[]): void {
-  store.setItem(KEY, JSON.stringify(list.map((w) => ({ ...w, steps: withoutSecrets(w.steps) }))))
+  store.setItem(KEY, exportWorkflows(list))
 }
+
+export const exportWorkflows = (list: Workflow[]) =>
+  JSON.stringify(list.map(({ id, name, steps }) => ({ id, name, steps: withoutSecrets(steps) })), null, 2)
 
 export class StepError extends Error {
   constructor(public step: number, public code: string) {

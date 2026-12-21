@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { fieldsFor, toOptions } from '@/lib/schema-form'
 import { getTool, tools, toolStatus } from '@/lib/tools'
-import { canAutomate, checkSteps, loadWorkflows, MAX_STEPS, PROMPT, saveWorkflows, toValues, type Step, type Workflow } from '@/lib/workflows'
+import { canAutomate, checkSteps, exportWorkflows, loadWorkflows, MAX_STEPS, parseWorkflows, PROMPT, saveWorkflows, toValues, type Step, type Workflow } from '@/lib/workflows'
 import { DropZone } from './drop-zone'
 import { useFiles } from './files-provider'
 import { OptionsForm } from './options-form'
@@ -39,6 +39,7 @@ export function WorkflowBuilder() {
   const [saved, setSaved] = useState<Workflow[]>([])
   const [draft, setDraft] = useState<Draft>({ id: null, name: '', steps: [] })
   const [note, setNote] = useState('')
+  const [fileNote, setFileNote] = useState('')
   useEffect(() => setSaved(loadWorkflows(localStorage)), [])
 
   const steps = toSteps(draft)
@@ -63,6 +64,17 @@ export function WorkflowBuilder() {
     } catch {
       setNote('This browser does not allow saving. You can still run the workflow.')
     }
+  }
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([exportWorkflows(saved)], { type: 'application/json' }))
+    Object.assign(document.createElement('a'), { href: url, download: 'quire-workflows.json' }).click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
+  const upload = async (file?: File) => {
+    if (!file) return
+    const found = file.size < 1_000_000 ? parseWorkflows(await file.text()) : []
+    if (found.length) store([...saved, ...found.map((w) => ({ ...w, id: crypto.randomUUID() }))], '')
+    setFileNote(found.length ? `Added ${found.length}.` : 'No workflows in that file.')
   }
   const save = () => {
     const id = draft.id ?? crypto.randomUUID()
@@ -97,6 +109,22 @@ export function WorkflowBuilder() {
               </li>
             ))}
           </ul>
+          <div className="flex gap-3 text-xs text-ink-2">
+            {saved.length > 0 && <button onClick={download} className="underline hover:text-ink">Export</button>}
+            <label className="cursor-pointer underline hover:text-ink focus-within:outline focus-within:outline-2 focus-within:outline-accent">
+              Import
+              <input
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                onChange={(e) => {
+                  void upload(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </label>
+          </div>
+          <p role="status" className="text-xs text-ink-2">{fileNote}</p>
         </section>
         <section className="space-y-2">
           <h2 className="text-sm font-medium">Start from an example</h2>

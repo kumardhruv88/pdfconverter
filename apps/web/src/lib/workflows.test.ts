@@ -4,7 +4,7 @@ vi.mock('./site', () => ({ site: { apiUrl: 'https://api.example/api/v1' } }))
 
 import { fieldsFor } from './schema-form'
 import { getTool } from './tools'
-import { checkSteps, loadWorkflows, questionsFor, runSteps, saveWorkflows, toValues, typesOf, type Step } from './workflows'
+import { checkSteps, exportWorkflows, loadWorkflows, parseWorkflows, questionsFor, runSteps, saveWorkflows, toValues, typesOf, type Step } from './workflows'
 
 const step = (tool: string, options = {}): Step => ({ tool, options })
 const pdf = (name: string) => new File(['x'], name, { type: 'application/pdf' })
@@ -44,6 +44,13 @@ it('asks what to redact when nobody said', () => {
 it('ignores damaged storage', () => {
   expect(loadWorkflows({ getItem: () => '{oops' })).toEqual([])
   expect(loadWorkflows({ getItem: () => '[{"id":"1","name":"x","steps":[{"tool":"gone"}]}, null]' })).toEqual([])
+})
+
+it('exports without passwords and reads the file back', () => {
+  const text = exportWorkflows([{ id: '1', name: 'Mine', steps: [step('protect', { password: 'hunter2' })] }])
+  expect(text).not.toContain('hunter2')
+  expect(parseWorkflows(text)).toMatchObject([{ name: 'Mine', steps: [{ tool: 'protect' }] }])
+  expect(parseWorkflows('{"not":"a list"}')).toEqual([])
 })
 
 it('knows file types', () => expect(typesOf([pdf('a.pdf'), { name: 'b.docx', type: '' }])).toEqual(['pdf', 'docx']))
