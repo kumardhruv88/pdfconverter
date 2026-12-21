@@ -1,4 +1,4 @@
-import { degrees, PDFDocument, PDFName } from 'pdf-lib'
+import { degrees, PDFDict, PDFDocument, PDFName, PDFString } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 import { forms, readForm, type FormValues, type NewField } from './forms'
 
@@ -53,6 +53,30 @@ describe('forms', () => {
   it('flattens into plain page content', async () => {
     const doc = await PDFDocument.load(await fill(VALUES, true))
     expect(doc.getForm().getFields()).toEqual([])
+  })
+
+  it('flattens fields without a picture for their state, and keeps hidden ones hidden', async () => {
+    const doc = await PDFDocument.load(await sample())
+    const form = doc.getForm()
+    form.getCheckBox('agree').acroField.getWidgets()[0]!.dict.lookup(PDFName.of('AP'), PDFDict).lookup(PDFName.of('N'), PDFDict).delete(PDFName.of('Off'))
+    form.getTextField('code').acroField.getWidgets()[0]!.dict.delete(PDFName.of('AP'))
+    form.getTextField('person.name').acroField.getWidgets()[0]!.dict.set(PDFName.of('F'), doc.context.obj(2))
+    const bytes = buffer(await doc.save({ updateFieldAppearances: false }))
+    const [out] = await forms.run([{ name: 'f.pdf', bytes }], { flatten: true }, () => {})
+    expect((await PDFDocument.load(out!.bytes)).getForm().getFields()).toEqual([])
+  })
+
+  it('shows the label of a choice and stores its code', async () => {
+    const doc = await PDFDocument.load(await sample())
+    const field = doc.getForm().getDropdown('country').acroField.dict
+    field.set(PDFName.of('Opt'), doc.context.obj([['IN', 'India'], ['ES', 'Spain']].map((o) => o.map((x) => PDFString.of(x)))))
+    field.set(PDFName.of('V'), PDFString.of('IN'))
+    const bytes = buffer(await doc.save({ updateFieldAppearances: false }))
+    const country = async (b: ArrayBuffer) => (await readForm(b)).fields.find((f) => f.name === 'country')
+    expect(await country(bytes)).toMatchObject({ value: 'India', options: ['India', 'Spain'] })
+    const [out] = await forms.run([{ name: 'f.pdf', bytes }], { values: { country: 'Spain' } }, () => {})
+    expect(await country(buffer(out!.bytes))).toMatchObject({ value: 'Spain' })
+    expect((await PDFDocument.load(out!.bytes)).getForm().getDropdown('country').getSelected()).toEqual(['ES'])
   })
 
   it('keeps letters the built-in font lacks, and refuses to flatten them away', async () => {
