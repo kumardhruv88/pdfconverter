@@ -14,7 +14,8 @@ export function PhoneSender() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    setTicket(fromHash(window.location.hash))
+    const found = fromHash(window.location.hash)
+    setTicket((t) => found ?? t ?? null) // effects run twice in development, and the second time the hash is gone
     window.history.replaceState(null, '', window.location.pathname) // keep the key out of the browser history
   }, [])
 

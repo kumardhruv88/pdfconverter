@@ -26,6 +26,7 @@ export const ERRORS: Record<string, string> = {
   SCAN_NO_TEXT: 'This PDF has no text, probably because it is a scan. Run OCR on it first.',
   NOTHING_TO_SUMMARIZE: 'There are not enough full sentences in this PDF to summarize.',
   GUARDRAIL_BLOCKED: 'That was stopped by a safety check, or the document does not support an answer.',
+  NEEDS_HTTPS: 'Encryption needs a secure (https) page, and this one isn’t.',
   NO_CHOICES: 'A dropdown needs at least one choice. Select it and fill in its choices.',
   TRANSLATION_FAILED: 'The AI model could not translate enough of this document correctly, so no file was created.',
   NO_FORM: 'This PDF has no form fields. Use Edit PDF to write on the page instead.',

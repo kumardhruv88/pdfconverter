@@ -11,7 +11,11 @@ const b64 = {
   decode: (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)),
 }
 
-const importKey = (raw: Uint8Array, use: KeyUsage) => crypto.subtle.importKey('raw', raw as BufferSource, 'AES-GCM', false, [use])
+const importKey = async (raw: Uint8Array, use: KeyUsage) => {
+  // browsers only offer encryption on https pages and localhost
+  if (!crypto.subtle) throw new JobError('NEEDS_HTTPS')
+  return crypto.subtle.importKey('raw', raw as BufferSource, 'AES-GCM', false, [use])
+}
 
 export async function seal(bytes: Uint8Array, key: string): Promise<Uint8Array> {
   const iv = crypto.getRandomValues(new Uint8Array(12))
