@@ -2,6 +2,7 @@
 
 import type { Output } from '@quire/pdf-client/types'
 import { findContent } from './content-box'
+import { DIFF_CELL, differentCells } from './diff-image'
 import type { Facts } from './inspect'
 import { joinItems, type TextItem } from './page-text'
 
@@ -182,4 +183,43 @@ export async function inspectPdf(file: File): Promise<Facts> {
   } finally {
     await close()
   }
+}
+
+/** Renders the same page of two files and marks the spots that differ on the second one. */
+export async function comparePages(a: File, b: File, page: number, width = 900) {
+  const paint = async (file: File) => {
+    const { doc, close } = await open(file)
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = 1
+    try {
+      if (page <= doc.numPages) {
+        const p = await doc.getPage(page)
+        const viewport = p.getViewport({ scale: width / p.getViewport({ scale: 1 }).width })
+        canvas.height = Math.ceil(viewport.height)
+        await p.render({ canvas, viewport, background: 'white' }).promise
+      }
+      return canvas
+    } finally {
+      await close()
+    }
+  }
+  const ca = await paint(a)
+  const cb = await paint(b)
+  const height = Math.max(ca.height, cb.height)
+  const onWhite = (source: HTMLCanvasElement) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, width, height)
+    ctx.drawImage(source, 0, 0)
+    return { canvas, ctx, data: ctx.getImageData(0, 0, width, height).data }
+  }
+  const [pa, pb] = [onWhite(ca), onWhite(cb)]
+  const cells = differentCells(pa.data, pb.data, width, height)
+  pb.ctx.fillStyle = 'rgba(220, 38, 38, 0.25)'
+  for (const [x, y] of cells) pb.ctx.fillRect(x, y, DIFF_CELL, DIFF_CELL)
+  return { a: pa.canvas, b: pb.canvas, changed: cells.length }
 }
