@@ -1,8 +1,9 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Instrument_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/google'
 import '@quire/ui/tokens.css'
 import './globals.css'
 import { FilesProvider } from '@/components/files-provider'
+import { Offline } from '@/components/offline'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { site } from '@/lib/site'
@@ -15,6 +16,13 @@ const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono-ui', di
 export const metadata: Metadata = {
   title: { default: `${site.name} — ${site.tagline}`, template: `%s · ${site.name}` },
   description: 'Merge, split, compress, convert, sign, OCR and chat with PDFs. Free, open source and private by default.',
+}
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f2ea' },
+    { media: '(prefers-color-scheme: dark)', color: '#111317' },
+  ],
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -30,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
           </main>
           <SiteFooter />
+          <Offline />
         </FilesProvider>
       </body>
     </html>
