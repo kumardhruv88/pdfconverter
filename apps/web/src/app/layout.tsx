@@ -6,6 +6,7 @@ import { FilesProvider } from '@/components/files-provider'
 import { Offline } from '@/components/offline'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
+import { LanguageProvider, T } from '@/i18n'
 import { site } from '@/lib/site'
 
 // next/font downloads fonts at build time and serves them from our own domain (no runtime Google call).
@@ -29,8 +30,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
       <body className="min-h-dvh">
+        <LanguageProvider>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3">
-          Skip to content
+          <T>Skip to content</T>
         </a>
         <FilesProvider>
           <SiteHeader />
@@ -40,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SiteFooter />
           <Offline />
         </FilesProvider>
+        </LanguageProvider>
       </body>
     </html>
   )

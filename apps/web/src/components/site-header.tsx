@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { LanguagePicker, T } from '@/i18n'
 import { site } from '@/lib/site'
 
 const nav = [
@@ -10,23 +11,26 @@ const nav = [
 export function SiteHeader() {
   return (
     <header className="border-b border-rule">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-8 px-5">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-5 sm:gap-8">
         <Link href="/" className="font-display text-2xl leading-none tracking-tight">
           {site.name}
         </Link>
-        <nav aria-label="Main" className="flex gap-6 text-sm text-ink-2">
+        <nav aria-label="Main" className="flex gap-4 text-sm sm:gap-6 text-ink-2">
           {nav.map((n) => (
             <Link key={n.href} href={n.href} className="hover:text-ink">
-              {n.label}
+              <T>{n.label}</T>
             </Link>
           ))}
         </nav>
+        <div className="ml-auto flex items-center gap-3">
+        <LanguagePicker />
         <a
           href={site.sourceUrl}
-          className="ml-auto rounded-full border border-rule px-3 py-1 font-mono text-xs text-ink-2 hover:text-ink"
+          className="hidden rounded-full border border-rule px-3 py-1 font-mono text-xs text-ink-2 hover:text-ink sm:block"
         >
-          Source
+          <T>Source</T>
         </a>
+        </div>
       </div>
     </header>
   )

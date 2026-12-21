@@ -40,3 +40,9 @@ body {
 .animate-settle {
   animation: settle var(--dur-settle) var(--ease-settle) both;
 }
+
+/* Devanagari has marks above and below the line: tight headings would cut into each other */
+:lang(hi) .font-display {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
