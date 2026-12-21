@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from app import __version__
 from app.agent import FileFacts, plan, suggest
+from app.api.ai import router as ai_router
 from app.api.jobs import janitor_loop
 from app.api.jobs import router as jobs_router
 from app.config import get_settings
@@ -154,3 +155,4 @@ async def validation_error(_: Request, exc: RequestValidationError) -> JSONRespo
 
 
 app.include_router(jobs_router)
+app.include_router(ai_router)
