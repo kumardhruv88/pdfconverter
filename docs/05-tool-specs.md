@@ -3,7 +3,7 @@
 One build card per tool. `id` matches `packages/tool-registry/tools.json`. **AC** = acceptance criteria, which are tested against the corpus in `apps/backend/tests/corpus/` (see [09](09-dev-guide.md#test-corpus)).
 
 Shared rules for every tool:
-- Encrypted input → error `PDF_ENCRYPTED` → UI asks for the password → retry with `password` option.
+- Encrypted input → error `PDF_ENCRYPTED` → the web app asks for the password, **unlocks the file in the browser**, and runs again with the plain copy. The password is never sent to the server. API and MCP clients run `unlock` first.
 - Output name: `<input-stem>_<tool-suffix>.<ext>` (e.g. `report_compressed.pdf`). Batch output → `quire_<tool>_<n>-files.zip`.
 - Preserve metadata (title, author) unless the tool's purpose is to change it. Set `Producer` to `Quire`.
 
@@ -48,7 +48,8 @@ Shared rules for every tool:
 
 ### `ocr` — OCR PDF · server · queue `ocr`
 - **Engine:** OCRmyPDF `--skip-text` (default) or `--force-ocr`, `-l <langs>`, `--rotate-pages --deskew`, `--output-type pdf`.
-- **Languages:** we ship `eng` plus the top 10 by usage in the image. Others are an env option.
+- **Languages:** the image ships eng, hin, spa, fra, deu, por, ita, rus, ara, chi_sim and jpn (up to 4 per job). To add one, install its `tesseract-ocr-*` package in the Dockerfile and list it in `apps/web/src/lib/languages.ts`. A language that isn't installed returns `LANGUAGE_UNAVAILABLE`.
+- **Restricted files:** OCRmyPDF refuses encrypted input. If the file opens without a password and copying is allowed, it runs on a decrypted copy. If copying is not allowed, the owner password is needed (`PDF_ENCRYPTED`).
 - **AC:** output text is searchable; the visual appearance is unchanged; pages that are already text are skipped.
 
 ## Convert to PDF
@@ -78,8 +79,9 @@ Shared rules for every tool:
 ## Convert from PDF
 
 ### `pdf-to-word` — server · queue `office`
-- **Engine:** pdf2docx (copyleft path). If the PDF has no text layer, OCR it first automatically.
-- **Permissive fallback:** LibreOffice PDF import → docx (poorer layout; label it "basic mode").
+- **Engine:** pdf2docx (copyleft path), in its own process. Pages that are scans go through OCR first (option `languages`).
+- **Scanned pages:** OCR text is invisible, and pdf2docx and LibreOffice both skip or misplace invisible text. So we make it visible and drop the page picture (`textlayer.py`). Photos on scanned pages are lost.
+- **Permissive fallback:** LibreOffice PDF import → docx (poorer layout; the result is labelled "basic mode"). It also runs if pdf2docx fails on any page, because by default pdf2docx would drop that page silently.
 - **AC:** paragraphs, bold/italic, simple tables and images survive on the corpus.
 
 ### `pdf-to-powerpoint` — server · queue `office`

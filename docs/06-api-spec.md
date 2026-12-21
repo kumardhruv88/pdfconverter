@@ -41,13 +41,15 @@ Every later call needs the token, either as an `X-Job-Token` header or as `?t=` 
 
 **Execution:** on Render free (`QUIRE_INLINE_JOBS=true`), jobs run in a thread pool inside the API process (`QUIRE_INLINE_CONCURRENCY`, default 1). The store is in memory, so a restart forgets jobs, and the janitor removes their orphaned files after 2 h. Passwords in `options` are dropped from memory as soon as the engine finishes.
 
+**Locked input:** there is no password field. The web app unlocks files in the browser and uploads the plain copy; other clients run the `unlock` tool first.
+
 ### `GET /jobs/{id}`
 ```json
 { "job_id": "…", "tool": "compress", "status": "succeeded",
   "progress": 1.0, "created_at": "…", "completed_at": "…", "expires_at": "…",
   "artifacts": [ { "name": "report_compressed.pdf", "size": 812345,
                    "mime": "application/pdf", "url": "/api/v1/jobs/…/artifacts/report_compressed.pdf" } ],
-  "meta": { "input_size": 4123456, "output_size": 812345 } }
+  "meta": { "input_size": 4123456, "output_size": 812345, "engine": "ghostscript-compress" } }
 ```
 
 ### `GET /jobs/{id}/events` — Server-Sent Events
@@ -105,6 +107,8 @@ Removes the job's files immediately (204). The web app calls this automatically 
 | `TOO_MANY_PAGES` | 422 | Over the page limit for the tool |
 | `PDF_ENCRYPTED` | 422 | Password needed |
 | `WRONG_PASSWORD` | 422 | |
+| `LANGUAGE_UNAVAILABLE` | 500 | An OCR language isn't installed on this server |
+| `OCR_REQUIRED` | 500 | Scanned input, but this server has no OCR |
 | `PDF_CORRUPT` | 422 | Cannot be parsed. Suggest Repair. |
 | `ENGINE_TIMEOUT` | 504 | |
 | `ENGINE_FAILED` | 500 | |

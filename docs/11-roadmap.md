@@ -25,8 +25,9 @@ Server: **compress, word/ppt/excel-to-pdf**
 ## Phase 2 — Optimize & security basics
 **repair, ocr, protect, unlock, pdf-to-word**
 - [x] repair, protect (AES-256), unlock (pikepdf), plus PDF to JPG "extract images" mode
-- [ ] ocr, pdf-to-word
-- [ ] Password prompt flow (`PDF_ENCRYPTED` → retry)
+- [x] ocr (OCRmyPDF, 11 languages), pdf-to-word (pdf2docx, LibreOffice fallback, OCR first for scans)
+- [x] Password prompt flow (`PDF_ENCRYPTED` → unlock in the browser → retry)
+- [x] CI builds the server image and runs the real engines in it with 512 MB
 - [x] Batch mode + ZIP output (download-all in the browser)
 - [ ] Corpus + fidelity dashboard (engine benchmark report in CI artifacts)
 

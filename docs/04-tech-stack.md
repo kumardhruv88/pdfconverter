@@ -16,6 +16,7 @@ Legend: ✅ permissive · ⚠️ copyleft (isolated per [ADR-0002](adr/0002-lice
 | Drag & drop sort | dnd-kit | MIT ✅ | Page reorder in Merge/Organize |
 | PDF render | pdf.js (`pdfjs-dist`) | Apache-2.0 ✅ | Thumbnails, preview, text extraction |
 | PDF write | pdf-lib + @pdf-lib/fontkit | MIT ✅ | Client tools |
+| PDF unlock | @cantoo/pdf-lib | MIT ✅ | Fork of pdf-lib that can decrypt. Used only in `unlock.ts`: its saved files keep outdated leftover objects that we have to remove |
 | Worker RPC | Comlink | Apache-2.0 ✅ | Clean Web Worker API |
 | Canvas editor | Konva (react-konva) | MIT ✅ | Edit PDF, Sign, Redact box drawing |
 | Signature pad | signature_pad | MIT ✅ | |
