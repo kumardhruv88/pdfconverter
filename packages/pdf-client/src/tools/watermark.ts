@@ -1,31 +1,47 @@
-import { degrees, rgb, StandardFonts } from 'pdf-lib'
+import { StandardFonts } from 'pdf-lib'
+import { displaySize } from '../geometry'
 import { loadPdf, savePdf, stem } from '../load'
 import { parsePageRange } from '../pages'
-import type { ClientTool, Output } from '../types'
+import { makeStamp } from '../stamp'
+import { ToolError, type ClientTool, type Output } from '../types'
 
 type Opts = { text?: string; opacity?: number; rotation?: number; position?: 'center' | 'tiled' | 'top' | 'bottom'; pages?: string }
+
+const CAPITAL = 0.72 // height of a capital letter at size 1
 
 export const watermark: ClientTool<Opts> = {
   id: 'watermark',
   async run(files, o, progress) {
-    const { text = 'CONFIDENTIAL', opacity = 0.3, rotation = 45, position = 'center', pages = 'all' } = o
+    const { opacity = 0.3, rotation = 45, position = 'center', pages = 'all' } = o
+    const text = (o.text ?? 'CONFIDENTIAL').replace(/\s+/g, ' ').trim()
+    if (!text) throw new ToolError('VALIDATION_ERROR', 'the watermark has no text')
+    const angle = (rotation * Math.PI) / 180
+    const [sin, cos] = [Math.sin(angle), Math.cos(angle)]
     const outputs: Output[] = []
     for (const [i, f] of files.entries()) {
       const doc = await loadPdf(f.bytes)
-      const font = await doc.embedFont(StandardFonts.HelveticaBold)
+      const stamp = await makeStamp(doc, await doc.embedFont(StandardFonts.HelveticaBold), text, [0.45, 0.45, 0.5], true)
+      // the space the turned text takes at size 1
+      const boxW = Math.abs(stamp.unit * cos) + Math.abs(CAPITAL * sin)
+      const boxH = Math.abs(stamp.unit * sin) + Math.abs(CAPITAL * cos)
       const all = doc.getPages()
       for (const idx of parsePageRange(pages, all.length)) {
         const page = all[idx]!
-        const { width, height } = page.getSize()
-        const size = Math.min(width, height) / Math.max(6, text.length * 0.6)
-        const w = font.widthOfTextAtSize(text, size)
-        const draw = (x: number, y: number) =>
-          page.drawText(text, { x, y, size, font, color: rgb(0.45, 0.45, 0.5), opacity, rotate: degrees(rotation) })
+        const { width, height } = displaySize(page)
+        const largest = Math.min(width, height) / (position === 'tiled' ? 16 : 6)
+        const size = Math.min(largest, (width * 0.9) / boxW, (height * 0.9) / boxH)
+        const centred = (cx: number, cy: number) =>
+          stamp.draw(page, cx - ((stamp.unit * cos - CAPITAL * sin) / 2) * size, cy - ((stamp.unit * sin + CAPITAL * cos) / 2) * size, size, {
+            angle: rotation,
+            opacity,
+          })
         if (position === 'tiled') {
-          for (let y = 0; y < height; y += size * 4) for (let x = -w / 2; x < width; x += w * 1.5) draw(x, y)
+          const stepX = (boxW + 2) * size
+          const stepY = (boxH + 2) * size
+          for (let y = stepY / 2; y < height + stepY / 2; y += stepY) for (let x = stepX / 2; x < width + stepX / 2; x += stepX) centred(x, y)
         } else {
-          const y = position === 'top' ? height - size * 2 : position === 'bottom' ? size : height / 2
-          draw((width - w) / 2, y)
+          const edge = (boxH / 2) * size + height * 0.05
+          centred(width / 2, position === 'top' ? height - edge : position === 'bottom' ? edge : height / 2)
         }
       }
       outputs.push({ name: `${stem(f.name)}_watermarked.pdf`, bytes: await savePdf(doc), mime: 'application/pdf' })
