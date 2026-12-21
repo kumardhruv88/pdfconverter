@@ -1,0 +1,165 @@
+'use client'
+
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { openAiSession, useAiAvailable, type AiSession } from '@/lib/ai'
+import { ERRORS } from '@/lib/errors'
+import { readPages } from '@/lib/pdfjs'
+import { passagesOf, search, type Passage } from '@/lib/search'
+import { DropZone } from './drop-zone'
+import { useFiles } from './files-provider'
+import { PrivacyBadge } from './privacy-badge'
+
+type Source = { page: number; text: string }
+type Turn = { question: string; answer?: string; sources: Source[]; error?: string }
+
+const codeOf = (e: unknown) => (e as { code?: string }).code ?? ''
+
+/** Questions about one PDF. By default it finds passages on this device; a server model is opt-in. */
+export function ChatPanel() {
+  const { files, setFiles } = useFiles()
+  const file = files.find((f) => /\.pdf$/i.test(f.name))
+  const aiAvailable = useAiAvailable()
+  const [useAi, setUseAi] = useState(false)
+  const [pages, setPages] = useState<string[] | null>(null)
+  const [passages, setPassages] = useState<Passage[]>([])
+  const [status, setStatus] = useState('')
+  const [error, setError] = useState('')
+  const [turns, setTurns] = useState<Turn[]>([])
+  const [question, setQuestion] = useState('')
+  const [busy, setBusy] = useState(false)
+  const session = useRef<AiSession | null>(null)
+
+  const closeSession = () => {
+    void session.current?.close()
+    session.current = null
+  }
+
+  useEffect(() => {
+    let gone = false
+    setPages(null)
+    setTurns([])
+    setError('')
+    if (!file) return
+    setStatus('Reading…')
+    readPages(file, (i, n) => !gone && setStatus(`Reading page ${i} of ${n}…`))
+      .then(
+        (p) => {
+          if (gone) return
+          if (!p.some(Boolean)) return setError(ERRORS.SCAN_NO_TEXT!)
+          setPages(p)
+          setPassages(passagesOf(p))
+        },
+        (e) => {
+          if (gone) return
+          const locked = codeOf(e) === 'PDF_ENCRYPTED'
+          setError(locked ? 'This PDF is locked. Use Unlock PDF first, then come back.' : (ERRORS[codeOf(e)] ?? 'Could not read this PDF.'))
+        },
+      )
+      .finally(() => !gone && setStatus(''))
+    return () => {
+      gone = true
+      closeSession() // the server's copy of the text goes when the document changes or the page is left
+    }
+  }, [file])
+
+  async function ask(e: FormEvent) {
+    e.preventDefault()
+    const q = question.trim()
+    if (!q || !pages) return
+    setBusy(true)
+    setQuestion('')
+    let turn: Turn
+    try {
+      if (useAi) {
+        session.current ??= await openAiSession(pages)
+        const a = await session.current.ask(q)
+        turn = { question: q, answer: a.text, sources: a.sources }
+      } else {
+        turn = { question: q, sources: search(passages, q) }
+      }
+    } catch (err) {
+      if (codeOf(err) === 'NOT_FOUND') session.current = null // expired: the next question starts a new one
+      turn = { question: q, sources: [], error: ERRORS[codeOf(err)] ?? 'That did not work. Try again.' }
+    }
+    setTurns((t) => [...t, turn])
+    setBusy(false)
+  }
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      <DropZone onFiles={setFiles} accept=".pdf" multiple={false} compact={Boolean(file)} />
+      {file && (
+        <p className="truncate font-medium">
+          {file.name}
+          {pages && <span className="ml-2 font-mono text-xs font-normal text-ink-2">{pages.length} pages</span>}
+        </p>
+      )}
+      {status && <p role="status" className="text-sm text-ink-2">{status}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
+
+      {pages && (
+        <>
+          {aiAvailable && (
+            <label className="flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={useAi}
+                className="mt-1"
+                onChange={(e) => {
+                  setUseAi(e.target.checked)
+                  if (!e.target.checked) closeSession()
+                }}
+              />
+              <span>
+                Write answers with the AI model on the Quire server
+                <span className="block text-xs text-ink-2">
+                  Sends the document’s text (not the file) to the server. It is deleted when you leave this page, or after a day.
+                </span>
+              </span>
+            </label>
+          )}
+          <ol className="space-y-6" aria-live="polite">
+            {turns.map((t, i) => (
+              <li key={i} className="space-y-2">
+                <p className="font-display text-xl">{t.question}</p>
+                {t.error && <p className="text-sm text-danger">{t.error}</p>}
+                {t.answer && <p className="whitespace-pre-line">{t.answer}</p>}
+                {!t.answer && !t.error && (
+                  <p className="text-sm text-ink-2">
+                    {t.sources.length ? 'These passages match best:' : 'None of these words appear in the document. Try other words.'}
+                  </p>
+                )}
+                {t.sources.length > 0 && (
+                  <ul className="space-y-2">
+                    {t.sources.map((s, k) => (
+                      <li key={k} className="rounded-md border border-rule bg-sheet p-3 text-sm">
+                        <span className="mr-2 font-mono text-xs text-ink-2">p. {s.page}</span>
+                        {s.text}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ol>
+          <form onSubmit={ask} className="flex items-center gap-3 rounded-full border border-rule bg-sheet px-4 py-2">
+            <label htmlFor="question" className="sr-only">Your question</label>
+            <input
+              id="question"
+              value={question}
+              maxLength={2000}
+              autoComplete="off"
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder={useAi ? 'Ask about this document' : 'Search this document with a question or keywords'}
+              className="min-w-0 flex-1 bg-transparent py-1 outline-none"
+            />
+            <button disabled={busy || !question.trim()} className="rounded-full bg-ink px-4 py-1.5 text-sm text-paper disabled:opacity-40">
+              {busy ? 'Thinking…' : useAi ? 'Ask' : 'Find'}
+            </button>
+          </form>
+        </>
+      )}
+      <PrivacyBadge local={!useAi} />
+    </div>
+  )
+}
