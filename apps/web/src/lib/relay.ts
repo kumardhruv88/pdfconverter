@@ -65,10 +65,16 @@ export async function openRelay() {
       let after = 0
       let misses = 0
       while (!stop.signal.aborted) {
-        let res: Response
+        let sealed: ArrayBuffer
+        let number: number
         try {
-          res = await call(`/${made.id}/next?after=${after}`, made.read_token, { signal: stop.signal })
+          const res = await call(`/${made.id}/next?after=${after}`, made.read_token, { signal: stop.signal })
+          sealed = await res.arrayBuffer().catch(() => {
+            throw new JobError('CONNECTION_LOST') // cut off halfway
+          })
           misses = 0
+          if (res.status === 204) continue
+          number = Number(res.headers.get('X-Page-Number'))
         } catch (e) {
           if (stop.signal.aborted) return
           // a dropped long poll is normal on flaky networks: try again before giving up
@@ -76,9 +82,8 @@ export async function openRelay() {
           await new Promise((r) => setTimeout(r, 1000 * misses))
           continue
         }
-        if (res.status === 204) continue
-        const number = Number(res.headers.get('X-Page-Number'))
-        const bytes = await unseal(new Uint8Array(await res.arrayBuffer()), key)
+        const bytes = await unseal(new Uint8Array(sealed), key)
+        if (stop.signal.aborted) return
         after = number
         onPicture(bytes, number)
       }

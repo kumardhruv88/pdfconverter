@@ -5,6 +5,7 @@ import qrcode from 'qrcode-generator'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '@/i18n'
 import { ERRORS } from '@/lib/errors'
+import { focusSoon } from '@/lib/focus'
 import { openRelay, type Relay } from '@/lib/relay'
 
 /** Shows a QR code. Pictures taken with the phone that scans it arrive here. */
@@ -18,26 +19,40 @@ export function PhoneLink({ onPicture }: { onPicture: (file: File) => void }) {
   useEffect(() => {
     deliver.current = onPicture
   }, [onPicture])
-  useEffect(() => () => relay.current?.close(), [])
+  const gone = useRef(false)
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
+      relay.current?.close()
+    }
+  }, [])
 
   function stop() {
     relay.current?.close()
     relay.current = null
     setAddress('')
+    focusSoon(panel.current, 'button')
   }
 
   async function start() {
     setMessage('')
     setCount(0)
+    let r: Relay | undefined
     try {
-      const r = await openRelay()
+      r = await openRelay()
+      if (gone.current) return r.close()
       relay.current = r
       setAddress(`${window.location.origin}/scan/${r.hash}`)
+      focusSoon(panel.current, 'button')
       await r.listen((bytes, number) => {
         setCount((c) => c + 1)
         deliver.current(new File([bytes as BlobPart], `phone-${number}.jpg`, { type: 'image/jpeg' }))
       })
     } catch (e) {
+      r?.close()
+      if (gone.current) return
       const code = (e as { code?: string }).code ?? ''
       setMessage(code === 'NOT_FOUND' ? 'The connection expired. Start it again to add more pages.' : (ERRORS[code] ?? 'Could not connect to the phone.'))
       relay.current = null
@@ -45,7 +60,9 @@ export function PhoneLink({ onPicture }: { onPicture: (file: File) => void }) {
     }
   }
 
-  if (!address) {
+  return <div ref={panel} tabIndex={-1}>{address ? connected() : offer()}</div>
+
+  function offer() {
     return (
       <div className="space-y-1">
         <button onClick={() => void start()} className="flex w-full items-center justify-center gap-2 rounded-full border border-rule py-2 hover:border-ink-2">
@@ -55,6 +72,7 @@ export function PhoneLink({ onPicture }: { onPicture: (file: File) => void }) {
       </div>
     )
   }
+  function connected() {
   const local = /^(localhost|127\.|\[::1\])/.test(window.location.hostname)
   return (
     <section aria-label={tr('Phone connection')} className="flex flex-wrap gap-5 rounded-[10px] border border-rule bg-sheet p-4">
@@ -68,6 +86,7 @@ export function PhoneLink({ onPicture }: { onPicture: (file: File) => void }) {
       </div>
     </section>
   )
+  }
 }
 
 function QrCode({ text }: { text: string }) {
