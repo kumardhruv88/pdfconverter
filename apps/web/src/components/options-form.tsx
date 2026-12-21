@@ -3,14 +3,14 @@
 import { OCR_LANGUAGES } from '@/lib/languages'
 import type { Field } from '@/lib/schema-form'
 
-type Props = { fields: Field[]; values: Record<string, unknown>; onChange: (key: string, value: unknown) => void }
+type Props = { fields: Field[]; values: Record<string, unknown>; onChange: (key: string, value: unknown) => void; idPrefix?: string }
 
-export function OptionsForm({ fields, values, onChange }: Props) {
+export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Props) {
   if (!fields.length) return <p className="text-sm text-ink-2">No options for this tool.</p>
   return (
     <div className="space-y-5">
       {fields.map((f) => {
-        const id = `opt-${f.key}`
+        const id = `${idPrefix}-${f.key}`
         const v = values[f.key]
         if (f.kind === 'choice') {
           return (

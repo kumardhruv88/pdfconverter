@@ -52,6 +52,8 @@ export function questionsFor(steps: Step[]): Question[] {
     return fieldsFor(tool.options)
       .filter((field) => {
         const value = s.options[field.key]
+        // "redact this" without saying what: ask
+        if (tool.id === 'redact' && field.key === 'terms') return !s.options.terms && !s.options.regex
         const blank = value === undefined || value === ''
         return value === PROMPT || (blank && 'required' in field && field.required && !field.default)
       })

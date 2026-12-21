@@ -36,6 +36,11 @@ it('asks for passwords and never saves them', () => {
   expect(questionsFor(steps).filter((q) => q.field.key === 'password')).toEqual([])
 })
 
+it('asks what to redact when nobody said', () => {
+  expect(questionsFor([step('redact')]).map((q) => q.field.key)).toEqual(['terms'])
+  expect(questionsFor([step('redact', { terms: ['x'] })])).toEqual([])
+})
+
 it('ignores damaged storage', () => {
   expect(loadWorkflows({ getItem: () => '{oops' })).toEqual([])
   expect(loadWorkflows({ getItem: () => '[{"id":"1","name":"x","steps":[{"tool":"gone"}]}, null]' })).toEqual([])
