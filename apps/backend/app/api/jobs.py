@@ -145,8 +145,10 @@ async def create_job(
         raise err(429, "RATE_LIMITED", headers={"Retry-After": str(reset)})
 
     reg_tool = load_registry().get(tool)
-    if reg_tool is None or reg_tool.runtime == "client" or not server_ready(tool, s.allow_copyleft):
-        raise err(422, "VALIDATION_ERROR", f"'{tool}' is not available on this server")
+    if reg_tool is None or reg_tool.runtime == "client":
+        raise err(422, "VALIDATION_ERROR", f"'{tool}' is not a server tool")
+    if not server_ready(tool, s.allow_copyleft):
+        raise err(503, "ENGINE_UNAVAILABLE", f"'{tool}' is not available on this server")
     try:
         opts = json.loads(options)
         assert isinstance(opts, dict)
