@@ -1361,12 +1361,41 @@
         "additionalProperties": false,
         "properties": {
           "target": {
-            "type": "string",
-            "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+            "enum": [
+              "en",
+              "hi",
+              "es",
+              "fr",
+              "de",
+              "pt",
+              "it",
+              "nl",
+              "ru",
+              "ar",
+              "ur",
+              "bn",
+              "ta",
+              "te",
+              "mr",
+              "ja",
+              "ko",
+              "zh"
+            ],
+            "default": "en",
+            "title": "Translate into",
+            "x-ui": "language"
           },
-          "source": {
-            "type": "string",
-            "default": "auto"
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]{3,8}$"
+            },
+            "maxItems": 4,
+            "default": [
+              "eng"
+            ],
+            "x-ui": "languages"
           }
         },
         "required": [

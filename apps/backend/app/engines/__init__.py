@@ -16,6 +16,7 @@ from app.engines.pikepdf_engines import (
     PikepdfUnlock,
 )
 from app.engines.redact import PyMuPdfRedact
+from app.engines.translate import LlmTranslate
 
 _office = LibreOfficeConvert()
 
@@ -35,6 +36,7 @@ TOOL_ENGINES: dict[str, list[Engine]] = {
     "pdf-to-pdfa": [PdfA()],
     "html-to-pdf": [WeasyPrintHtml()],
     "redact": [PyMuPdfRedact()],
+    "translate": [LlmTranslate()],
     "pdf-to-jpg": [PikepdfExtractImages()],  # extract mode only; page rendering is client-side
 }
 

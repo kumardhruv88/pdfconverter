@@ -75,6 +75,7 @@ NEEDS_DECRYPTED = {
     "pdf-to-markdown",
     "pdf-to-pdfa",
     "redact",
+    "translate",
 }
 
 

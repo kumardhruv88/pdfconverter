@@ -38,6 +38,8 @@ FINAL_ERRORS = {
     "URL_FORBIDDEN",
     "URL_UNREACHABLE",
     "NOTHING_TO_REDACT",
+    "TOO_MANY_PAGES",
+    "TRANSLATION_FAILED",
 }
 
 TIMEOUTS = {"pdf": 120, "office": 180, "ocr": 600, "render": 60, "ai": 900}
@@ -100,6 +102,8 @@ def execute(
         out_size = sum(a.size for a in artifacts)
         job = store.get(job_id)
         meta = {**(job.meta if job else {}), "output_size": out_size, "engine": used}
+        if "untranslated" in ctx.extra:
+            meta["untranslated"] = ctx.extra["untranslated"]
         store.update(
             job_id,
             status="succeeded",
