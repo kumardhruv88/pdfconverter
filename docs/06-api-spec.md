@@ -61,7 +61,20 @@ Sent with `Content-Disposition: attachment`. A **job capability token** is requi
 ### `DELETE /jobs/{id}` — delete now
 Removes the job's files immediately (204). The web app calls this automatically right after it downloads the results into the browser.
 
-## Workflows (signed in)
+## Scan relay (phone to desktop)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/scan/sessions` | → `{id, add_token, read_token, expires_in}` |
+| POST | `/scan/sessions/{id}/pages` | Encrypted bytes as the body, `X-Scan-Token: add_token` → `{page}` |
+| GET | `/scan/sessions/{id}/next?after=n` | `X-Scan-Token: read_token`. Waits up to 20 s for page n+1: 200 with `X-Page-Number`, or 204. Pages up to n are deleted |
+| DELETE | `/scan/sessions/{id}` | Ends the session |
+
+In memory only: 10 minutes, 50 pages, 6 MB per page, 48 MB for the whole server.
+
+## Workflows (signed in) — not built
+
+Today workflows live in the browser, with export and import as a JSON file.
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -90,7 +103,7 @@ Limits: 500 pages and 1.5 million characters. Saved workflows live in the browse
 
 ## Ops
 
-`GET /healthz` (liveness), `GET /readyz` (Valkey, Postgres and the engines are reachable), `GET /metrics` (Prometheus, internal network only).
+`GET /healthz` (liveness), `GET /readyz` (Valkey, Postgres and the engines are reachable), `GET /metrics` (guard decisions in Prometheus format; 404 unless `QUIRE_METRICS_TOKEN` is set and sent as a bearer token).
 
 ## Error codes
 
@@ -117,5 +130,6 @@ Limits: 500 pages and 1.5 million characters. Saved workflows live in the browse
 | `GUARDRAIL_BLOCKED` | 422 | An AI request was blocked; `details.reason` |
 | `URL_FORBIDDEN` | 422, or a failed job | SSRF guard rejected the URL |
 | `URL_UNREACHABLE` | failed job | The page did not load, or is not HTML |
-| `ENGINE_UNAVAILABLE` | 500 | The tool's engine isn't installed on this server |
+| `TRANSLATION_FAILED` | failed job | The model's output failed the checks for too much of the text |
+| `ENGINE_UNAVAILABLE` | 503, or a failed job | The tool's engine isn't installed on this server |
 | `NO_IMAGES` | 500 | PDF to JPG (extract mode) found no embedded images |
