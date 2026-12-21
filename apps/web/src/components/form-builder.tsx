@@ -3,6 +3,7 @@
 import type { NewField } from '@quire/pdf-client/forms'
 import { Sparkles, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n'
 import { findFormFields } from '@/lib/pdfjs'
 import { Movable, PageStage } from './page-stage'
 
@@ -21,6 +22,7 @@ const input = 'w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm o
 
 /** Turns a flat PDF into a fillable one. Fields can be found automatically, then checked by the person. */
 export function FormBuilder({ file, onLocked, onChange }: { file: File; onLocked: (file: File) => void; onChange: (fields: NewField[]) => void }) {
+  const { t: tr } = useT()
   const [fields, setFields] = useState<Draft[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const [status, setStatus] = useState('')
@@ -68,7 +70,7 @@ export function FormBuilder({ file, onLocked, onChange }: { file: File; onLocked
           toolbar={({ page }) => (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <button className={chip} disabled={busy} onClick={() => void detect()}>
-                <Sparkles aria-hidden size={14} /> Find fields
+                <Sparkles aria-hidden size={14} /> {tr('Find fields')}
               </button>
               {KINDS.map((k) => (
                 <button
@@ -80,11 +82,11 @@ export function FormBuilder({ file, onLocked, onChange }: { file: File; onLocked
                     )
                   }
                 >
-                  + {k.label}
+                  + {tr(k.label)}
                 </button>
               ))}
               <span role="status" className="basis-full text-xs text-ink-2">
-                {status || 'Everything happens on your device.'}
+                {tr(status || 'Everything happens on your device.')}
               </span>
             </div>
           )}
@@ -95,7 +97,7 @@ export function FormBuilder({ file, onLocked, onChange }: { file: File; onLocked
                 <Movable
                   key={f.id}
                   box={f}
-                  label={`${labelOf(f.kind)} field ${f.name}`}
+                  label={`${tr(labelOf(f.kind))}: ${f.name}`}
                   selected={f.id === selected}
                   className="border border-accent bg-accent/15"
                   onSelect={() => setSelected(f.id)}
@@ -112,35 +114,35 @@ export function FormBuilder({ file, onLocked, onChange }: { file: File; onLocked
 
       <div className="space-y-4 text-sm">
         {current ? (
-          <section aria-label="Selected field" className="space-y-3 rounded-[10px] border border-rule bg-sheet p-4">
+          <section aria-label={tr('Selected field')} className="space-y-3 rounded-[10px] border border-rule bg-sheet p-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-medium">{labelOf(current.kind)}</h3>
-              <button aria-label="Remove this field" onClick={() => remove(current.id)} className="p-1 text-ink-2 hover:text-danger"><X size={16} /></button>
+              <h3 className="font-medium">{tr(labelOf(current.kind))}</h3>
+              <button aria-label={tr('Remove this field')} onClick={() => remove(current.id)} className="p-1 text-ink-2 hover:text-danger"><X size={16} /></button>
             </div>
             <div>
-              <label htmlFor="field-name" className="mb-1 block font-medium">Name</label>
+              <label htmlFor="field-name" className="mb-1 block font-medium">{tr('Name')}</label>
               <input id="field-name" maxLength={80} value={current.name} onChange={(e) => patch(current.id, { name: e.target.value })} className={input} />
             </div>
             {current.kind === 'choice' && (
               <div>
-                <label htmlFor="field-choices" className="mb-1 block font-medium">Choices, one per line</label>
+                <label htmlFor="field-choices" className="mb-1 block font-medium">{tr('Choices, one per line')}</label>
                 <textarea id="field-choices" rows={4} value={current.choices} onChange={(e) => patch(current.id, { choices: e.target.value })} className={input} />
               </div>
             )}
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={Boolean(current.required)} onChange={(e) => patch(current.id, { required: e.target.checked })} /> Must be filled in
+              <input type="checkbox" checked={Boolean(current.required)} onChange={(e) => patch(current.id, { required: e.target.checked })} /> {tr('Must be filled in')}
             </label>
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={Boolean(current.border)} onChange={(e) => patch(current.id, { border: e.target.checked })} /> Draw a border
+              <input type="checkbox" checked={Boolean(current.border)} onChange={(e) => patch(current.id, { border: e.target.checked })} /> {tr('Draw a border')}
             </label>
           </section>
         ) : (
-          <p className="text-ink-2">Select a field to name it.</p>
+          <p className="text-ink-2">{tr('Select a field to name it.')}</p>
         )}
         {fields.length > 0 && (
           <p className="text-ink-2">
-            {fields.length} {fields.length === 1 ? 'field' : 'fields'}{' '}
-            <button className="ml-2 underline hover:text-danger" onClick={() => { setFields([]); setSelected(null) }}>Remove all</button>
+            {tr('Fields: {n}', { n: fields.length })}{' '}
+            <button className="ml-2 underline hover:text-danger" onClick={() => { setFields([]); setSelected(null) }}>{tr('Remove all')}</button>
           </p>
         )}
       </div>

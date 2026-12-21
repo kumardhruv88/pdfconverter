@@ -5,6 +5,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useT } from '@/i18n'
 import type { Box } from '@/lib/boxes'
 import { cssFont, readImage, type PlacedItem } from '@/lib/overlay-prep'
 import { Movable, PageStage, pointIn, type StageInfo } from './page-stage'
@@ -27,6 +28,7 @@ const nameOf = (it: PlacedItem) =>
 
 /** Place things on top of a PDF page. Edit has shapes and a pen; Sign has signatures and dates. */
 export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
+  const { t: tr } = useT()
   const [items, setItems] = useState<PlacedItem[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const [pen, setPen] = useState(false)
@@ -88,14 +90,14 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
       onLocked={onLocked}
       toolbar={(info) => (
         <div className="space-y-3">
-          <div role="group" aria-label="Add to the page" className="flex flex-wrap gap-2">
+          <div role="group" aria-label={tr('Add to the page')} className="flex flex-wrap gap-2">
             {kind === 'sign' && <Tool icon={PenLine} label="Signature" on={signing} onClick={() => setSigning(!signing)} />}
             <Tool icon={Type} label="Text" onClick={() => addText(info, kind === 'sign' ? 'Full name' : 'Text')} />
             {kind === 'sign' && <Tool icon={Calendar} label="Date" onClick={() => addText(info, new Date().toLocaleDateString())} />}
             {kind === 'edit' && (
               <>
                 <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-rule px-3 py-1.5 text-sm focus-within:outline focus-within:outline-2 focus-within:outline-accent hover:border-ink-2">
-                  <ImagePlus aria-hidden size={14} /> Picture
+                  <ImagePlus aria-hidden size={14} /> {tr('Picture')}
                   <input
                     type="file"
                     accept="image/*"
@@ -132,15 +134,15 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
               }}
             />
           )}
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          {pen && <p className="text-sm text-ink-2">Draw on the page. Press Pen again when you’re done.</p>}
+          {error && <p role="alert" className="text-sm text-danger">{tr(error)}</p>}
+          {pen && <p className="text-sm text-ink-2">{tr('Draw on the page. Press Pen again when you’re done.')}</p>}
           {current && current.page === info.page && (
             <Properties item={current} onChange={(change) => patch(current.id, change)} onDelete={() => remove(current.id)} />
           )}
           <p className="text-xs text-ink-2">
             {kind === 'edit'
-              ? 'White-out only covers. The text below stays in the file: use Redact to remove it.'
-              : 'This is what people see. Add a digital signature in the options to show if the file is changed later.'}
+              ? tr('White-out only covers. The text below stays in the file: use Redact to remove it.')
+              : tr('This is what people see. Add a digital signature in the options to show if the file is changed later.')}
           </p>
         </div>
       )}
@@ -179,7 +181,7 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
               <Movable
                 key={it.id}
                 box={it}
-                label={it.type === 'text' ? `Text: ${it.text}` : nameOf(it)}
+                label={it.type === 'text' ? `${tr('Text')}: ${it.text}` : tr(nameOf(it))}
                 selected={it.id === selected}
                 resizable={it.type !== 'text'}
                 ratio={it.type === 'image' ? it.w / it.h : undefined}
@@ -197,6 +199,7 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
 }
 
 function Tool({ icon: Icon, label, on, disabled, onClick }: { icon: LucideIcon; label: string; on?: boolean; disabled?: boolean; onClick: () => void }) {
+  const { t: tr } = useT()
   return (
     <button
       aria-pressed={on}
@@ -204,7 +207,7 @@ function Tool({ icon: Icon, label, on, disabled, onClick }: { icon: LucideIcon; 
       onClick={onClick}
       className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm disabled:opacity-40 ${on ? 'border-ink bg-ink text-paper' : 'border-rule hover:border-ink-2'}`}
     >
-      <Icon aria-hidden size={14} /> {label}
+      <Icon aria-hidden size={14} /> {tr(label)}
     </button>
   )
 }
@@ -267,16 +270,17 @@ function Drawing({ it, W, H }: { it: PlacedItem; W: number; H: number }) {
 }
 
 function Properties({ item, onChange, onDelete }: { item: PlacedItem; onChange: (change: object) => void; onDelete: () => void }) {
+  const { t: tr } = useT()
   const field = 'rounded-md border border-rule bg-paper px-2 py-1 text-sm'
   const row = 'flex items-center gap-2'
   const resized = (text: string, size: number) => ({ text, size, ...textSize(text, size, item.pageW, item.pageH) })
   const between = (v: string, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number(v) || lo))
   return (
-    <div role="group" aria-label={`${nameOf(item)} settings`} className="flex flex-wrap items-center gap-3 rounded-[10px] border border-rule bg-sheet p-3 text-sm">
+    <div role="group" aria-label={tr('{name} settings', { name: tr(nameOf(item)) })} className="flex flex-wrap items-center gap-3 rounded-[10px] border border-rule bg-sheet p-3 text-sm">
       {item.type === 'text' && (
         <>
           <textarea
-            aria-label="Text"
+            aria-label={tr('Text')}
             rows={2}
             maxLength={2000}
             value={item.text}
@@ -284,45 +288,45 @@ function Properties({ item, onChange, onDelete }: { item: PlacedItem; onChange: 
             className={`${field} basis-full`}
           />
           <label className={row}>
-            Size
+            {tr('Size')}
             <input type="number" min={6} max={144} value={item.size} className={`${field} w-20`} onChange={(e) => onChange(resized(item.text, between(e.target.value, 6, 144)))} />
           </label>
           <label className={row}>
-            Font
+            {tr('Font')}
             <select value={item.font} onChange={(e) => onChange({ font: e.target.value })} className={field}>
-              <option value="sans">Sans</option>
-              <option value="serif">Serif</option>
-              <option value="mono">Mono</option>
+              <option value="sans">{tr('Sans')}</option>
+              <option value="serif">{tr('Serif')}</option>
+              <option value="mono">{tr('Mono')}</option>
             </select>
           </label>
           <label className={row}>
-            <input type="checkbox" checked={Boolean(item.bold)} onChange={(e) => onChange({ bold: e.target.checked })} /> Bold
+            <input type="checkbox" checked={Boolean(item.bold)} onChange={(e) => onChange({ bold: e.target.checked })} /> {tr('Bold')}
           </label>
         </>
       )}
       {'color' in item && item.color && (
         <label className={row}>
-          Colour
+          {tr('Colour')}
           <input type="color" value={item.color} onChange={(e) => onChange({ color: e.target.value })} className="h-7 w-10" />
         </label>
       )}
       {'stroke' in item && (
         <label className={row}>
-          Thickness
+          {tr('Thickness')}
           <input type="number" min={0.5} max={20} step={0.5} value={item.stroke} className={`${field} w-20`} onChange={(e) => onChange({ stroke: between(e.target.value, 0.5, 20) })} />
         </label>
       )}
       {(item.type === 'rect' || item.type === 'ellipse') && (
         <label className={row}>
-          <input type="checkbox" checked={Boolean(item.fill)} onChange={(e) => onChange({ fill: e.target.checked })} /> Filled
+          <input type="checkbox" checked={Boolean(item.fill)} onChange={(e) => onChange({ fill: e.target.checked })} /> {tr('Filled')}
         </label>
       )}
       {(item.type === 'line' || item.type === 'arrow') && (
-        <button className={field} onClick={() => onChange({ flip: !item.flip })}>Flip</button>
+        <button className={field} onClick={() => onChange({ flip: !item.flip })}>{tr('Flip')}</button>
       )}
-      {item.type === 'arrow' && <button className={field} onClick={() => onChange({ reverse: !item.reverse })}>Reverse</button>}
+      {item.type === 'arrow' && <button className={field} onClick={() => onChange({ reverse: !item.reverse })}>{tr('Reverse')}</button>}
       <button onClick={onDelete} className="ml-auto flex items-center gap-1 text-danger">
-        <Trash2 aria-hidden size={14} /> Remove
+        <Trash2 aria-hidden size={14} /> {tr('Remove')}
       </button>
     </div>
   )

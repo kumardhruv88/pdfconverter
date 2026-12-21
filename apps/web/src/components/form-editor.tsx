@@ -2,6 +2,7 @@
 
 import type { FormInfo, FormValues, NewField } from '@quire/pdf-client/forms'
 import { useCallback, useEffect, useState } from 'react'
+import { useT } from '@/i18n'
 import { readForm } from '@/lib/pdf-runner'
 import { FormBuilder } from './form-builder'
 import { PageStage } from './page-stage'
@@ -15,6 +16,7 @@ const readable = (name: string) => name.replace(/\[\d+\]/g, '').replace(/[._]+/g
 
 /** Lists the fields of a PDF form next to a preview of the page. */
 export function FormEditor({ file, onLocked, onChange }: Props) {
+  const { t: tr } = useT()
   const [form, setForm] = useState<FormInfo | null>(null)
   const [values, setValues] = useState<FormValues>({})
   const [error, setError] = useState('')
@@ -47,9 +49,9 @@ export function FormEditor({ file, onLocked, onChange }: Props) {
   const tab = (on: boolean) => `rounded-full border px-3 py-1 text-sm ${on ? 'border-ink bg-ink text-paper' : 'border-rule hover:border-ink-2'}`
   return (
     <div className="space-y-4">
-      <div role="group" aria-label="What to do" className="flex gap-2">
-        <button aria-pressed={!adding} className={tab(!adding)} onClick={() => setMode('fill')}>Fill in</button>
-        <button aria-pressed={adding} className={tab(adding)} onClick={() => setMode('add')}>Add fields</button>
+      <div role="group" aria-label={tr('What to do')} className="flex gap-2">
+        <button aria-pressed={!adding} className={tab(!adding)} onClick={() => setMode('fill')}>{tr('Fill in')}</button>
+        <button aria-pressed={adding} className={tab(adding)} onClick={() => setMode('add')}>{tr('Add fields')}</button>
       </div>
       {adding ? <FormBuilder file={file} onLocked={onLocked} onChange={onFields} /> : fill()}
     </div>
@@ -60,15 +62,15 @@ export function FormEditor({ file, onLocked, onChange }: Props) {
     <div className="grid gap-6 xl:grid-cols-2">
       <div className="min-w-0"><PageStage file={file} onLocked={onLocked}>{() => null}</PageStage></div>
       <div className="space-y-4">
-        {error && <p role="alert" className="text-danger">{error}</p>}
-        {form?.signed && <p className="text-sm text-warn">This document is digitally signed. Changing it makes the signature invalid.</p>}
+        {error && <p role="alert" className="text-danger">{tr(error)}</p>}
+        {form?.signed && <p className="text-sm text-warn">{tr('This document is digitally signed. Changing it makes the signature invalid.')}</p>}
         {form && !form.fields.length && (
-          <p className="text-ink-2">This PDF has no fillable fields yet. Choose “Add fields” to make some, or use Edit PDF to write on the page.</p>
+          <p className="text-ink-2">{tr('This PDF has no fillable fields yet. Choose “Add fields” to make some, or use Edit PDF to write on the page.')}</p>
         )}
         {form?.fields.map((f, i) => {
           const id = `field-${i}`
           const value = values[f.name] ?? ''
-          const label = <>{readable(f.name)}{f.required && <span className="text-ink-2"> (required)</span>}</>
+          const label = <>{readable(f.name)}{f.required && <span className="text-ink-2"> {tr('(required)')}</span>}</>
           if (f.kind === 'checkbox') {
             return (
               <label key={f.name} className="flex items-center gap-3 text-sm">
@@ -85,7 +87,7 @@ export function FormEditor({ file, onLocked, onChange }: Props) {
                 <input id={id} autoComplete="off" maxLength={f.maxLength} value={String(value)} onChange={(e) => set(f.name, e.target.value)} className={input} />
               ) : (
                 <select id={id} value={String(value)} onChange={(e) => set(f.name, e.target.value)} className={input}>
-                  <option value="">Not chosen</option>
+                  <option value="">{tr('Not chosen')}</option>
                   {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
                 </select>
               )}

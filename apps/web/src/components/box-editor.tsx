@@ -2,6 +2,7 @@
 
 import { Scan, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n'
 import { boxBetween, MIN_SIDE, type Box } from '@/lib/boxes'
 import { Movable, PageStage, pointIn } from './page-stage'
 
@@ -13,6 +14,7 @@ const place = (b: Box) => ({ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width:
 
 /** Crop: one area to keep. The page range in the options decides which pages get it. */
 export function CropEditor({ file, onLocked, onChange }: Common & { onChange: (box: Box) => void }) {
+  const { t: tr } = useT()
   const [box, setBox] = useState(START)
   const [note, setNote] = useState('')
   useEffect(() => onChange(box), [box, onChange])
@@ -31,12 +33,12 @@ export function CropEditor({ file, onLocked, onChange }: Common & { onChange: (b
               setNote(found ? '' : 'This page is blank.')
             }}
           >
-            <Scan aria-hidden size={14} /> Detect margins
+            <Scan aria-hidden size={14} /> {tr('Detect margins')}
           </button>
-          <button className={chip} onClick={() => setBox({ x: 0, y: 0, w: 1, h: 1 })}>Whole page</button>
-          <span className="text-ink-2" aria-live="polite">{note}</span>
+          <button className={chip} onClick={() => setBox({ x: 0, y: 0, w: 1, h: 1 })}>{tr('Whole page')}</button>
+          <span className="text-ink-2" aria-live="polite">{tr(note)}</span>
           <p className="basis-full text-xs text-ink-2">
-            Cropping hides the edges but keeps them in the file. To remove private content for good, use Redact.
+            {tr('Cropping hides the edges but keeps them in the file. To remove private content for good, use Redact.')}
           </p>
         </div>
       )}
@@ -44,7 +46,7 @@ export function CropEditor({ file, onLocked, onChange }: Common & { onChange: (b
       {() => (
         <div data-stage className="absolute inset-0 overflow-hidden">
           <div aria-hidden className="pointer-events-none absolute" style={{ ...place(box), boxShadow: '0 0 0 9999px rgb(0 0 0 / 0.45)' }} />
-          <Movable box={box} label="Area to keep" selected onChange={setBox} />
+          <Movable box={box} label={tr('Area to keep')} selected onChange={setBox} />
         </div>
       )}
     </PageStage>
@@ -55,6 +57,7 @@ export type PageBox = Box & { page: number }
 
 /** Redact: draw as many boxes as needed on any page. */
 export function RedactEditor({ file, onLocked, onChange }: Common & { onChange: (boxes: PageBox[]) => void }) {
+  const { t: tr } = useT()
   const [boxes, setBoxes] = useState<(PageBox & { id: number })[]>([])
   const [draft, setDraft] = useState<{ from: [number, number]; to: [number, number] } | null>(null)
   useEffect(() => onChange(boxes.map(({ id: _id, ...b }) => b)), [boxes, onChange])
@@ -68,9 +71,9 @@ export function RedactEditor({ file, onLocked, onChange }: Common & { onChange: 
       onLocked={onLocked}
       toolbar={({ page }) => (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <button className={chip} onClick={() => add({ page, x: 0.35, y: 0.45, w: 0.3, h: 0.05 })}>Add a box</button>
+          <button className={chip} onClick={() => add({ page, x: 0.35, y: 0.45, w: 0.3, h: 0.05 })}>{tr('Add a box')}</button>
           <span className="text-ink-2">
-            Drag on the page to black out an area{boxes.length ? ` · ${boxes.length} marked` : ''}. Words to remove go in the options.
+            {tr('Drag on the page to black out an area. Words to remove go in the options.')} {boxes.length > 0 && tr('Marked: {n}.', { n: boxes.length })}
           </span>
         </div>
       )}
@@ -96,13 +99,13 @@ export function RedactEditor({ file, onLocked, onChange }: Common & { onChange: 
             <Movable
               key={b.id}
               box={b}
-              label="Area to black out"
+              label={tr('Area to black out')}
               className="bg-black/70"
               onChange={(n) => setBoxes((l) => l.map((o) => (o.id === b.id ? { ...o, x: n.x, y: n.y, w: n.w, h: n.h } : o)))}
               onDelete={() => remove(b.id)}
             >
               <button
-                aria-label="Remove this box"
+                aria-label={tr('Remove this box')}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => remove(b.id)}
                 className="absolute -right-2 -top-2 rounded-full bg-danger p-0.5 text-white"

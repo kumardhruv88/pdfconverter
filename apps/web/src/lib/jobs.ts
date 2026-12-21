@@ -19,7 +19,7 @@ type Done = { artifacts: { name: string; mime: string; url: string }[]; meta?: {
 export type ServerOutput = Output & { note?: string }
 
 /** Said next to the result when a simpler fallback engine did the work. */
-const ENGINE_NOTES: Record<string, string> = {
+export const ENGINE_NOTES: Record<string, string> = {
   'llm-translate': 'Translated by an AI model. Have someone check it before you rely on it.',
   'libreoffice-pdf-to-docx': 'Converted in basic mode: the text is editable, but the layout may differ from the PDF.',
 }
@@ -77,7 +77,7 @@ export async function runServerTool(
   onProgress(1, 'Downloading')
   const left = done.meta?.untranslated
   const note = left
-    ? `${left} ${left === 1 ? 'piece' : 'pieces'} of text could not be translated reliably and stayed in the original language.`
+    ? `Text blocks that could not be translated reliably and stayed in the original language: ${left}.`
     : ENGINE_NOTES[done.meta?.engine ?? '']
   const outputs = await Promise.all(
     done.artifacts.map(async (a) => {

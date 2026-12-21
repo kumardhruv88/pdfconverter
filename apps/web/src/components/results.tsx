@@ -31,7 +31,7 @@ export function Results({ outputs, zipName }: { outputs: ServerOutput[]; zipName
           <Download aria-hidden size={16} /> {t('Download all ({n} files, .zip)', { n: outputs.length })}
         </button>
       )}
-      {outputs[0]?.note && <p className="text-sm text-ink-2">{outputs[0].note}</p>}
+      {outputs[0]?.note && <p className="text-sm text-ink-2">{t(outputs[0].note)}</p>}
       <ul className="space-y-2">
         {outputs.map((o, i) => (
           <li key={i}>

@@ -147,7 +147,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <section aria-label="Files" className="space-y-3">
+      <section aria-label={tr('Files')} className="space-y-3">
         {waiting[0] && (
           <PasswordPrompt
             key={`${waiting[0].name}-${waiting.length}`}
@@ -234,7 +234,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         )}
       </section>
 
-      <aside aria-label="Options" className="space-y-5 rounded-[10px] border border-rule bg-sheet p-5 lg:sticky lg:top-6 lg:self-start">
+      <aside aria-label={tr('Options')} className="space-y-5 rounded-[10px] border border-rule bg-sheet p-5 lg:sticky lg:top-6 lg:self-start">
         <OptionsForm fields={fields} values={values} onChange={(k, v) => setValues((s) => ({ ...s, [k]: v }))} />
         {tool.id === 'sign' && files.length > 0 && <CertificatePanel onChange={setCertificate} />}
         {tool.id === 'summarize' && aiAvailable && (
@@ -273,7 +273,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
       </aside>
 
       {outputs.length > 0 && (
-        <section aria-label="Result" className="animate-settle space-y-4 lg:col-span-2">
+        <section aria-label={tr('Result')} className="animate-settle space-y-4 lg:col-span-2">
           <h2 className="font-display text-3xl">{tr('Done.')}</h2>
           {warning && <p role="alert" className="text-danger">{warning}</p>}
           {sealed && <p className="text-sm text-ink-2">{tr('Digitally signed. Changing this file in any way, also with another tool here, breaks the signature.')}</p>}

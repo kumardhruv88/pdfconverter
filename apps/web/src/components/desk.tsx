@@ -58,7 +58,7 @@ export function Desk() {
             </button>
           </div>
           {hints.length > 0 && (
-            <ul className="mt-5 space-y-1" aria-label="Noticed in this file">
+            <ul className="mt-5 space-y-1" aria-label={tr('Noticed in this file')}>
               {hints.map((h) => (
                 <li key={h.tool} className="text-sm">
                   {tr(h.why, { n: h.n ?? '' })}.{' '}

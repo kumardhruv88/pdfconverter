@@ -16,7 +16,7 @@ export function ToolLibrary({ searchable = false }: { searchable?: boolean }) {
   }, [q, tr])
 
   return (
-    <section aria-label="Tool library" className="space-y-1">
+    <section aria-label={tr('Tool library')} className="space-y-1">
       {searchable && (
         <input
           type="search"

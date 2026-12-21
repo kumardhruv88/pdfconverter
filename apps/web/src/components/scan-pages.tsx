@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useT } from '@/i18n'
 import { isConvex, WHOLE, type Point, type Quad } from '@/lib/page-quad'
 import { detectPage, photoCanvas } from '@/lib/photo'
 import { pointIn } from './page-stage'
@@ -13,6 +14,7 @@ type Page = { url: string; ratio: number; corners: Quad; found: boolean }
 
 /** The photographed pages with the sheet's corners, found automatically and movable by hand. */
 export function ScanPages({ files, onChange }: { files: File[]; onChange: (corners: (Quad | null)[]) => void }) {
+  const { t: tr } = useT()
   const [pages, setPages] = useState<Map<File, Page | 'failed'>>(new Map())
   const started = useRef(new WeakSet<File>())
 
@@ -56,18 +58,18 @@ export function ScanPages({ files, onChange }: { files: File[]; onChange: (corne
         const p = pages.get(f)
         return (
           <li key={i} className="space-y-2 rounded-[10px] border border-rule bg-sheet p-3 text-sm">
-            <p className="font-medium">Page {i + 1}</p>
-            {!p && <p className="text-ink-2">Looking for the sheet…</p>}
-            {p === 'failed' && <p role="alert" className="text-danger">This picture can’t be read. Remove it, or save it as JPG first.</p>}
+            <p className="font-medium">{tr(`Page ${i + 1}`)}</p>
+            {!p && <p className="text-ink-2">{tr('Looking for the sheet…')}</p>}
+            {p === 'failed' && <p role="alert" className="text-danger">{tr('This picture can’t be read. Remove it, or save it as JPG first.')}</p>}
             {p && p !== 'failed' && (
               <>
                 <CornerEditor page={p} number={i + 1} onChange={(c) => set(f, c)} />
                 <p className="text-xs text-ink-2">
-                  {p.corners === WHOLE ? 'Using the whole picture. ' : p.found ? 'Sheet found. Drag the corners if they are off. ' : ''}
+                  {p.corners === WHOLE ? tr('Using the whole picture.') : p.found ? tr('Sheet found. Drag the corners if they are off.') : ''}{' '}
                   {p.corners !== WHOLE ? (
-                    <button className="underline" onClick={() => set(f, WHOLE)}>Use the whole picture</button>
+                    <button className="underline" onClick={() => set(f, WHOLE)}>{tr('Use the whole picture')}</button>
                   ) : (
-                    <button className="underline" onClick={() => set(f, [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]])}>Set the corners</button>
+                    <button className="underline" onClick={() => set(f, [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]])}>{tr('Set the corners')}</button>
                   )}
                 </p>
               </>
@@ -80,6 +82,7 @@ export function ScanPages({ files, onChange }: { files: File[]; onChange: (corne
 }
 
 function CornerEditor({ page, number, onChange }: { page: Page; number: number; onChange: (corners: Quad) => void }) {
+  const { t: tr } = useT()
   const frame = useRef<HTMLDivElement>(null)
   const drag = useRef<number | null>(null)
   const { corners } = page
@@ -105,7 +108,7 @@ function CornerEditor({ page, number, onChange }: { page: Page; number: number; 
   return (
     <div ref={frame} className="relative touch-none select-none" style={{ aspectRatio: page.ratio }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL */}
-      <img src={page.url} alt={`Photo of page ${number}`} draggable={false} className="absolute inset-0 h-full w-full" />
+      <img src={page.url} alt={tr(`Photo of page ${number}`)} draggable={false} className="absolute inset-0 h-full w-full" />
       {corners !== WHOLE && (
         <>
           <svg aria-hidden viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-accent">
@@ -121,7 +124,7 @@ function CornerEditor({ page, number, onChange }: { page: Page; number: number; 
           {corners.map((c, i) => (
             <button
               key={i}
-              aria-label={`${NAMES[i]} corner of page ${number}. Arrow keys move it.`}
+              aria-label={tr(`${tr(NAMES[i]!)}, ${tr(`Page ${number}`)}. ${tr('Arrow keys move it.')}`)}
               onKeyDown={onKey(i)}
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId)

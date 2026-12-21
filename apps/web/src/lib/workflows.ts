@@ -16,6 +16,7 @@ export const typesOf = (files: { name: string; type: string }[]) => [
   ...new Set(files.flatMap((f) => typesForMime(f.type || guessMime(f.name)).slice(0, 1))),
 ]
 
+/** `{tool}` in a message stands for the name of the step's tool. */
 export type Issue = { step: number; message: string }
 
 /** Would this chain work? `input` = file types going in. */
@@ -26,13 +27,13 @@ export function checkSteps(steps: Step[], input: string[]): Issue[] {
   let locked = false
   steps.forEach((s, step) => {
     const tool = getTool(s.tool)
-    if (!tool) return void issues.push({ step, message: `Unknown tool “${s.tool}”.` })
+    if (!tool) return void issues.push({ step, message: 'Unknown tool.' })
     const add = (message: string) => issues.push({ step, message })
-    if (!canAutomate(tool)) add(`${tool.name} needs you to work on the page, so it can’t run by itself.`)
-    else if (toolStatus(tool) === 'soon') add(`${tool.name} is not built yet.`)
-    else if (toolStatus(tool) === 'needs-server') add(`${tool.name} needs the Quire server.`)
+    if (!canAutomate(tool)) add('{tool} needs you to work on the page, so it can’t run by itself.')
+    else if (toolStatus(tool) === 'soon') add('{tool} is not built yet.')
+    else if (toolStatus(tool) === 'needs-server') add('{tool} needs the Quire server.')
     if (types.length && !types.every((t) => tool.accepts.includes(t))) {
-      add(step ? `${tool.name} can’t use the result of the step before it.` : `${tool.name} can’t open this kind of file.`)
+      add(step ? '{tool} can’t use the result of the step before it.' : '{tool} can’t open this kind of file.')
     }
     if (locked && tool.id !== 'unlock') add('The file is password-protected at this point. Move Protect to the end.')
     if (tool.id === 'protect') locked = true

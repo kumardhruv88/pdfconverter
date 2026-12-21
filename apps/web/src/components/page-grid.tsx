@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Copy, FilePlus, RotateCw, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n'
 import { renderThumbnails } from '@/lib/pdfjs'
 
 export type PageItem = { key: number; source: number; rotate: number } // source: 1-based page, 0 = blank
@@ -12,6 +13,7 @@ let nextKey = 1
 
 /** Organize PDF: thumbnails with move / rotate / duplicate / delete / insert blank. All buttons, so keyboard works. */
 export function PageGrid({ file, onChange, onLocked }: Props) {
+  const { t: tr } = useT()
   const [thumbs, setThumbs] = useState<string[]>([])
   const [items, setItems] = useState<PageItem[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -46,22 +48,22 @@ export function PageGrid({ file, onChange, onLocked }: Props) {
       return l
     })
 
-  if (error) return <p role="alert" className="text-danger">{error}</p>
-  if (!items.length) return <p className="text-sm text-ink-2">Rendering pages…</p>
+  if (error) return <p role="alert" className="text-danger">{tr(error)}</p>
+  if (!items.length) return <p className="text-sm text-ink-2">{tr('Rendering pages…')}</p>
 
   return (
     <div>
-      <ol className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4" aria-label="Pages">
+      <ol className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4" aria-label={tr('Pages')}>
         {items.map((it, idx) => (
           <li key={it.key} className="animate-settle rounded-[10px] border border-rule bg-sheet p-2">
             <div className="flex h-44 items-center justify-center overflow-hidden">
               {it.source === 0 ? (
-                <div className="flex h-40 w-28 items-center justify-center border border-dashed border-rule text-xs text-ink-2">Blank</div>
+                <div className="flex h-40 w-28 items-center justify-center border border-dashed border-rule text-xs text-ink-2">{tr('Blank')}</div>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={thumbs[it.source - 1]}
-                  alt={`Page ${it.source}`}
+                  alt={tr(`Page ${it.source}`)}
                   className="max-h-40 shadow-sm transition-transform"
                   style={{ transform: `rotate(${it.rotate}deg)` }}
                 />
@@ -84,15 +86,16 @@ export function PageGrid({ file, onChange, onLocked }: Props) {
         onClick={() => update((l) => [...l, { key: nextKey++, source: 0, rotate: 0 }])}
         className="mt-4 flex items-center gap-2 rounded-full border border-rule px-3 py-1.5 text-sm hover:border-ink-2"
       >
-        <FilePlus size={14} /> Add blank page
+        <FilePlus size={14} /> {tr('Add blank page')}
       </button>
     </div>
   )
 }
 
 function Btn({ label, onClick, children, danger }: { label: string; onClick: () => void; children: React.ReactNode; danger?: boolean }) {
+  const { t: tr } = useT()
   return (
-    <button aria-label={label} title={label} onClick={onClick} className={`rounded p-1 hover:text-ink ${danger ? 'hover:text-danger' : ''}`}>
+    <button aria-label={tr(label)} title={tr(label)} onClick={onClick} className={`rounded p-1 hover:text-ink ${danger ? 'hover:text-danger' : ''}`}>
       {children}
     </button>
   )

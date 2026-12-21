@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type PointerEvent } from 'react'
+import { useT } from '@/i18n'
 import { findContent } from '@/lib/content-box'
 import { canvasBytes, readImage } from '@/lib/overlay-prep'
 
@@ -39,6 +40,7 @@ function typed(name: string): HTMLCanvasElement {
 
 /** Draw, type or upload a signature. It stays in this tab: nothing is saved or sent. */
 export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => void; onCancel: () => void }) {
+  const { t: tr } = useT()
   const [mode, setMode] = useState<(typeof MODES)[number]>('draw')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -75,8 +77,8 @@ export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => voi
   }
 
   return (
-    <div role="group" aria-label="Create a signature" className="space-y-3 rounded-[10px] border border-rule bg-sheet p-4">
-      <div role="group" aria-label="How to sign" className="flex gap-2 text-sm">
+    <div role="group" aria-label={tr('Create a signature')} className="space-y-3 rounded-[10px] border border-rule bg-sheet p-4">
+      <div role="group" aria-label={tr('How to sign')} className="flex gap-2 text-sm">
         {MODES.map((m) => (
           <button
             key={m}
@@ -87,7 +89,7 @@ export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => voi
             }}
             className={`rounded-full border px-3 py-1 capitalize ${mode === m ? 'border-ink bg-ink text-paper' : 'border-rule hover:border-ink-2'}`}
           >
-            {m}
+            {tr(m)}
           </button>
         ))}
       </div>
@@ -97,7 +99,7 @@ export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => voi
           width={1200}
           height={360}
           role="img"
-          aria-label="Draw your signature here. To use the keyboard, choose Type instead."
+          aria-label={tr('Draw your signature here. To use the keyboard, choose Type instead.')}
           className="w-full cursor-crosshair touch-none rounded-md border border-rule bg-white"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId)
@@ -111,8 +113,8 @@ export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => voi
       )}
       {mode === 'type' && (
         <input
-          aria-label="Your name"
-          placeholder="Your name"
+          aria-label={tr('Your name')}
+          placeholder={tr('Your name')}
           value={name}
           maxLength={60}
           onChange={(e) => setName(e.target.value)}
@@ -122,7 +124,7 @@ export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => voi
       )}
       {mode === 'upload' && (
         <label className="block text-sm text-ink-2">
-          Picture of your signature, best as a PNG with a transparent background
+          {tr('Picture of your signature, best as a PNG with a transparent background')}
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"
@@ -139,13 +141,13 @@ export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => voi
           />
         </label>
       )}
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{tr(error)}</p>}
       <div className="flex items-center gap-3 text-sm">
-        {mode !== 'upload' && <button onClick={() => void use()} className="rounded-full bg-ink px-4 py-1.5 text-paper">Place on page</button>}
+        {mode !== 'upload' && <button onClick={() => void use()} className="rounded-full bg-ink px-4 py-1.5 text-paper">{tr('Place on page')}</button>}
         {mode === 'draw' && (
-          <button onClick={() => canvas.current?.getContext('2d')!.clearRect(0, 0, 1200, 360)} className="text-ink-2 hover:text-ink">Clear</button>
+          <button onClick={() => canvas.current?.getContext('2d')!.clearRect(0, 0, 1200, 360)} className="text-ink-2 hover:text-ink">{tr('Clear')}</button>
         )}
-        <button onClick={onCancel} className="text-ink-2 hover:text-ink">Cancel</button>
+        <button onClick={onCancel} className="text-ink-2 hover:text-ink">{tr('Cancel')}</button>
       </div>
     </div>
   )

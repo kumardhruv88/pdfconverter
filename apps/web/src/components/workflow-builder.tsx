@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n'
 import { fieldsFor, toOptions } from '@/lib/schema-form'
 import { getTool, tools, toolStatus } from '@/lib/tools'
 import { canAutomate, checkSteps, exportWorkflows, loadWorkflows, MAX_STEPS, parseWorkflows, PROMPT, saveWorkflows, toValues, type Step, type Workflow } from '@/lib/workflows'
@@ -35,6 +36,7 @@ const toSteps = (d: Draft): Step[] =>
 
 /** Build, save and run chains of tools. Saved in this browser only. */
 export function WorkflowBuilder() {
+  const { t: tr } = useT()
   const { files, setFiles, addFiles } = useFiles()
   const [saved, setSaved] = useState<Workflow[]>([])
   const [draft, setDraft] = useState<Draft>({ id: null, name: '', steps: [] })
@@ -78,7 +80,7 @@ export function WorkflowBuilder() {
   }
   const save = () => {
     const id = draft.id ?? crypto.randomUUID()
-    const item = { id, name: draft.name.trim() || 'My workflow', steps }
+    const item = { id, name: draft.name.trim() || tr('My workflow'), steps }
     store(saved.some((w) => w.id === id) ? saved.map((w) => (w.id === id ? item : w)) : [...saved, item], 'Saved in this browser.')
     setDraft((d) => ({ ...d, id, name: item.name }))
   }
@@ -87,8 +89,8 @@ export function WorkflowBuilder() {
     <div className="grid gap-8 lg:grid-cols-[16rem_1fr]">
       <aside className="space-y-6">
         <section className="space-y-2">
-          <h2 className="text-sm font-medium">Saved in this browser</h2>
-          {!saved.length && <p className="text-sm text-ink-2">Nothing yet.</p>}
+          <h2 className="text-sm font-medium">{tr('Saved in this browser')}</h2>
+          {!saved.length && <p className="text-sm text-ink-2">{tr('Nothing yet.')}</p>}
           <ul className="space-y-1">
             {saved.map((w) => (
               <li key={w.id} className="flex items-center gap-2">
@@ -96,9 +98,9 @@ export function WorkflowBuilder() {
                   {w.name}
                 </button>
                 <button
-                  aria-label={`Delete ${w.name}`}
+                  aria-label={tr('Delete {name}', { name: w.name })}
                   onClick={() => {
-                    if (!confirm(`Delete “${w.name}”?`)) return
+                    if (!confirm(tr('Delete “{name}”?', { name: w.name }))) return
                     store(saved.filter((x) => x.id !== w.id), 'Deleted.')
                     if (draft.id === w.id) setDraft((d) => ({ ...d, id: null }))
                   }}
@@ -110,9 +112,9 @@ export function WorkflowBuilder() {
             ))}
           </ul>
           <div className="flex gap-3 text-xs text-ink-2">
-            {saved.length > 0 && <button onClick={download} className="underline hover:text-ink">Export</button>}
+            {saved.length > 0 && <button onClick={download} className="underline hover:text-ink">{tr('Export')}</button>}
             <label className="cursor-pointer underline hover:text-ink focus-within:outline focus-within:outline-2 focus-within:outline-accent">
-              Import
+              {tr('Import')}
               <input
                 type="file"
                 accept=".json,application/json"
@@ -124,14 +126,14 @@ export function WorkflowBuilder() {
               />
             </label>
           </div>
-          <p role="status" className="text-xs text-ink-2">{fileNote}</p>
+          <p role="status" className="text-xs text-ink-2">{tr(fileNote)}</p>
         </section>
         <section className="space-y-2">
-          <h2 className="text-sm font-medium">Start from an example</h2>
+          <h2 className="text-sm font-medium">{tr('Start from an example')}</h2>
           <ul className="space-y-1">
             {EXAMPLES.map((w) => (
               <li key={w.name}>
-                <button onClick={() => { setDraft(toDraft(w)); setNote('') }} className="text-left text-ink-2 hover:text-ink">{w.name}</button>
+                <button onClick={() => { setDraft(toDraft({ ...w, name: tr(w.name) })); setNote('') }} className="text-left text-ink-2 hover:text-ink">{tr(w.name)}</button>
               </li>
             ))}
           </ul>
@@ -139,14 +141,14 @@ export function WorkflowBuilder() {
       </aside>
 
       <div className="space-y-8">
-        <section aria-label="Steps" className="space-y-4">
+        <section aria-label={tr('Steps')} className="space-y-4">
           <div>
-            <label htmlFor="workflow-name" className="sr-only">Name</label>
+            <label htmlFor="workflow-name" className="sr-only">{tr('Name')}</label>
             <input
               id="workflow-name"
               value={draft.name}
               maxLength={80}
-              placeholder="Name this workflow"
+              placeholder={tr('Name this workflow')}
               onChange={(e) => edit({ name: e.target.value })}
               className="w-full border-b border-rule bg-transparent pb-2 font-display text-3xl outline-none focus:border-accent"
             />
@@ -160,16 +162,16 @@ export function WorkflowBuilder() {
                 <li key={s.key} className="rounded-[10px] border border-rule bg-sheet p-4">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-xs text-ink-2">{i + 1}</span>
-                    <h3 className="flex-1 font-medium">{tool.name}</h3>
-                    <button aria-label={`Move ${tool.name} up`} disabled={i === 0} onClick={() => move(i, -1)} className="p-1 text-ink-2 hover:text-ink disabled:opacity-30"><ArrowUp size={16} /></button>
-                    <button aria-label={`Move ${tool.name} down`} disabled={i === draft.steps.length - 1} onClick={() => move(i, 1)} className="p-1 text-ink-2 hover:text-ink disabled:opacity-30"><ArrowDown size={16} /></button>
-                    <button aria-label={`Remove ${tool.name}`} onClick={() => edit({ steps: draft.steps.filter((x) => x.key !== s.key) })} className="p-1 text-ink-2 hover:text-danger"><X size={16} /></button>
+                    <h3 className="flex-1 font-medium">{tr(tool.name)}</h3>
+                    <button aria-label={tr('Move {name} up', { name: tr(tool.name) })} disabled={i === 0} onClick={() => move(i, -1)} className="p-1 text-ink-2 hover:text-ink disabled:opacity-30"><ArrowUp size={16} /></button>
+                    <button aria-label={tr('Move {name} down', { name: tr(tool.name) })} disabled={i === draft.steps.length - 1} onClick={() => move(i, 1)} className="p-1 text-ink-2 hover:text-ink disabled:opacity-30"><ArrowDown size={16} /></button>
+                    <button aria-label={tr('Remove {name}', { name: tr(tool.name) })} onClick={() => edit({ steps: draft.steps.filter((x) => x.key !== s.key) })} className="p-1 text-ink-2 hover:text-danger"><X size={16} /></button>
                   </div>
-                  {issue && <p className="mt-1 text-sm text-warn">{issue.message}</p>}
-                  {hasPassword(s.tool) && <p className="mt-1 text-sm text-ink-2">You’ll be asked for the password on every run. It is never saved.</p>}
+                  {issue && <p className="mt-1 text-sm text-warn">{tr(issue.message, { tool: tr(tool.name) })}</p>}
+                  {hasPassword(s.tool) && <p className="mt-1 text-sm text-ink-2">{tr('You’ll be asked for the password on every run. It is never saved.')}</p>}
                   {fields.length > 0 && (
                     <details className="mt-2">
-                      <summary className="cursor-pointer text-sm text-ink-2 hover:text-ink">Options</summary>
+                      <summary className="cursor-pointer text-sm text-ink-2 hover:text-ink">{tr('Options')}</summary>
                       <div className="pt-3">
                         <OptionsForm
                           fields={fields}
@@ -187,37 +189,37 @@ export function WorkflowBuilder() {
           {draft.steps.length < MAX_STEPS && (
             <div className="flex items-center gap-2">
               <Plus aria-hidden size={16} className="text-ink-2" />
-              <label htmlFor="add-step" className="sr-only">Add a step</label>
+              <label htmlFor="add-step" className="sr-only">{tr('Add a step')}</label>
               <select
                 id="add-step"
                 value=""
                 onChange={(e) => e.target.value && edit({ steps: [...draft.steps, newStep(e.target.value)] })}
                 className="rounded-md border border-rule bg-paper px-3 py-2 text-sm"
               >
-                <option value="">{choices.length ? 'Add a step…' : 'Nothing can follow this step'}</option>
-                {choices.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                <option value="">{choices.length ? tr('Add a step…') : tr('Nothing can follow this step')}</option>
+                {choices.map((t) => <option key={t.id} value={t.id}>{tr(t.name)}</option>)}
               </select>
             </div>
           )}
           {draft.steps.length > 0 && (
             <div className="flex items-center gap-3 text-sm">
-              <button onClick={save} className="rounded-full border border-ink px-4 py-1.5">{draft.id ? 'Save changes' : 'Save'}</button>
-              <span role="status" className="text-ink-2">{note}</span>
+              <button onClick={save} className="rounded-full border border-ink px-4 py-1.5">{draft.id ? tr('Save changes') : tr('Save')}</button>
+              <span role="status" className="text-ink-2">{tr(note)}</span>
             </div>
           )}
         </section>
 
         {draft.steps.length > 0 && (
-          <section aria-label="Run" className="space-y-4 border-t border-rule pt-6">
-            <h2 className="font-display text-2xl">Run it</h2>
+          <section aria-label={tr('Run')} className="space-y-4 border-t border-rule pt-6">
+            <h2 className="font-display text-2xl">{tr('Run it')}</h2>
             {files.length > 0 && (
               <p className="text-sm text-ink-2">
                 {files.map((f) => f.name).join(', ')}{' '}
-                <button onClick={() => setFiles([])} className="ml-2 underline hover:text-danger">Clear</button>
+                <button onClick={() => setFiles([])} className="ml-2 underline hover:text-danger">{tr('Clear')}</button>
               </p>
             )}
             <DropZone onFiles={addFiles} compact />
-            <WorkflowRunner key={draft.steps.map((s) => s.key).join()} steps={steps} files={files} name={draft.name || 'workflow'} />
+            <WorkflowRunner key={draft.steps.map((s) => s.key).join()} steps={steps} files={files} name={draft.name || tr('workflow')} />
           </section>
         )}
       </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useT } from '@/i18n'
 import { openAiSession, useAiAvailable, type AiSession } from '@/lib/ai'
 import { ERRORS } from '@/lib/errors'
 import { readPages } from '@/lib/pdfjs'
@@ -16,6 +17,7 @@ const codeOf = (e: unknown) => (e as { code?: string }).code ?? ''
 
 /** Questions about one PDF. By default it finds passages on this device; a server model is opt-in. */
 export function ChatPanel() {
+  const { t: tr } = useT()
   const { files, setFiles } = useFiles()
   const file = files.find((f) => /\.pdf$/i.test(f.name))
   const aiAvailable = useAiAvailable()
@@ -91,11 +93,11 @@ export function ChatPanel() {
       {file && (
         <p className="truncate font-medium">
           {file.name}
-          {pages && <span className="ml-2 font-mono text-xs font-normal text-ink-2">{pages.length} pages</span>}
+          {pages && <span className="ml-2 font-mono text-xs font-normal text-ink-2">{tr('{n} pages', { n: pages.length })}</span>}
         </p>
       )}
-      {status && <p role="status" className="text-sm text-ink-2">{status}</p>}
-      {error && <p role="alert" className="text-danger">{error}</p>}
+      {status && <p role="status" className="text-sm text-ink-2">{tr(status)}</p>}
+      {error && <p role="alert" className="text-danger">{tr(error)}</p>}
 
       {pages && (
         <>
@@ -111,9 +113,9 @@ export function ChatPanel() {
                 }}
               />
               <span>
-                Write answers with the AI model on the Quire server
+                {tr('Write answers with the AI model on the Quire server')}
                 <span className="block text-xs text-ink-2">
-                  Sends the document’s text (not the file) to the server. It is deleted when you leave this page, or after a day.
+                  {tr('Sends the document’s text (not the file) to the server. It is deleted when you leave this page, or after a day.')}
                 </span>
               </span>
             </label>
@@ -122,18 +124,18 @@ export function ChatPanel() {
             {turns.map((t, i) => (
               <li key={i} className="space-y-2">
                 <p className="font-display text-xl">{t.question}</p>
-                {t.error && <p className="text-sm text-danger">{t.error}</p>}
-                {t.answer && <p className="whitespace-pre-line">{t.answer}</p>}
+                {t.error && <p className="text-sm text-danger">{tr(t.error)}</p>}
+                {t.answer && <p className="whitespace-pre-line">{tr(t.answer)}</p>}
                 {!t.answer && !t.error && (
                   <p className="text-sm text-ink-2">
-                    {t.sources.length ? 'These passages match best:' : 'None of these words appear in the document. Try other words.'}
+                    {t.sources.length ? tr('These passages match best:') : tr('None of these words appear in the document. Try other words.')}
                   </p>
                 )}
                 {t.sources.length > 0 && (
                   <ul className="space-y-2">
                     {t.sources.map((s, k) => (
                       <li key={k} className="rounded-md border border-rule bg-sheet p-3 text-sm">
-                        <span className="mr-2 font-mono text-xs text-ink-2">p. {s.page}</span>
+                        <span className="mr-2 font-mono text-xs text-ink-2">{tr('p. {n}', { n: s.page })}</span>
                         {s.text}
                       </li>
                     ))}
@@ -143,18 +145,18 @@ export function ChatPanel() {
             ))}
           </ol>
           <form onSubmit={ask} className="flex items-center gap-3 rounded-full border border-rule bg-sheet px-4 py-2">
-            <label htmlFor="question" className="sr-only">Your question</label>
+            <label htmlFor="question" className="sr-only">{tr('Your question')}</label>
             <input
               id="question"
               value={question}
               maxLength={2000}
               autoComplete="off"
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder={useAi ? 'Ask about this document' : 'Search this document with a question or keywords'}
+              placeholder={useAi ? tr('Ask about this document') : tr('Search this document with a question or keywords')}
               className="min-w-0 flex-1 bg-transparent py-1 outline-none"
             />
             <button disabled={busy || !question.trim()} className="rounded-full bg-ink px-4 py-1.5 text-sm text-paper disabled:opacity-40">
-              {busy ? 'Thinking…' : useAi ? 'Ask' : 'Find'}
+              {busy ? tr('Thinking…') : useAi ? tr('Ask') : tr('Find')}
             </button>
           </form>
         </>

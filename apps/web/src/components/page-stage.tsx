@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useT } from '@/i18n'
 import { moveBox, resizeBox, type Box } from '@/lib/boxes'
 import { openPreview, type Preview } from '@/lib/pdfjs'
 
@@ -16,6 +17,7 @@ type Props = {
 
 /** One page of the PDF with something interactive on top. `scale` = CSS pixels per PDF point. */
 export function PageStage({ file, onLocked, toolbar, children }: Props) {
+  const { t: tr } = useT()
   const [preview, setPreview] = useState<Preview | null>(null)
   const [page, setPage] = useState(1)
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
@@ -84,22 +86,22 @@ export function PageStage({ file, onLocked, toolbar, children }: Props) {
 
   return (
     <div className="space-y-3">
-      {error && <p role="alert" className="text-danger">{error}</p>}
+      {error && <p role="alert" className="text-danger">{tr(error)}</p>}
       {info && toolbar?.(info)}
       <div ref={frame}>
-        {!error && !size && <p className="text-sm text-ink-2">Rendering page…</p>}
+        {!error && !size && <p className="text-sm text-ink-2">{tr('Rendering page…')}</p>}
         <div className="relative bg-white shadow-sm" style={{ width: cssWidth || undefined, display: preview ? undefined : 'none' }}>
           <canvas ref={canvas} aria-hidden className="block h-auto w-full" />
           {info && <div className="absolute inset-0">{children(info)}</div>}
         </div>
       </div>
       {preview && preview.pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center gap-3 text-sm">
-          <button aria-label="Previous page" disabled={page === 1} onClick={() => go(page - 1)} className="rounded-full border border-rule p-1.5 disabled:opacity-40">
+        <nav aria-label={tr('Pages')} className="flex items-center gap-3 text-sm">
+          <button aria-label={tr('Previous page')} disabled={page === 1} onClick={() => go(page - 1)} className="rounded-full border border-rule p-1.5 disabled:opacity-40">
             <ChevronLeft size={16} />
           </button>
-          <span className="font-mono text-xs" aria-live="polite">Page {page} of {preview.pages}</span>
-          <button aria-label="Next page" disabled={page === preview.pages} onClick={() => go(page + 1)} className="rounded-full border border-rule p-1.5 disabled:opacity-40">
+          <span className="font-mono text-xs" aria-live="polite">{tr(`Page ${page} of ${preview.pages}`)}</span>
+          <button aria-label={tr('Next page')} disabled={page === preview.pages} onClick={() => go(page + 1)} className="rounded-full border border-rule p-1.5 disabled:opacity-40">
             <ChevronRight size={16} />
           </button>
         </nav>
@@ -131,6 +133,7 @@ const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRigh
 
 /** Drag to move, corner to resize. Keyboard: arrows move, Shift+arrows resize, Delete removes. */
 export function Movable({ box, label, selected, ratio, resizable = true, className = '', onSelect, onChange, onDelete, children }: MovableProps) {
+  const { t: tr } = useT()
   const start = useRef<{ x: number; y: number; box: Box; resize: boolean; w: number; h: number } | null>(null)
 
   const down = (resize: boolean) => (e: PointerEvent<HTMLElement>) => {
@@ -171,7 +174,7 @@ export function Movable({ box, label, selected, ratio, resizable = true, classNa
     <div
       role="group"
       tabIndex={0}
-      aria-label={`${label}. Arrow keys move it${resizable ? ', Shift and arrow keys resize it' : ''}${onDelete ? ', Delete removes it' : ''}.`}
+      aria-label={[`${label}.`, tr('Arrow keys move it.'), resizable && tr('Shift and arrow keys resize it.'), onDelete && tr('Delete removes it.')].filter(Boolean).join(' ')}
       onFocus={onSelect}
       onKeyDown={keys}
       onPointerDown={down(false)}

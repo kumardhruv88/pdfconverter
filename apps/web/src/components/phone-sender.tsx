@@ -2,12 +2,14 @@
 
 import { Camera } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n'
 import { ERRORS } from '@/lib/errors'
 import { photoCanvas, toJpeg } from '@/lib/photo'
 import { fromHash, sendPicture, type Ticket } from '@/lib/relay'
 
 /** The page the phone opens after scanning the QR code. */
 export function PhoneSender() {
+  const { t: tr } = useT()
   const [ticket, setTicket] = useState<Ticket | null | undefined>(undefined)
   const [sent, setSent] = useState(0)
   const [busy, setBusy] = useState('')
@@ -37,11 +39,11 @@ export function PhoneSender() {
   }
 
   if (ticket === undefined) return null
-  if (!ticket) return <p className="text-lg text-ink-2">Open Scan to PDF on your computer, choose “Take the pictures with your phone” and scan the code it shows.</p>
+  if (!ticket) return <p className="text-lg text-ink-2">{tr('Open Scan to PDF on your computer, choose “Take the pictures with your phone” and scan the code it shows.')}</p>
   return (
     <div className="max-w-md space-y-5">
       <label className={`flex w-full items-center justify-center gap-3 rounded-full bg-accent py-5 text-lg text-white focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${busy ? 'opacity-50' : 'cursor-pointer'}`}>
-        <Camera aria-hidden size={22} /> {busy || (sent ? 'Photograph the next page' : 'Photograph a page')}
+        <Camera aria-hidden size={22} /> {tr(busy || (sent ? 'Photograph the next page' : 'Photograph a page'))}
         <input
           type="file"
           accept="image/*"
@@ -56,10 +58,10 @@ export function PhoneSender() {
         />
       </label>
       <p role="status" className="text-center text-ink-2">
-        {sent ? `${sent} ${sent === 1 ? 'picture' : 'pictures'} sent. When you’re done, continue on your computer.` : 'Each picture goes straight to your computer.'}
+        {sent ? tr('Pictures sent: {n}. When you’re done, continue on your computer.', { n: sent }) : tr('Each picture goes straight to your computer.')}
       </p>
-      {error && <p role="alert" className="text-danger">{error}</p>}
-      <p className="text-xs text-ink-2">Lay the page flat on a darker surface and get all four corners in the picture.</p>
+      {error && <p role="alert" className="text-danger">{tr(error)}</p>}
+      <p className="text-xs text-ink-2">{tr('Lay the page flat on a darker surface and get all four corners in the picture.')}</p>
     </div>
   )
 }

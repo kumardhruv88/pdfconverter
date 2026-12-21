@@ -2,6 +2,7 @@
 
 import { ScanSearch } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n'
 import { ERRORS } from '@/lib/errors'
 import { readPages } from '@/lib/pdfjs'
 import { findPii, PII_LABELS } from '@/lib/pii'
@@ -10,6 +11,7 @@ type Row = { type: string; text: string; pages: number[] }
 
 /** Looks for personal data on this device and lets the user pick what to remove. Never redacts by itself. */
 export function PiiFinder({ file, onPick }: { file: File; onPick?: (terms: string[]) => void }) {
+  const { t: tr } = useT()
   const [rows, setRows] = useState<Row[] | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState('')
@@ -39,17 +41,17 @@ export function PiiFinder({ file, onPick }: { file: File; onPick?: (terms: strin
   return (
     <div className="space-y-3 rounded-[10px] border border-rule bg-sheet p-4 text-sm">
       <button onClick={() => void scan()} disabled={Boolean(busy)} className="flex items-center gap-2 rounded-full border border-rule px-3 py-1.5 hover:border-ink-2 disabled:opacity-50">
-        <ScanSearch aria-hidden size={14} /> {busy || 'Find personal data'}
+        <ScanSearch aria-hidden size={14} /> {tr(busy || 'Find personal data')}
       </button>
-      {error && <p role="alert" className="text-danger">{error}</p>}
-      {!rows && !error && <p className="text-xs text-ink-2">Checked on your device: email addresses, phone numbers, card and bank numbers, ID numbers.</p>}
-      {rows && !rows.length && <p>Nothing found. Names, addresses and text inside pictures are not detected, so check those yourself.</p>}
+      {error && <p role="alert" className="text-danger">{tr(error)}</p>}
+      {!rows && !error && <p className="text-xs text-ink-2">{tr('Checked on your device: email addresses, phone numbers, card and bank numbers, ID numbers.')}</p>}
+      {rows && !rows.length && <p>{tr('Nothing found. Names, addresses and text inside pictures are not detected, so check those yourself.')}</p>}
       {rows && rows.length > 0 && (
         <>
           {onPick && (
             <div className="flex gap-3 text-xs">
-              <button className="underline" onClick={() => setPicked(new Set(rows.map((r) => r.text)))}>Select all</button>
-              <button className="underline" onClick={() => setPicked(new Set())}>Select none</button>
+              <button className="underline" onClick={() => setPicked(new Set(rows.map((r) => r.text)))}>{tr('Select all')}</button>
+              <button className="underline" onClick={() => setPicked(new Set())}>{tr('Select none')}</button>
             </div>
           )}
           <ul className="max-h-72 space-y-1 overflow-auto">
@@ -57,7 +59,7 @@ export function PiiFinder({ file, onPick }: { file: File; onPick?: (terms: strin
               const body = (
                 <>
                   <span className="min-w-0 flex-1 break-words font-mono text-xs">{r.text}</span>
-                  <span className="text-xs text-ink-2">{PII_LABELS[r.type]} · p. {r.pages.join(', ')}</span>
+                  <span className="text-xs text-ink-2">{tr(PII_LABELS[r.type] ?? r.type)} · {tr('p. {n}', { n: r.pages.join(', ') })}</span>
                 </>
               )
               return (
@@ -83,7 +85,7 @@ export function PiiFinder({ file, onPick }: { file: File; onPick?: (terms: strin
               )
             })}
           </ul>
-          <p className="text-xs text-ink-2">Names, addresses and text inside pictures are not detected. Check the document yourself too.</p>
+          <p className="text-xs text-ink-2">{tr('Names, addresses and text inside pictures are not detected. Check the document yourself too.')}</p>
         </>
       )}
     </div>
