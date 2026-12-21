@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.api.jobs import reset_state
 from app.config import Settings
+from app.engines.pikepdf_engines import PikepdfRepair
 from app.main import app
 
 client = TestClient(app)
@@ -117,7 +118,51 @@ def test_delete_removes_files(fresh_state) -> None:  # type: ignore[no-untyped-d
     assert client.get(f"/api/v1/jobs/{job['job_id']}?t={job['job_token']}").status_code == 410
 
 
-def test_tools_report_availability() -> None:
+def test_tools_report_availability(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.engines.ocr.OcrMyPdf.available", lambda self: False)
     tools = {t["id"]: t for t in client.get("/api/v1/tools").json()}
     assert tools["merge"]["available"] and tools["compress"]["available"]  # pikepdf fallback
     assert not tools["ocr"]["available"]
+
+
+def restricted_pdf(allow_copy: bool) -> bytes:
+    """Opens without a password, but the author set permissions."""
+    import io
+
+    pdf = pikepdf.new()
+    pdf.add_blank_page()
+    buf = io.BytesIO()
+    allow = pikepdf.Permissions(extract=allow_copy)
+    pdf.save(buf, encryption=pikepdf.Encryption(owner="owner", user="", R=6, allow=allow))
+    return buf.getvalue()
+
+
+def test_ocr_respects_copy_restrictions_and_gets_a_decrypted_file(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = []
+
+    def fake_run(self, ctx, inputs, options):  # type: ignore[no-untyped-def]
+        with pikepdf.open(inputs[0]) as pdf:
+            seen.append(pdf.is_encrypted)
+        return PikepdfRepair().run(ctx, inputs, options)
+
+    monkeypatch.setattr("app.engines.ocr.OcrMyPdf.available", lambda self: True)
+    monkeypatch.setattr("app.engines.ocr.OcrMyPdf.run", fake_run)
+    refused = create("ocr", [("a.pdf", restricted_pdf(allow_copy=False))])
+    assert refused.json()["error"]["code"] == "PDF_ENCRYPTED"
+    job = create("ocr", [("a.pdf", restricted_pdf(allow_copy=True))]).json()
+    assert wait(job["job_id"], job["job_token"])["status"] == "succeeded"
+    assert seen == [False]
+
+
+def test_outputs_keep_the_original_name_and_never_collide() -> None:
+    files = [("Report.pdf", pdf_bytes()), ("report.pdf", pdf_bytes()), ("other.pdf", pdf_bytes())]
+    job = create("compress", files).json()
+    names = [a["name"] for a in wait(job["job_id"], job["job_token"])["artifacts"]]
+    assert names == ["Report_compressed.pdf", "report-2_compressed.pdf", "other_compressed.pdf"]
+
+
+def test_job_meta_names_the_engine() -> None:
+    job = create("repair", [("a.pdf", pdf_bytes())]).json()
+    assert wait(job["job_id"], job["job_token"])["meta"]["engine"] == "qpdf-repair"

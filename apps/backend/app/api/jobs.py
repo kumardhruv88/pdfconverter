@@ -64,15 +64,28 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+# These engines refuse encrypted files even when they open without a password, so they get a
+# decrypted working copy, but only if the author allowed content extraction.
+NEEDS_DECRYPTED = {"ocr", "pdf-to-word"}
+
+
 def _preflight_pdf(path: Path, tool_id: str, options: dict[str, Any], max_pages: int) -> int:
     try:
         import pikepdf
     except ImportError:
         return 0
     password = options.get("password") or "" if tool_id == "unlock" else ""
+    decrypted = path.parent / f"{path.name}.decrypted"
     try:
         with pikepdf.open(path, password=password) as pdf:
-            return len(pdf.pages)
+            pages = len(pdf.pages)
+            if pdf.is_encrypted and tool_id in NEEDS_DECRYPTED:
+                if not pdf.allow.extract:
+                    raise err(422, "PDF_ENCRYPTED", "Copying is restricted: remove it with the owner password")
+                pdf.save(decrypted)
+        if decrypted.exists():
+            decrypted.replace(path)
+        return pages
     except pikepdf.PasswordError as e:
         if tool_id == "unlock":
             raise err(422, "WRONG_PASSWORD") from e
@@ -81,6 +94,17 @@ def _preflight_pdf(path: Path, tool_id: str, options: dict[str, Any], max_pages:
         if tool_id == "repair":
             return 0  # that's what repair is for
         raise err(422, "PDF_CORRUPT", "Try Repair PDF") from None
+
+
+def _unique_name(name: str, taken: set[str]) -> str:
+    """Outputs are named after inputs, so number a file only when its stem is already used."""
+    path, n = Path(name), 1
+    candidate = name
+    while Path(candidate).stem.lower() in taken:
+        n += 1
+        candidate = f"{path.stem}-{n}{path.suffix}"
+    taken.add(Path(candidate).stem.lower())
+    return candidate
 
 
 def _job_for(job_id: str, token: str | None) -> Job:
@@ -128,10 +152,11 @@ async def create_job(
     job_id = new_job_id()
     in_dir = st.files.inputs(job_id)
     saved: list[Path] = []
+    taken: set[str] = set()
     total = 0
     try:
-        for i, upload in enumerate(files):
-            dest = in_dir / f"{i:02d}_{safe_name(upload.filename or 'file')}"
+        for upload in files:
+            dest = in_dir / _unique_name(safe_name(upload.filename or "file"), taken)
             size = 0
             with dest.open("wb") as out:
                 while chunk := await upload.read(1 << 20):  # stream; never trust Content-Length
