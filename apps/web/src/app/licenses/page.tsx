@@ -5,10 +5,12 @@ export const metadata: Metadata = { title: 'Licenses' }
 
 const ENGINES = [
   ['pdf-lib', 'MIT', 'In-browser merge, rotate, page numbers, watermark'],
+  ['@cantoo/pdf-lib', 'MIT', 'Unlocking password-protected PDFs in the browser'],
   ['PDF.js', 'Apache-2.0', 'Rendering and text extraction'],
   ['qpdf / pikepdf', 'Apache-2.0 / MPL-2.0', 'Repair, encryption, structure'],
   ['Ghostscript', 'AGPL-3.0', 'Compression, PDF/A'],
   ['PyMuPDF', 'AGPL-3.0', 'True redaction, text positions'],
+  ['pdf2docx', 'GPL-3.0', 'PDF to Word'],
   ['LibreOffice', 'MPL-2.0', 'Office ↔ PDF'],
   ['OCRmyPDF + Tesseract', 'MPL-2.0 / Apache-2.0', 'OCR'],
   ['Docling', 'MIT', 'Tables and Markdown'],
