@@ -7,6 +7,7 @@ state="" step="boot"
 
 finish() {
   code=$?
+  set +e # the container may already be dead: report whatever we can still get
   if [ $code != 0 ]; then
     # an annotation is readable on GitHub without signing in; the samples are ours, so nothing leaks
     memory=$(docker exec api sh -c 'cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events' 2>&1 | tr '\n' ' ')
