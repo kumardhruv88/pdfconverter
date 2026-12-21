@@ -1,5 +1,6 @@
 'use client'
 
+import type { Certificate } from '@quire/pdf-client/certificate'
 import { ArrowDown, ArrowUp, Camera, FileText, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -17,6 +18,7 @@ import { defaultsFor, fieldsFor, toOptions } from '@/lib/schema-form'
 import { acceptFor, getTool, toolHref, toolStatus, tools } from '@/lib/tools'
 import { prepareItems, type PlacedItem } from '@/lib/overlay-prep'
 import { CropEditor, RedactEditor } from './box-editor'
+import { CertificatePanel } from './certificate-panel'
 import { DropZone } from './drop-zone'
 import { useFiles } from './files-provider'
 import { FormEditor, type FormWork } from './form-editor'
@@ -46,6 +48,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const [outputs, setOutputs] = useState<ServerOutput[]>([])
   const [warning, setWarning] = useState('')
   const [found, setFound] = useState<string[]>([]) // personal data picked for redaction
+  const [certificate, setCertificate] = useState<Certificate | null>(null)
+  const [sealed, setSealed] = useState(false) // the result has a digital signature
   const [useAi, setUseAi] = useState(false)
   const aiAvailable = useAiAvailable()
   const [error, setError] = useState<string | null>(null)
@@ -87,6 +91,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     try {
       const options: Record<string, unknown> = { ...toOptions(fields, values), ...extra }
       if (ai) options.useAi = true
+      if (tool.id === 'sign' && certificate) options.certificate = certificate
       if (found.length) options.terms = [...new Set([...((options.terms as string[] | undefined) ?? []), ...found])]
       if (options.items) options.items = await prepareItems(options.items as PlacedItem[])
       if (tool.id === 'redact' && !options.terms && !options.regex && !options.boxes) {
@@ -94,6 +99,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
       }
       const result = await runTool(tool, input, options, (pct, stage) => setProgress({ pct, stage }), input.length ? undefined : address)
       if (tool.id === 'redact' && Array.isArray(options.terms)) setWarning(await checkRedaction(result[0]!, options.terms as string[]))
+      setSealed(Boolean(options.certificate))
       setOutputs(result)
     } catch (e) {
       const code = (e as { code?: string }).code ?? ''
@@ -131,7 +137,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   }
 
   const pdfResults = outputs.length > 0 && outputs.every((o) => o.mime === 'application/pdf')
-  const nextTools = pdfResults ? tools.filter((t) => t.id !== tool.id && t.accepts.includes('pdf') && toolStatus(t) === 'ready') : []
+  const nextTools = pdfResults && !sealed ? tools.filter((t) => t.id !== tool.id && t.accepts.includes('pdf') && toolStatus(t) === 'ready') : []
   const minFiles = ordered && tool.id === 'merge' ? 2 : 1
   const takesUrl = tool.accepts.includes('url')
   const needsModel = tool.id === 'translate' && aiAvailable === false
@@ -228,6 +234,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
 
       <aside aria-label="Options" className="space-y-5 rounded-[10px] border border-rule bg-sheet p-5 lg:sticky lg:top-6 lg:self-start">
         <OptionsForm fields={fields} values={values} onChange={(k, v) => setValues((s) => ({ ...s, [k]: v }))} />
+        {tool.id === 'sign' && files.length > 0 && <CertificatePanel onChange={setCertificate} />}
         {tool.id === 'summarize' && aiAvailable && (
           <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" className="mt-1" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} />
@@ -267,6 +274,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         <section aria-label="Result" className="animate-settle space-y-4 lg:col-span-2">
           <h2 className="font-display text-3xl">Done.</h2>
           {warning && <p role="alert" className="text-danger">{warning}</p>}
+          {sealed && <p className="text-sm text-ink-2">Digitally signed. Changing this file in any way, also with another tool here, breaks the signature.</p>}
           <Results outputs={outputs} zipName={`quire_${tool.id}_${outputs.length}-files`} />
           {tool.id === 'summarize' && <TextPreview output={outputs[0]!} />}
           <div className="flex flex-wrap items-center gap-2 text-sm">

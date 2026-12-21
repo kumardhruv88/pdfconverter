@@ -140,7 +140,7 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
           <p className="text-xs text-ink-2">
             {kind === 'edit'
               ? 'White-out only covers. The text below stays in the file: use Redact to remove it.'
-              : 'This is a visible signature, made on your device. It is not a certificate-based digital signature.'}
+              : 'This is what people see. Add a digital signature in the options to show if the file is changed later.'}
           </p>
         </div>
       )}
