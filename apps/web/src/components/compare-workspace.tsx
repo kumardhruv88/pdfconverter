@@ -20,26 +20,33 @@ export function CompareWorkspace() {
   const [result, setResult] = useState<Result | null>(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const round = useRef(0) // goes up when the files change: results of an older round are dropped
   useEffect(() => {
+    round.current++
     setResult(null)
     setError('')
+    setBusy('')
   }, [a, b])
 
   async function run() {
-    if (!a || !b) return
+    if (!a || !b || busy) return
+    const mine = ++round.current
+    const show = (text: string) => round.current === mine && setBusy(text)
     setBusy('Reading…')
     setError('')
     try {
-      const pa = await readPages(a, (i, n) => setBusy(`Original: page ${i} of ${n}`))
-      const pb = await readPages(b, (i, n) => setBusy(`New version: page ${i} of ${n}`))
-      setBusy('Comparing…')
+      const pa = await readPages(a, (i, n) => show(`Original: page ${i} of ${n}`))
+      const pb = await readPages(b, (i, n) => show(`New version: page ${i} of ${n}`))
+      show('Comparing…')
       await new Promise((r) => setTimeout(r, 30)) // let the browser paint before the heavy part
+      if (round.current !== mine) return
       setResult({ changes: compareText(pa, pb), pages: Math.max(pa.length, pb.length), noText: !pa.some(Boolean) || !pb.some(Boolean) })
     } catch (e) {
+      if (round.current !== mine) return
       const code = (e as { code?: string }).code ?? ''
       setError(code === 'PDF_ENCRYPTED' ? 'One of these PDFs is locked. Use Unlock PDF first.' : (ERRORS[code] ?? 'Could not compare these files.'))
     } finally {
-      setBusy('')
+      show('')
     }
   }
 
@@ -71,11 +78,13 @@ export function CompareWorkspace() {
       <div className="flex flex-wrap items-center gap-4">
         <button
           onClick={() => void run()}
-          disabled={!a || !b || Boolean(busy)}
+          disabled={!a || !b}
+          aria-disabled={Boolean(busy)}
           className="rounded-full bg-ink px-6 py-2.5 text-paper disabled:cursor-not-allowed disabled:opacity-40"
         >
           {tr(busy || 'Compare')}
         </button>
+        <span role="status" className="sr-only">{busy ? tr('Working…') : ''}</span>
         {a && <button onClick={() => setFiles([])} className="text-sm text-ink-2 hover:text-danger">{tr('Clear')}</button>}
         <PrivacyBadge local />
       </div>

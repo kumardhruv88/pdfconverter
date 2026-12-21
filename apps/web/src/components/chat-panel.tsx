@@ -30,8 +30,10 @@ export function ChatPanel() {
   const [question, setQuestion] = useState('')
   const [busy, setBusy] = useState(false)
   const session = useRef<AiSession | null>(null)
+  const round = useRef(0) // goes up when the document changes: answers of an older round are dropped
 
   const closeSession = () => {
+    round.current++
     void session.current?.close()
     session.current = null
   }
@@ -41,6 +43,7 @@ export function ChatPanel() {
     setPages(null)
     setTurns([])
     setError('')
+    setBusy(false)
     if (!file) return
     setStatus('Reading…')
     readPages(file, (i, n) => !gone && setStatus(`Reading page ${i} of ${n}…`))
@@ -67,22 +70,29 @@ export function ChatPanel() {
   async function ask(e: FormEvent) {
     e.preventDefault()
     const q = question.trim()
-    if (!q || !pages) return
+    if (!q || !pages || busy) return
+    const mine = round.current
     setBusy(true)
     setQuestion('')
     let turn: Turn
     try {
       if (useAi) {
-        session.current ??= await openAiSession(pages)
+        if (!session.current) {
+          const opened = await openAiSession(pages)
+          if (round.current !== mine) return void opened.close()
+          session.current = opened
+        }
         const a = await session.current.ask(q)
         turn = { question: q, answer: a.text, sources: a.sources }
       } else {
         turn = { question: q, sources: search(passages, q) }
       }
     } catch (err) {
+      if (round.current !== mine) return
       if (codeOf(err) === 'NOT_FOUND') session.current = null // expired: the next question starts a new one
       turn = { question: q, sources: [], error: ERRORS[codeOf(err)] ?? 'That did not work. Try again.' }
     }
+    if (round.current !== mine) return
     setTurns((t) => [...t, turn])
     setBusy(false)
   }
@@ -96,7 +106,8 @@ export function ChatPanel() {
           {pages && <span className="ml-2 font-mono text-xs font-normal text-ink-2">{tr('{n} pages', { n: pages.length })}</span>}
         </p>
       )}
-      {status && <p role="status" className="text-sm text-ink-2">{tr(status)}</p>}
+      {status && <p aria-hidden className="text-sm text-ink-2">{tr(status)}</p>}
+      <p role="status" className="sr-only">{status || busy ? tr('Working…') : ''}</p>
       {error && <p role="alert" className="text-danger">{tr(error)}</p>}
 
       {pages && (
@@ -109,7 +120,9 @@ export function ChatPanel() {
                 className="mt-1"
                 onChange={(e) => {
                   setUseAi(e.target.checked)
-                  if (!e.target.checked) closeSession()
+                  if (e.target.checked) return
+                  closeSession()
+                  setBusy(false)
                 }}
               />
               <span>
@@ -155,13 +168,13 @@ export function ChatPanel() {
               placeholder={useAi ? tr('Ask about this document') : tr('Search this document with a question or keywords')}
               className="min-w-0 flex-1 bg-transparent py-1 outline-none"
             />
-            <button disabled={busy || !question.trim()} className="rounded-full bg-ink px-4 py-1.5 text-sm text-paper disabled:opacity-40">
+            <button disabled={!busy && !question.trim()} aria-disabled={busy} className="shrink-0 rounded-full bg-ink px-4 py-1.5 text-sm text-paper disabled:opacity-40">
               {busy ? tr('Thinking…') : useAi ? tr('Ask') : tr('Find')}
             </button>
           </form>
         </>
       )}
-      <PrivacyBadge local={!useAi} />
+      <PrivacyBadge local={!useAi} chat />
     </div>
   )
 }
