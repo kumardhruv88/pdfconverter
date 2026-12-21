@@ -4,7 +4,9 @@ import { summarizeWithAi } from './ai'
 import { JobError, runServerTool, type ServerOutput } from './jobs'
 import { runClientTool } from './pdf-runner'
 import { pdfToImages, readPages } from './pdfjs'
-import { applyLook, type Look } from './scan-look'
+import type { Quad } from './page-quad'
+import { cleanPage } from './photo'
+import type { Look } from './scan-look'
 import { keySentences, toMarkdown, type SummaryLength } from './summarize'
 import { runsInBrowser, type ToolDef } from './tools'
 
@@ -53,30 +55,14 @@ async function summary(file: File, options: Record<string, unknown>, progress: P
   return [{ name: `${file.name.replace(/\.[^.]+$/, '')}_summary.md`, mime: 'text/markdown', bytes: new TextEncoder().encode(text) }]
 }
 
-/** Photos -> evened-out pages -> one PDF. */
+/** Photos -> straightened, evened-out pages -> one PDF. */
 async function scan(files: File[], options: Record<string, unknown>, progress: Progress): Promise<ServerOutput[]> {
+  const corners = (options.corners ?? []) as (Quad | null)[]
   const pages: File[] = []
   for (const [i, f] of files.entries()) {
     progress((i / files.length) * 0.9, `Page ${i + 1} of ${files.length}`)
-    const bitmap = await createImageBitmap(f).catch(() => {
-      throw new JobError('UNSUPPORTED_TYPE')
-    })
-    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height)) // ~200 dpi on A4
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(bitmap.width * scale)
-    canvas.height = Math.round(bitmap.height * scale)
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    bitmap.close()
-    const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    applyLook(image.data, canvas.width, canvas.height, options.look as Look)
-    ctx.putImageData(image, 0, 0)
-    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.85))
-    if (!blob) throw new JobError('ENGINE_FAILED')
-    pages.push(new File([blob], `page-${i + 1}.jpg`, { type: 'image/jpeg' }))
-    canvas.width = canvas.height = 0
+    await new Promise((r) => setTimeout(r)) // let the browser show the progress
+    pages.push(new File([await cleanPage(f, corners[i] ?? null, options.look as Look)], `page-${i + 1}.jpg`, { type: 'image/jpeg' }))
   }
   const [out] = await runClientTool('jpg-to-pdf', pages, { pageSize: options.pageSize }, () => {})
   return [{ ...out!, name: 'scan.pdf' }]

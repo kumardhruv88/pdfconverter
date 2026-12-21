@@ -1,6 +1,5 @@
 'use client'
 
-import type { FormValues } from '@quire/pdf-client/forms'
 import { ArrowDown, ArrowUp, Camera, FileText, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -11,6 +10,8 @@ import type { ServerOutput } from '@/lib/jobs'
 import { findLocked } from '@/lib/pdf-runner'
 import { readPages } from '@/lib/pdfjs'
 import { stillThere } from '@/lib/pii'
+import type { Quad } from '@/lib/page-quad'
+import { site } from '@/lib/site'
 import { runsLocally, runTool, toFile } from '@/lib/run-tool'
 import { defaultsFor, fieldsFor, toOptions } from '@/lib/schema-form'
 import { acceptFor, getTool, toolHref, toolStatus, tools } from '@/lib/tools'
@@ -18,14 +19,16 @@ import { prepareItems, type PlacedItem } from '@/lib/overlay-prep'
 import { CropEditor, RedactEditor } from './box-editor'
 import { DropZone } from './drop-zone'
 import { useFiles } from './files-provider'
-import { FormEditor } from './form-editor'
+import { FormEditor, type FormWork } from './form-editor'
 import { OptionsForm } from './options-form'
 import { OverlayEditor } from './overlay-editor'
 import { PageGrid } from './page-grid'
 import { PasswordPrompt } from './password-prompt'
+import { PhoneLink } from './phone-link'
 import { PiiFinder } from './pii-finder'
 import { PrivacyBadge } from './privacy-badge'
 import { Results } from './results'
+import { ScanPages } from './scan-pages'
 
 /** Tools with their own page editor. Its result is sent next to the form's options. */
 const EDITORS = new Set(['organize', 'crop', 'redact', 'edit', 'sign', 'forms'])
@@ -58,7 +61,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const onCrop = useCallback((box: unknown) => setExtra({ box }), [])
   const onBoxes = useCallback((boxes: unknown[]) => setExtra(boxes.length ? { boxes } : {}), [])
   const onItems = useCallback((items: PlacedItem[]) => setExtra({ items }), [])
-  const onForm = useCallback((filled: FormValues) => setExtra({ values: filled }), [])
+  const onForm = useCallback((work: FormWork) => setExtra(work), [])
+  const onCorners = useCallback((corners: (Quad | null)[]) => setExtra({ corners }), [])
   const ai = tool.id === 'summarize' && aiAvailable && useAi
   const local = runsLocally(tool, { ...values, useAi: ai })
 
@@ -130,7 +134,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const nextTools = pdfResults ? tools.filter((t) => t.id !== tool.id && t.accepts.includes('pdf') && toolStatus(t) === 'ready') : []
   const minFiles = ordered && tool.id === 'merge' ? 2 : 1
   const takesUrl = tool.accepts.includes('url')
-  const canRun = ready && (files.length >= minFiles || (takesUrl && address !== '')) && !progress && !waiting.length
+  const needsModel = tool.id === 'translate' && aiAvailable === false
+  const canRun = ready && !needsModel && (files.length >= minFiles || (takesUrl && address !== '')) && !progress && !waiting.length
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -196,6 +201,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         ) : (
           <DropZone onFiles={addFiles} accept={acceptFor(tool)} multiple={tool.multiFile !== 'none'} compact={files.length > 0} />
         )}
+        {tool.id === 'scan-to-pdf' && files.length > 0 && <ScanPages files={files} onChange={onCorners} />}
         {tool.id === 'scan-to-pdf' && (
           <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-white focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
             <Camera aria-hidden size={18} /> {files.length ? 'Photograph the next page' : 'Photograph a page'}
@@ -211,6 +217,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
             />
           </label>
         )}
+        {tool.id === 'scan-to-pdf' && site.apiUrl && <PhoneLink onPicture={(f) => addFiles([f])} />}
         {tool.id === 'redact' && ready && files[0] && <PiiFinder key={`pii-${fileKey(files[0])}`} file={files[0]} onPick={setFound} />}
         {files.length > 0 && (
           <button onClick={() => setFiles([])} className="flex items-center gap-1 text-xs text-ink-2 hover:text-danger">
@@ -231,6 +238,11 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           </label>
         )}
         {tool.id === 'summarize' && !ai && <p className="text-xs text-ink-2">Picks the key sentences word for word, with page numbers.</p>}
+        {ready && needsModel && (
+          <p className="rounded-md bg-paper p-3 text-sm text-ink-2">
+            Translating needs an AI model on the Quire server, and this one has none. Whoever runs the server can add a free local model.
+          </p>
+        )}
         <PrivacyBadge local={local} />
         {ready ? (
           <button
@@ -308,7 +320,7 @@ type EditorProps = {
   onCrop: (box: unknown) => void
   onBoxes: (boxes: unknown[]) => void
   onItems: (items: PlacedItem[]) => void
-  onForm: (values: FormValues) => void
+  onForm: (work: FormWork) => void
 }
 
 function PageEditor({ id, file, onLocked, onGrid, onCrop, onBoxes, onItems, onForm }: EditorProps) {
