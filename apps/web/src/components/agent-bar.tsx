@@ -3,6 +3,7 @@
 import { Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
+import { useT } from '@/i18n'
 import { ApiUnavailable, planWorkflow, type PlanResponse } from '@/lib/api'
 import { guessMime, typesFor } from '@/lib/agent-helpers'
 import { inspectPdf } from '@/lib/pdfjs'
@@ -12,6 +13,7 @@ import { WorkflowRunner } from './workflow-runner'
 
 /** "Tell Quire what you need": goal -> plan cards. Nothing runs without a click (ADR-0007). */
 export function AgentBar() {
+  const { t } = useT()
   const { files } = useFiles()
   const [goal, setGoal] = useState('')
   const [busy, setBusy] = useState(false)
@@ -41,8 +43,8 @@ export function AgentBar() {
     } catch (err) {
       setError(
         err instanceof ApiUnavailable
-          ? 'The agent needs the Quire API. Set NEXT_PUBLIC_API_URL to your Render backend.'
-          : 'The agent is unavailable right now. Try again in a moment.',
+          ? t('The agent needs the Quire API. Set NEXT_PUBLIC_API_URL to your Render backend.')
+          : t('The agent is unavailable right now. Try again in a moment.'),
       )
     } finally {
       setBusy(false)
@@ -53,9 +55,9 @@ export function AgentBar() {
     if (!result?.plan) return
     try {
       saveWorkflows(localStorage, [...loadWorkflows(localStorage), { id: crypto.randomUUID(), ...result.plan }])
-      setSaved('Saved.')
+      setSaved(t('Saved.'))
     } catch {
-      setSaved('This browser does not allow saving.')
+      setSaved(t('This browser does not allow saving.'))
     }
   }
 
@@ -64,18 +66,18 @@ export function AgentBar() {
       <form onSubmit={submit} className="flex items-center gap-3 rounded-full border border-rule bg-sheet px-4 py-2">
         <Sparkles aria-hidden size={16} className="text-accent" />
         <label htmlFor="goal" className="sr-only">
-          Tell Quire what you need
+          {t('Tell Quire what you need')}
         </label>
         <input
           id="goal"
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
           maxLength={1000}
-          placeholder='Or tell Quire: "merge these, number the pages and protect it"'
+          placeholder={t('Or tell Quire: "merge these, number the pages and protect it"')}
           className="flex-1 bg-transparent py-1 outline-none"
         />
         <button type="submit" disabled={busy} className="rounded-full bg-ink px-4 py-1.5 text-sm text-paper disabled:opacity-50">
-          {busy ? 'Planning…' : 'Plan'}
+          {busy ? t('Planning…') : t('Plan')}
         </button>
       </form>
 
@@ -85,7 +87,7 @@ export function AgentBar() {
         <div className="animate-settle rounded-[10px] border border-rule bg-sheet p-5">
           <div className="mb-3 flex items-baseline justify-between">
             <h3 className="font-display text-xl">{result.plan.name}</h3>
-            <span className="font-mono text-xs text-ink-2">planned by {result.source === 'rules' ? 'rules' : 'local AI'}</span>
+            <span className="font-mono text-xs text-ink-2">{result.source === 'rules' ? t('planned by rules') : t('planned by local AI')}</span>
           </div>
           <WorkflowRunner key={JSON.stringify(result.plan)} steps={result.plan.steps} files={files} name={result.plan.name} />
           {result.warnings.map((w) => (
@@ -94,8 +96,8 @@ export function AgentBar() {
             </p>
           ))}
           <p className="mt-4 flex gap-3 text-xs text-ink-2">
-            {saved ? <span role="status">{saved}</span> : <button onClick={save} className="underline hover:text-ink">Save as a workflow</button>}
-            <Link href="/workflows/" className="underline hover:text-ink">Open Workflows</Link>
+            {saved ? <span role="status">{saved}</span> : <button onClick={save} className="underline hover:text-ink">{t('Save as a workflow')}</button>}
+            <Link href="/workflows/" className="underline hover:text-ink">{t('Open Workflows')}</Link>
           </p>
         </div>
       )}

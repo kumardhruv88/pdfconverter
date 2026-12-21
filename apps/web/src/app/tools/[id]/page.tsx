@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { T } from '@/i18n'
 import { ChatPanel } from '@/components/chat-panel'
 import { CompareWorkspace } from '@/components/compare-workspace'
 import { PiiWorkspace } from '@/components/pii-workspace'
@@ -31,9 +32,9 @@ export default async function ToolPage({ params }: Props) {
   return (
     <div className="space-y-8 pt-12">
       <header className="space-y-2 border-l-[3px] pl-4" style={{ borderColor: categoryInk(tool.category) }}>
-        <p className="text-sm text-ink-2">{category?.name}</p>
-        <h1 className="font-display text-5xl tracking-tight">{tool.name}</h1>
-        <p className="text-lg text-ink-2">{tool.summary}</p>
+        <p className="text-sm text-ink-2"><T>{category?.name ?? ''}</T></p>
+        <h1 className="font-display text-5xl tracking-tight"><T>{tool.name}</T></h1>
+        <p className="text-lg text-ink-2"><T>{tool.summary}</T></p>
       </header>
       {Own ? <Own /> : <ToolWorkspace toolId={tool.id} />}
     </div>

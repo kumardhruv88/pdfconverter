@@ -3,23 +3,18 @@
 import { FileText } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n'
 import { hintsFor, type Hint } from '@/lib/inspect'
 import { inspectPdf } from '@/lib/pdfjs'
 import { getTool, guessMime, suggestFor, toolHref, toolStatus } from '@/lib/tools'
 import { DropZone } from './drop-zone'
 import { useFiles } from './files-provider'
 
-const POPULAR = [
-  ['merge', 'Merge'],
-  ['compress', 'Compress'],
-  ['pdf-to-word', 'PDF → Word'],
-  ['sign', 'Sign'],
-  ['ocr', 'OCR'],
-  ['jpg-to-pdf', 'JPG → PDF'],
-] as const
+const POPULAR = ['merge', 'compress', 'pdf-to-word', 'sign', 'ocr', 'jpg-to-pdf']
 
 /** File first, tool second (docs/07 §4.1). */
 export function Desk() {
+  const { t: tr } = useT()
   const { files, setFiles, clear } = useFiles()
   const suggestions = suggestFor(files)
   const [hints, setHints] = useState<Hint[]>([])
@@ -59,45 +54,45 @@ export function Desk() {
               </span>
             ))}
             <button onClick={clear} className="ml-auto text-sm text-ink-2 hover:text-danger">
-              Clear
+              {tr('Clear')}
             </button>
           </div>
           {hints.length > 0 && (
             <ul className="mt-5 space-y-1" aria-label="Noticed in this file">
               {hints.map((h) => (
                 <li key={h.tool} className="text-sm">
-                  {h.why}.{' '}
+                  {tr(h.why, { n: h.n ?? '' })}.{' '}
                   <Link href={toolHref(h.tool)} className="font-medium underline decoration-accent underline-offset-4 hover:text-accent">
-                    {getTool(h.tool)?.name}
+                    {tr(getTool(h.tool)!.name)}
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-5 mb-2 text-sm text-ink-2">What next?</p>
+          <p className="mt-5 mb-2 text-sm text-ink-2">{tr('What next?')}</p>
           <div className="flex flex-wrap gap-2">
             {suggestions.map((t) => (
               <Link
                 key={t.id}
                 href={toolHref(t.id)}
                 className="rounded-full border border-rule px-4 py-1.5 hover:border-ink-2"
-                title={t.summary}
+                title={tr(t.summary)}
               >
-                {t.name}
+                {tr(t.name)}
                 {toolStatus(t) !== 'ready' && (
-                  <span className="ml-1 font-mono text-[10px] text-ink-2">{toolStatus(t) === 'soon' ? 'soon' : 'server'}</span>
+                  <span className="ml-1 font-mono text-[10px] text-ink-2">{toolStatus(t) === 'soon' ? tr('soon') : tr('server')}</span>
                 )}
               </Link>
             ))}
-            {!suggestions.length && <span className="text-sm text-ink-2">No tool accepts this file type yet.</span>}
+            {!suggestions.length && <span className="text-sm text-ink-2">{tr('No tool accepts this file type yet.')}</span>}
           </div>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <span className="text-ink-2">Popular</span>
-        {POPULAR.map(([id, label]) => (
+        <span className="text-ink-2">{tr('Popular')}</span>
+        {POPULAR.map((id) => (
           <Link key={id} href={toolHref(id)} className="hover:text-accent">
-            {label}
+            {tr(getTool(id)!.name)}
           </Link>
         ))}
       </div>

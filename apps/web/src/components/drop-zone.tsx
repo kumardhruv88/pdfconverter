@@ -2,11 +2,13 @@
 
 import { Upload } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useT } from '@/i18n'
 
 type Props = { onFiles: (files: File[]) => void; accept?: string; multiple?: boolean; compact?: boolean }
 
 /** Drop, browse or paste. It's a real button, so it works with keyboard and screen readers. */
 export function DropZone({ onFiles, accept, multiple = true, compact = false }: Props) {
+  const { t } = useT()
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
 
@@ -44,7 +46,7 @@ export function DropZone({ onFiles, accept, multiple = true, compact = false }: 
     >
       <Upload aria-hidden size={18} />
       <span>
-        <span className="text-ink">Drop files</span> · browse · paste
+        <span className="text-ink">{t('Drop files')}</span> · {t('browse')} · {t('paste')}
       </span>
       <input
         ref={input}

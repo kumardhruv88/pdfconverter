@@ -8,7 +8,7 @@ export type Facts = {
   damaged?: boolean
 }
 
-export type Hint = { tool: string; why: string }
+export type Hint = { tool: string; why: string; n?: number }
 
 export function hintsFor(f: Facts): Hint[] {
   if (f.damaged) return [{ tool: 'repair', why: 'This file looks damaged' }]
@@ -17,7 +17,7 @@ export function hintsFor(f: Facts): Hint[] {
   const scan = f.pages > 0 && f.textRatio < 0.2
   if (scan) out.push({ tool: 'ocr', why: 'This is a scan: make its text searchable' })
   if (f.hasForms) out.push({ tool: 'forms', why: 'It has a form to fill in' })
-  if (f.sizeMb > 20) out.push({ tool: 'compress', why: `${Math.round(f.sizeMb)} MB is too big for most email` })
-  if (f.pages > 15 && !scan) out.push({ tool: 'summarize', why: `${f.pages} pages: get the key points first` })
+  if (f.sizeMb > 20) out.push({ tool: 'compress', why: '{n} MB is too big for most email', n: Math.round(f.sizeMb) })
+  if (f.pages > 15 && !scan) out.push({ tool: 'summarize', why: '{n} pages: get the key points first', n: f.pages })
   return out
 }

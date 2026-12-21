@@ -2,16 +2,18 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
+import { useT } from '@/i18n'
 import { categories, categoryInk, toolHref, tools, toolStatus } from '@/lib/tools'
 
 /** Dense rows per category instead of a wall of cards (docs/07 §4.1). */
 export function ToolLibrary({ searchable = false }: { searchable?: boolean }) {
+  const { t: tr } = useT()
   const [q, setQ] = useState('')
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase()
     if (!needle) return tools
-    return tools.filter((t) => [t.name, t.summary, ...t.keywords].some((s) => s.toLowerCase().includes(needle)))
-  }, [q])
+    return tools.filter((t) => [t.name, t.summary, tr(t.name), tr(t.summary), ...t.keywords].some((s) => s.toLowerCase().includes(needle)))
+  }, [q, tr])
 
   return (
     <section aria-label="Tool library" className="space-y-1">
@@ -20,7 +22,7 @@ export function ToolLibrary({ searchable = false }: { searchable?: boolean }) {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search tools: compress, sign, excel…"
+          placeholder={tr('Search tools: compress, sign, excel…')}
           className="mb-6 w-full rounded-[10px] border border-rule bg-sheet px-4 py-3 outline-none focus:border-accent"
         />
       )}
@@ -30,17 +32,17 @@ export function ToolLibrary({ searchable = false }: { searchable?: boolean }) {
         return (
           <div key={c.id} className="grid grid-cols-[10rem_1fr] gap-4 border-t border-rule py-3">
             <h3 className="border-l-[3px] pl-3 text-sm font-medium" style={{ borderColor: categoryInk(c.id) }}>
-              {c.name}
+              {tr(c.name)}
             </h3>
             <ul className="flex flex-wrap gap-x-5 gap-y-2">
               {items.map((t) => (
                 <li key={t.id}>
-                  <Link href={toolHref(t.id)} title={t.summary} className="text-ink hover:text-accent">
-                    {t.name}
+                  <Link href={toolHref(t.id)} title={tr(t.summary)} className="text-ink hover:text-accent">
+                    {tr(t.name)}
                   </Link>
                   {toolStatus(t) !== 'ready' && (
                     <span className="ml-1 align-super font-mono text-[10px] text-ink-2">
-                      {toolStatus(t) === 'soon' ? 'soon' : 'server'}
+                      {toolStatus(t) === 'soon' ? tr('soon') : tr('server')}
                     </span>
                   )}
                 </li>
@@ -49,7 +51,7 @@ export function ToolLibrary({ searchable = false }: { searchable?: boolean }) {
           </div>
         )
       })}
-      {!filtered.length && <p className="py-6 text-ink-2">No tool matches “{q}”.</p>}
+      {!filtered.length && <p className="py-6 text-ink-2">{tr('No tool matches “{q}”.', { q })}</p>}
     </section>
   )
 }

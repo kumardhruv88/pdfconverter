@@ -2,6 +2,7 @@
 
 import { Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useT } from '@/i18n'
 import type { ServerOutput } from '@/lib/jobs'
 import { zipOutputs } from '@/lib/zip'
 
@@ -9,6 +10,7 @@ const mb = (n: number) => `${(n / 1_048_576).toFixed(n > 10_485_760 ? 0 : 1)} MB
 
 /** Download links for finished files. Owns the object URLs, so they are freed when it goes away. */
 export function Results({ outputs, zipName }: { outputs: ServerOutput[]; zipName: string }) {
+  const { t } = useT()
   const [urls, setUrls] = useState<string[]>([])
   useEffect(() => {
     const made = outputs.map((o) => URL.createObjectURL(new Blob([o.bytes as BlobPart], { type: o.mime })))
@@ -26,7 +28,7 @@ export function Results({ outputs, zipName }: { outputs: ServerOutput[]; zipName
     <div className="space-y-4">
       {outputs.length > 1 && (
         <button onClick={downloadAll} className="inline-flex items-center gap-2 rounded-full border border-ink px-4 py-2">
-          <Download aria-hidden size={16} /> Download all ({outputs.length} files, .zip)
+          <Download aria-hidden size={16} /> {t('Download all ({n} files, .zip)', { n: outputs.length })}
         </button>
       )}
       {outputs[0]?.note && <p className="text-sm text-ink-2">{outputs[0].note}</p>}

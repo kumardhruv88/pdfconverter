@@ -1,12 +1,15 @@
 'use client'
 
+import { useT } from '@/i18n'
 import { OCR_LANGUAGES } from '@/lib/languages'
 import type { Field } from '@/lib/schema-form'
 
 type Props = { fields: Field[]; values: Record<string, unknown>; onChange: (key: string, value: unknown) => void; idPrefix?: string }
 
 export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Props) {
-  if (!fields.length) return <p className="text-sm text-ink-2">No options for this tool.</p>
+  const { t, lang } = useT()
+  if (!fields.length) return <p className="text-sm text-ink-2">{t('No options for this tool.')}</p>
+  const languageNames = new Intl.DisplayNames([lang], { type: 'language' })
   return (
     <div className="space-y-5">
       {fields.map((f) => {
@@ -15,7 +18,7 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
         if (f.kind === 'choice') {
           return (
             <fieldset key={f.key}>
-              <legend className="mb-2 text-sm font-medium">{f.label}</legend>
+              <legend className="mb-2 text-sm font-medium">{t(f.label)}</legend>
               <div className="flex flex-wrap gap-2">
                 {f.options.map((o) => (
                   <label
@@ -25,7 +28,7 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
                     }`}
                   >
                     <input type="radio" name={id} className="sr-only" checked={v === o} onChange={() => onChange(f.key, o)} />
-                    {String(o)}
+                    {t(String(o))}
                   </label>
                 ))}
               </div>
@@ -35,15 +38,15 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
         if (f.kind === 'select') {
           return (
             <div key={f.key}>
-              <label htmlFor={id} className="mb-1 block text-sm font-medium">{f.label}</label>
+              <label htmlFor={id} className="mb-1 block text-sm font-medium">{t(f.label)}</label>
               <select
                 id={id}
                 value={String(v ?? '')}
                 onChange={(e) => onChange(f.key, e.target.value)}
                 className="w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
               >
-                {v === undefined && <option value="">Choose…</option>}
-                {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                {v === undefined && <option value="">{t('Choose…')}</option>}
+                {f.options.map((o) => <option key={o.value} value={o.value}>{languageNames.of(o.value) ?? o.label}</option>)}
               </select>
             </div>
           )
@@ -52,8 +55,8 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
           const chosen = Array.isArray(v) ? (v as string[]) : []
           return (
             <fieldset key={f.key}>
-              <legend className="mb-1 text-sm font-medium">{f.label}</legend>
-              <p className="mb-2 text-xs text-ink-2">Used to read scanned pages. Fewer is faster; up to {f.max}.</p>
+              <legend className="mb-1 text-sm font-medium">{t(f.label)}</legend>
+              <p className="mb-2 text-xs text-ink-2">{t('Used to read scanned pages. Fewer is faster; up to {n}.', { n: f.max })}</p>
               <div className="flex flex-wrap gap-2">
                 {OCR_LANGUAGES.map(({ code, name }) => {
                   const on = chosen.includes(code)
@@ -84,7 +87,7 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
           return (
             <div key={f.key}>
               <label htmlFor={id} className="mb-1 block text-sm font-medium">
-                {f.label} <span className="ml-1 font-normal text-ink-2">one per line</span>
+                {t(f.label)} <span className="ml-1 font-normal text-ink-2">{t('one per line')}</span>
               </label>
               <textarea
                 id={id}
@@ -102,16 +105,16 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
           return (
             <label key={f.key} htmlFor={id} className="flex items-center gap-3 text-sm">
               <input id={id} type="checkbox" checked={Boolean(v)} onChange={(e) => onChange(f.key, e.target.checked)} />
-              {f.label}
+              {t(f.label)}
             </label>
           )
         }
         return (
           <div key={f.key}>
             <label htmlFor={id} className="mb-1 block text-sm font-medium">
-              {f.label}
-              {f.kind === 'page-range' && <span className="ml-2 font-normal text-ink-2">e.g. all, 1-3, 5, 8-</span>}
-              {f.kind === 'list' && <span className="ml-2 font-normal text-ink-2">comma-separated</span>}
+              {t(f.label)}
+              {f.kind === 'page-range' && <span className="ml-2 font-normal text-ink-2">{t('e.g. all, 1-3, 5, 8-')}</span>}
+              {f.kind === 'list' && <span className="ml-2 font-normal text-ink-2">{t('comma-separated')}</span>}
             </label>
             <input
               id={id}

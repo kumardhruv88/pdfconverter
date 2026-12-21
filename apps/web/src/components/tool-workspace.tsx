@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Camera, FileText, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useMemo, useState } from 'react'
+import { useT } from '@/i18n'
 import { useAiAvailable } from '@/lib/ai'
 import { ERRORS } from '@/lib/errors'
 import type { ServerOutput } from '@/lib/jobs'
@@ -39,6 +40,7 @@ const mb = (n: number) => `${(n / 1_048_576).toFixed(n > 10_485_760 ? 0 : 1)} MB
 
 /** One workspace layout for every tool: Files | Options+action, then Result (docs/07 §4.2). */
 export function ToolWorkspace({ toolId }: { toolId: string }) {
+  const { t: tr } = useT()
   const tool = getTool(toolId)!
   const router = useRouter()
   const { files, setFiles, addFiles } = useFiles()
@@ -116,7 +118,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         ERRORS[code] ??
           (local
             ? 'Something went wrong while processing. Your file never left this device.'
-            : 'Something went wrong on the server. Please try again.'),
+            : 'Something went wrong on the server. Please try again.'), // translated where it is shown
       )
     } finally {
       setProgress(null)
@@ -164,16 +166,16 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
                 <span className="font-mono text-xs text-ink-2">{mb(f.size)}</span>
                 {ordered && (
                   <>
-                    <button aria-label={`Move ${f.name} up`} onClick={() => move(i, -1)} className="p-1 text-ink-2 hover:text-ink">
+                    <button aria-label={tr('Move {name} up', { name: f.name })} onClick={() => move(i, -1)} className="p-1 text-ink-2 hover:text-ink">
                       <ArrowUp size={16} />
                     </button>
-                    <button aria-label={`Move ${f.name} down`} onClick={() => move(i, 1)} className="p-1 text-ink-2 hover:text-ink">
+                    <button aria-label={tr('Move {name} down', { name: f.name })} onClick={() => move(i, 1)} className="p-1 text-ink-2 hover:text-ink">
                       <ArrowDown size={16} />
                     </button>
                   </>
                 )}
                 <button
-                  aria-label={`Remove ${f.name}`}
+                  aria-label={tr('Remove {name}', { name: f.name })}
                   onClick={() => setFiles(files.filter((_, k) => k !== i))}
                   className="p-1 text-ink-2 hover:text-danger"
                 >
@@ -185,7 +187,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         )}
         {takesUrl && files.length === 0 && (
           <div className="rounded-[10px] border border-rule bg-sheet p-4">
-            <label htmlFor="source-url" className="mb-1 block text-sm font-medium">Web page address</label>
+            <label htmlFor="source-url" className="mb-1 block text-sm font-medium">{tr('Web page address')}</label>
             <input
               id="source-url"
               type="url"
@@ -198,7 +200,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
               className="w-full rounded-md border border-rule bg-paper px-3 py-2 outline-none focus:border-accent"
             />
             <p className="mt-2 text-xs text-ink-2">
-              Public pages only. Scripts are not run, so pages that build themselves with JavaScript come out empty or incomplete.
+              {tr('Public pages only. Scripts are not run, so pages that build themselves with JavaScript come out empty or incomplete.')}
             </p>
           </div>
         )}
@@ -210,7 +212,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         {tool.id === 'scan-to-pdf' && files.length > 0 && <ScanPages files={files} onChange={onCorners} />}
         {tool.id === 'scan-to-pdf' && (
           <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-white focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
-            <Camera aria-hidden size={18} /> {files.length ? 'Photograph the next page' : 'Photograph a page'}
+            <Camera aria-hidden size={18} /> {files.length ? tr('Photograph the next page') : tr('Photograph a page')}
             <input
               type="file"
               accept="image/*"
@@ -227,7 +229,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         {tool.id === 'redact' && ready && files[0] && <PiiFinder key={`pii-${fileKey(files[0])}`} file={files[0]} onPick={setFound} />}
         {files.length > 0 && (
           <button onClick={() => setFiles([])} className="flex items-center gap-1 text-xs text-ink-2 hover:text-danger">
-            <Trash2 size={12} /> Clear all
+            <Trash2 size={12} /> {tr('Clear all')}
           </button>
         )}
       </section>
@@ -239,15 +241,15 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" className="mt-1" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} />
             <span>
-              Write it with the AI model on the Quire server
-              <span className="block text-xs text-ink-2">Sends the text of the document, not the file.</span>
+              {tr('Write it with the AI model on the Quire server')}
+              <span className="block text-xs text-ink-2">{tr('Sends the text of the document, not the file.')}</span>
             </span>
           </label>
         )}
-        {tool.id === 'summarize' && !ai && <p className="text-xs text-ink-2">Picks the key sentences word for word, with page numbers.</p>}
+        {tool.id === 'summarize' && !ai && <p className="text-xs text-ink-2">{tr('Picks the key sentences word for word, with page numbers.')}</p>}
         {ready && needsModel && (
           <p className="rounded-md bg-paper p-3 text-sm text-ink-2">
-            Translating needs an AI model on the Quire server, and this one has none. Whoever runs the server can add a free local model.
+            {tr('Translating needs an AI model on the Quire server, and this one has none. Whoever runs the server can add a free local model.')}
           </p>
         )}
         <PrivacyBadge local={local} />
@@ -257,35 +259,35 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
             disabled={!canRun}
             className="w-full rounded-full bg-ink py-2.5 text-paper disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {progress ? `${progress.stage}… ${Math.round(progress.pct * 100)}%` : `${tool.name} →`}
+            {progress ? `${tr(progress.stage)}… ${Math.round(progress.pct * 100)}%` : `${tr(tool.name)} →`}
           </button>
         ) : (
           <p className="rounded-md bg-paper p-3 text-sm text-ink-2">
             {status === 'needs-server'
-              ? 'This tool runs on the Quire server, which this deployment has not configured.'
+              ? tr('This tool runs on the Quire server, which this deployment has not configured.')
               : `This tool is being built (roadmap phase ${tool.phase}).`}
           </p>
         )}
-        {ready && !canRun && !progress && files.length < minFiles && <p className="text-xs text-ink-2">Add {minFiles === 2 ? 'at least 2 files' : takesUrl ? 'an address or an .html file' : 'a file'} to start.</p>}
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        {ready && !canRun && !progress && files.length < minFiles && <p className="text-xs text-ink-2">{minFiles === 2 ? tr('Add at least 2 files to start.') : takesUrl ? tr('Add an address or an .html file to start.') : tr('Add a file to start.')}</p>}
+        {error && <p role="alert" className="text-sm text-danger">{tr(error)}</p>}
       </aside>
 
       {outputs.length > 0 && (
         <section aria-label="Result" className="animate-settle space-y-4 lg:col-span-2">
-          <h2 className="font-display text-3xl">Done.</h2>
+          <h2 className="font-display text-3xl">{tr('Done.')}</h2>
           {warning && <p role="alert" className="text-danger">{warning}</p>}
-          {sealed && <p className="text-sm text-ink-2">Digitally signed. Changing this file in any way, also with another tool here, breaks the signature.</p>}
+          {sealed && <p className="text-sm text-ink-2">{tr('Digitally signed. Changing this file in any way, also with another tool here, breaks the signature.')}</p>}
           <Results outputs={outputs} zipName={`quire_${tool.id}_${outputs.length}-files`} />
           {tool.id === 'summarize' && <TextPreview output={outputs[0]!} />}
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            {nextTools.length > 0 && <span className="text-ink-2">Continue with</span>}
+            {nextTools.length > 0 && <span className="text-ink-2">{tr('Continue with')}</span>}
             {nextTools.map((t) => (
               <button key={t.id} onClick={() => continueWith(t.id)} className="rounded-full border border-rule px-3 py-1 hover:border-ink-2">
-                {t.name}
+                {tr(t.name)}
               </button>
             ))}
             <Link href="/" className="ml-auto text-ink-2 hover:text-ink">
-              Start over
+              {tr('Start over')}
             </Link>
           </div>
         </section>

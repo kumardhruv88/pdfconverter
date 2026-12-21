@@ -2,12 +2,14 @@
 
 import { Lock } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useT } from '@/i18n'
 import { unlockFile } from '@/lib/pdf-runner'
 
 type Props = { file: File; remaining: number; onUnlocked: (unlocked: File) => void; onCancel: () => void }
 
 /** Asks for one locked file's password and unlocks it in the browser (FR-7). Give it a `key` per file. */
 export function PasswordPrompt({ file, remaining, onUnlocked, onCancel }: Props) {
+  const { t } = useT()
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -25,7 +27,7 @@ export function PasswordPrompt({ file, remaining, onUnlocked, onCancel }: Props)
       onUnlocked(unlocked)
     } catch (err) {
       const wrong = (err as { code?: string }).code === 'WRONG_PASSWORD'
-      setError(wrong ? 'That password is not correct.' : 'This file uses a kind of protection we can’t open.')
+      setError(wrong ? t('That password is not correct.') : t('This file uses a kind of protection we can’t open.'))
       setBusy(false)
       input.current?.select()
     }
@@ -35,15 +37,13 @@ export function PasswordPrompt({ file, remaining, onUnlocked, onCancel }: Props)
     <form onSubmit={submit} aria-labelledby="unlock-title" className="space-y-3 rounded-[10px] border border-accent bg-sheet p-5">
       <h2 id="unlock-title" className="flex items-center gap-2 font-medium">
         <Lock aria-hidden size={16} className="shrink-0" />
-        <span className="min-w-0 break-words">{file.name} is locked</span>
+        <span className="min-w-0 break-words">{t('{name} is locked', { name: file.name })}</span>
       </h2>
       <p id="unlock-help" className="text-sm text-ink-2">
-        Enter its password to continue. It is unlocked on your device and the password is never sent anywhere. If the
-        file opens without a password, it has editing restrictions: use the owner password. The result won’t be
-        password-protected.
+        {t('Enter its password to continue. It is unlocked on your device and the password is never sent anywhere. If the file opens without a password, it has editing restrictions: use the owner password. The result won’t be password-protected.')}
       </p>
       <label htmlFor="unlock-password" className="sr-only">
-        Password for {file.name}
+        {t('Password for {name}', { name: file.name })}
       </label>
       <input
         ref={input}
@@ -60,12 +60,12 @@ export function PasswordPrompt({ file, remaining, onUnlocked, onCancel }: Props)
       {error && <p id="unlock-error" role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex items-center gap-3">
         <button type="submit" disabled={busy || !password} className="rounded-full bg-ink px-4 py-2 text-sm text-paper disabled:opacity-40">
-          {busy ? 'Unlocking…' : 'Unlock and continue'}
+          {busy ? t('Unlocking…') : t('Unlock and continue')}
         </button>
         <button type="button" onClick={onCancel} className="text-sm text-ink-2 hover:text-ink">
-          Cancel
+          {t('Cancel')}
         </button>
-        {remaining > 0 && <span className="ml-auto text-xs text-ink-2">{remaining} more locked</span>}
+        {remaining > 0 && <span className="ml-auto text-xs text-ink-2">{t('{n} more locked', { n: remaining })}</span>}
       </div>
     </form>
   )
