@@ -29,4 +29,5 @@ ENV QUIRE_REGISTRY_PATH=/packages/tool-registry/tools.json QUIRE_DATA_DIR=/data/
 USER quire
 # Render (and most PaaS) inject $PORT; default 8000 for docker-compose.
 EXPOSE 8000
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips=*"]
+# no access log: it would hold addresses, file names and job tokens (docs/08). No proxy headers: see app/api/limits.py
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log --no-proxy-headers"]

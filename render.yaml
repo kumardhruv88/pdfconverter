@@ -16,7 +16,9 @@ services:
       - key: QUIRE_SECRET_KEY
         generateValue: true
       - key: QUIRE_CORS_ORIGINS
-        sync: false # JSON list, e.g. ["https://quire.vercel.app"]
+        sync: false # e.g. https://quire.vercel.app (several: separate with commas)
+      - key: QUIRE_CLIENT_IP_HEADER
+        value: CF-Connecting-IP # check after the first deploy: docs/10-deployment.md
       - key: QUIRE_ALLOW_COPYLEFT
         value: "true"
       - key: QUIRE_LLM_MODEL
