@@ -1,7 +1,7 @@
 'use client'
 
 import { Check, CircleAlert, LoaderCircle } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useT } from '@/i18n'
 import { ERRORS } from '@/lib/errors'
 import type { ServerOutput } from '@/lib/jobs'
@@ -28,8 +28,15 @@ export function WorkflowRunner({ steps, files, name }: { steps: Step[]; files: F
     return tool && !runsLocally(tool, s.options)
   })
   const done = outputs.length > 0
+  const result = useRef<HTMLHeadingElement>(null)
+  const plan = JSON.stringify(steps)
+  useEffect(() => setOutputs([]), [files, plan]) // a result belongs to the files and steps it was made with
+  useEffect(() => {
+    if (outputs.length) result.current?.focus()
+  }, [outputs])
 
   async function run() {
+    if (at) return
     setFailed(null)
     setOutputs([])
     setAt({ step: 0, pct: 0, stage: 'Starting' })
@@ -59,7 +66,7 @@ export function WorkflowRunner({ steps, files, name }: { steps: Step[]; files: F
             <li key={i} className="flex gap-3">
               <span className="w-4 shrink-0 pt-0.5 font-mono text-xs text-ink-2">
                 {failed?.step === i ? <CircleAlert aria-label={tr('Failed')} size={14} className="text-danger" />
-                  : running ? <LoaderCircle aria-label={tr('Running')} size={14} className="animate-spin" />
+                  : running ? <LoaderCircle aria-label={tr('Running')} size={14} className="animate-spin motion-reduce:animate-none" />
                   : finished ? <Check aria-label={tr('Done')} size={14} /> : i + 1}
               </span>
               <span>
@@ -74,7 +81,7 @@ export function WorkflowRunner({ steps, files, name }: { steps: Step[]; files: F
         })}
       </ol>
 
-      {!issues.length && !done && questions.map((q) => (
+      {!issues.length && questions.map((q) => (
         <div key={`${q.step}-${q.field.key}`} className="max-w-sm">
           <p className="mb-1 text-xs text-ink-2">{tr(getTool(steps[q.step]!.tool)!.name)}</p>
           <OptionsForm
@@ -93,15 +100,17 @@ export function WorkflowRunner({ steps, files, name }: { steps: Step[]; files: F
       </p>
       <button
         onClick={() => void run()}
-        disabled={!files.length || !answered || issues.length > 0 || at !== null}
-        className="rounded-full bg-ink px-5 py-2 text-paper disabled:cursor-not-allowed disabled:opacity-40"
+        disabled={!at && (!files.length || !answered || issues.length > 0)}
+        aria-disabled={at !== null} // stays focusable while it works
+        className="rounded-full bg-ink px-5 py-2 text-paper disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-60"
       >
         {at ? tr('Working…') : done ? tr('Run again') : tr('Run')}
       </button>
       {!files.length && <span className="ml-3 text-xs text-ink-2">{tr('Add a file first.')}</span>}
+      <p role="status" className="sr-only">{at ? tr('Working…') : done ? tr('Done.') : ''}</p>
       {done && (
         <section aria-label={tr('Result')} className="animate-settle space-y-3">
-          <h3 className="font-display text-2xl">{tr('Done.')}</h3>
+          <h3 ref={result} tabIndex={-1} className="font-display text-2xl">{tr('Done.')}</h3>
           <Results outputs={outputs} zipName={name.replace(/[^\p{L}\p{N}\p{M}]+/gu, '-').slice(0, 60) || 'workflow'} />
         </section>
       )}

@@ -4,10 +4,11 @@ import type { Certificate } from '@quire/pdf-client/certificate'
 import { ArrowDown, ArrowUp, Camera, FileText, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '@/i18n'
 import { useAiAvailable } from '@/lib/ai'
 import { ERRORS } from '@/lib/errors'
+import { focusSoon } from '@/lib/focus'
 import type { ServerOutput } from '@/lib/jobs'
 import { findLocked } from '@/lib/pdf-runner'
 import { readPages } from '@/lib/pdfjs'
@@ -76,12 +77,32 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   // a file the user removed no longer needs its password
   const waiting = locked.files.filter((f) => files.includes(f))
 
+  const editor = EDITORS.has(tool.id)
+  const inputs = editor ? files.slice(0, 1) : files // a page editor shows one document
+  const list = useRef<HTMLElement>(null)
+  const result = useRef<HTMLHeadingElement>(null)
+  const [spoken, setSpoken] = useState('')
+
+  // a result belongs to the files and options it was made with
+  useEffect(() => {
+    setOutputs([])
+    setWarning('')
+  }, [files, values, extra, certificate, useAi, found, url])
+  useEffect(() => {
+    if (outputs.length) result.current?.focus()
+  }, [outputs])
+
+  const removeFile = (i: number) => {
+    setFiles(files.filter((_, k) => k !== i))
+    focusSoon(list.current, '[data-remove]', i)
+  }
   const move = (i: number, d: -1 | 1) => {
     const next = [...files]
     const j = i + d
     if (j < 0 || j >= next.length) return
     ;[next[i], next[j]] = [next[j]!, next[i]!]
     setFiles(next)
+    setSpoken(`${next[j]!.name}: ${j + 1} / ${next.length}`)
   }
 
   async function run(input: File[]) {
@@ -100,7 +121,11 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         throw Object.assign(new Error(), { code: 'NOTHING_MARKED' })
       }
       const result = await runTool(tool, input, options, (pct, stage) => setProgress({ pct, stage }), input.length ? undefined : address)
-      if (tool.id === 'redact' && Array.isArray(options.terms)) setWarning(await checkRedaction(result[0]!, options.terms as string[]))
+      if (tool.id === 'redact' && Array.isArray(options.terms)) {
+        const left = await leftAfterRedaction(result[0]!, options.terms as string[])
+        if (!left) setWarning('The result could not be double-checked on this device. Open it and search for the removed words before you share it.')
+        else if (left.length) setWarning(`Still readable after redaction: ${left.join(', ')}. Draw a box over each one and run it again.`)
+      }
       setSealed(Boolean(options.certificate))
       setOutputs(result)
     } catch (e) {
@@ -130,7 +155,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     const rest = waiting.filter((f) => f !== original)
     setFiles(next)
     setLocked({ files: rest, rerun: locked.rerun })
-    if (locked.rerun && !rest.length) void run(next)
+    if (locked.rerun && !rest.length) void run(editor ? next.slice(0, 1) : next)
+    focusSoon(list.current)
   }
 
   function continueWith(nextId: string) {
@@ -146,8 +172,9 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const canRun = ready && !needsModel && (files.length >= minFiles || (takesUrl && address !== '')) && !progress && !waiting.length
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <section aria-label={tr('Files')} className="space-y-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <p role="status" className="sr-only">{progress ? tr('Working…') : outputs.length ? tr('Done.') : spoken}</p>
+      <section ref={list} tabIndex={-1} aria-label={tr('Files')} inert={Boolean(progress)} className="space-y-3">
         {waiting[0] && (
           <PasswordPrompt
             key={`${waiting[0].name}-${waiting.length}`}
@@ -160,10 +187,10 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         {files.length > 0 && (
           <ul className="divide-y divide-rule rounded-[10px] border border-rule bg-sheet">
             {files.map((f, i) => (
-              <li key={`${f.name}-${i}`} className="flex items-center gap-3 px-4 py-3">
-                <FileText aria-hidden size={18} className="text-ink-2" />
-                <span className="flex-1 truncate">{f.name}</span>
-                <span className="font-mono text-xs text-ink-2">{mb(f.size)}</span>
+              <li key={fileKey(f)} className="flex items-center gap-3 px-4 py-3">
+                <FileText aria-hidden size={18} className="shrink-0 text-ink-2" />
+                <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                <span className="shrink-0 font-mono text-xs text-ink-2">{mb(f.size)}</span>
                 {ordered && (
                   <>
                     <button aria-label={tr('Move {name} up', { name: f.name })} onClick={() => move(i, -1)} className="p-1 text-ink-2 hover:text-ink">
@@ -176,7 +203,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
                 )}
                 <button
                   aria-label={tr('Remove {name}', { name: f.name })}
-                  onClick={() => setFiles(files.filter((_, k) => k !== i))}
+                  data-remove
+                  onClick={() => removeFile(i)}
                   className="p-1 text-ink-2 hover:text-danger"
                 >
                   <X size={16} />
@@ -185,6 +213,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
             ))}
           </ul>
         )}
+        {editor && files.length > 1 && <p className="text-sm text-ink-2">{tr('This tool works on one file at a time, the first in the list.')}</p>}
         {takesUrl && files.length === 0 && (
           <div className="rounded-[10px] border border-rule bg-sheet p-4">
             <label htmlFor="source-url" className="mb-1 block text-sm font-medium">{tr('Web page address')}</label>
@@ -204,14 +233,14 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
             </p>
           </div>
         )}
-        {EDITORS.has(tool.id) && ready && files[0] ? (
+        {editor && ready && files[0] ? (
           <PageEditor key={fileKey(files[0])} id={tool.id} file={files[0]} onLocked={onGridLocked} {...{ onGrid, onCrop, onBoxes, onItems, onForm }} />
         ) : (
           <DropZone onFiles={addFiles} accept={acceptFor(tool)} multiple={tool.multiFile !== 'none'} compact={files.length > 0} />
         )}
         {tool.id === 'scan-to-pdf' && files.length > 0 && <ScanPages files={files} onChange={onCorners} />}
         {tool.id === 'scan-to-pdf' && (
-          <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-white focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+          <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-on-accent focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
             <Camera aria-hidden size={18} /> {files.length ? tr('Photograph the next page') : tr('Photograph a page')}
             <input
               type="file"
@@ -228,13 +257,21 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         {tool.id === 'scan-to-pdf' && site.apiUrl && <PhoneLink onPicture={(f) => addFiles([f])} />}
         {tool.id === 'redact' && ready && files[0] && <PiiFinder key={`pii-${fileKey(files[0])}`} file={files[0]} onPick={setFound} />}
         {files.length > 0 && (
-          <button onClick={() => setFiles([])} className="flex items-center gap-1 text-xs text-ink-2 hover:text-danger">
+          <button onClick={() => { setFiles([]); focusSoon(list.current) }} className="flex items-center gap-1 py-1 text-xs text-ink-2 hover:text-danger">
             <Trash2 size={12} /> {tr('Clear all')}
           </button>
         )}
       </section>
 
       <aside aria-label={tr('Options')} className="space-y-5 rounded-[10px] border border-rule bg-sheet p-5 lg:sticky lg:top-6 lg:self-start">
+        <form
+          className="space-y-5"
+          onSubmit={(e) => {
+            e.preventDefault() // the browser has checked the options and pointed at a wrong one
+            if (canRun) void run(inputs)
+          }}
+        >
+        <div inert={Boolean(progress)} className="space-y-5">
         <OptionsForm fields={fields} values={values} onChange={(k, v) => setValues((s) => ({ ...s, [k]: v }))} />
         {tool.id === 'sign' && files.length > 0 && <CertificatePanel onChange={setCertificate} />}
         {tool.id === 'summarize' && aiAvailable && (
@@ -247,6 +284,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           </label>
         )}
         {tool.id === 'summarize' && !ai && <p className="text-xs text-ink-2">{tr('Picks the key sentences word for word, with page numbers.')}</p>}
+        </div>
         {ready && needsModel && (
           <p className="rounded-md bg-paper p-3 text-sm text-ink-2">
             {tr('Translating needs an AI model on the Quire server, and this one has none. Whoever runs the server can add a free local model.')}
@@ -255,9 +293,10 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         <PrivacyBadge local={local} />
         {ready ? (
           <button
-            onClick={() => void run(files)}
-            disabled={!canRun}
-            className="w-full rounded-full bg-ink py-2.5 text-paper disabled:cursor-not-allowed disabled:opacity-40"
+            type="submit"
+            disabled={!canRun && !progress}
+            aria-disabled={Boolean(progress)} // stays focusable while it works
+            className="w-full rounded-full bg-ink py-2.5 text-paper disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-60"
           >
             {progress ? `${tr(progress.stage)}… ${Math.round(progress.pct * 100)}%` : `${tr(tool.name)} →`}
           </button>
@@ -270,12 +309,13 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         )}
         {ready && !canRun && !progress && files.length < minFiles && <p className="text-xs text-ink-2">{minFiles === 2 ? tr('Add at least 2 files to start.') : takesUrl ? tr('Add an address or an .html file to start.') : tr('Add a file to start.')}</p>}
         {error && <p role="alert" className="text-sm text-danger">{tr(error)}</p>}
+        </form>
       </aside>
 
       {outputs.length > 0 && (
         <section aria-label={tr('Result')} className="animate-settle space-y-4 lg:col-span-2">
-          <h2 className="font-display text-3xl">{tr('Done.')}</h2>
-          {warning && <p role="alert" className="text-danger">{warning}</p>}
+          <h2 ref={result} tabIndex={-1} className="font-display text-3xl">{tr('Done.')}</h2>
+          {warning && <p role="alert" className="break-words text-danger">{tr(warning)}</p>}
           {sealed && <p className="text-sm text-ink-2">{tr('Digitally signed. Changing this file in any way, also with another tool here, breaks the signature.')}</p>}
           <Results outputs={outputs} zipName={`quire_${tool.id}_${outputs.length}-files`} />
           {tool.id === 'summarize' && <TextPreview output={outputs[0]!} />}
@@ -297,12 +337,11 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
 }
 
 /** The server already checks its own work. Look again here, with a different PDF library. */
-async function checkRedaction(output: ServerOutput, terms: string[]): Promise<string> {
+async function leftAfterRedaction(output: ServerOutput, terms: string[]): Promise<string[] | null> {
   try {
-    const left = stillThere(await readPages(toFile(output)), terms)
-    return left.length ? `Still readable after redaction: ${left.join(', ')}. Draw a box over each one and run it again.` : ''
+    return stillThere(await readPages(toFile(output)), terms)
   } catch {
-    return 'The result could not be double-checked on this device. Open it and search for the removed words before you share it.'
+    return null
   }
 }
 
