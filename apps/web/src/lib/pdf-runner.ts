@@ -1,5 +1,6 @@
 import * as Comlink from 'comlink'
 import { fromWorker, type PdfApi } from '@quire/pdf-client/boundary'
+import type { FormInfo } from '@quire/pdf-client/forms'
 import type { Output } from '@quire/pdf-client/types'
 
 let api: Comlink.Remote<PdfApi> | null = null
@@ -46,4 +47,10 @@ export async function unlockFile(file: File, password: string): Promise<File> {
   const bytes = await file.arrayBuffer()
   const out = await fromWorker(getApi().unlock(Comlink.transfer(bytes, [bytes]), password))
   return new File([out as BlobPart], file.name, { type: 'application/pdf' })
+}
+
+/** The fillable fields of a PDF form. */
+export async function readForm(file: File): Promise<FormInfo> {
+  const bytes = await file.arrayBuffer()
+  return fromWorker(getApi().readForm(Comlink.transfer(bytes, [bytes])))
 }

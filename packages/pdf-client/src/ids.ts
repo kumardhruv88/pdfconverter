@@ -1,5 +1,8 @@
 /**
  * Ids of browser-side tools. Import this (tiny) instead of index.ts, which pulls in pdf-lib.
- * pdf-to-jpg is rendered by the web app with pdf.js (it needs a canvas), not by this package.
+ * The web app itself runs the second row, because those need pdf.js or a canvas.
  */
-export const clientToolIds = ['merge', 'split', 'organize', 'rotate', 'jpg-to-pdf', 'page-numbers', 'watermark', 'crop', 'edit', 'sign', 'pdf-to-jpg'] as const
+export const clientToolIds = [
+  'merge', 'split', 'organize', 'rotate', 'jpg-to-pdf', 'page-numbers', 'watermark', 'crop', 'edit', 'sign', 'forms',
+  'pdf-to-jpg', 'scan-to-pdf', 'compare', 'summarize', 'chat', 'pii-scan',
+] as const
