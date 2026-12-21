@@ -37,15 +37,14 @@ class OcrMyPdf:
     def available(self) -> bool:
         return find_spec("ocrmypdf") is not None and shutil.which("tesseract") is not None
 
-    def command(self, src: Path, dst: Path, languages: list[str], force: bool) -> list[str]:
+    def command(self, src: Path, dst: Path, languages: list[str], force: bool, straighten: bool = True) -> list[str]:
         return [
             sys.executable,
             "-I",  # isolated: never import from the job folder
             "-m",
             "ocrmypdf",
             "--force-ocr" if force else "--skip-text",
-            "--rotate-pages",
-            "--deskew",
+            *(["--rotate-pages", "--deskew"] if straighten else []),
             "--output-type",
             "pdf",  # keep the original PDF; no PDF/A round trip through Ghostscript
             "--jobs",
@@ -57,14 +56,22 @@ class OcrMyPdf:
             str(dst),
         ]
 
-    def convert(self, ctx: JobContext, src: Path, dst: Path, languages: list[str], force: bool = False) -> Path:
+    def convert(
+        self,
+        ctx: JobContext,
+        src: Path,
+        dst: Path,
+        languages: list[str],
+        force: bool = False,
+        straighten: bool = True,
+    ) -> Path:
         languages = list(dict.fromkeys(languages)) or DEFAULT_LANGUAGES
         missing = set(languages) - installed_languages()
         if missing:
             raise EngineError("LANGUAGE_UNAVAILABLE", f"OCR languages not installed: {sorted(missing)}")
         dst.parent.mkdir(parents=True, exist_ok=True)
         run_engine(
-            self.command(src, dst, languages, force),
+            self.command(src, dst, languages, force, straighten),
             cwd=ctx.workdir,
             timeout_s=ctx.timeout_s,
             env={"OMP_THREAD_LIMIT": "1"},
