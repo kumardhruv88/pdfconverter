@@ -631,6 +631,15 @@
               "fit"
             ],
             "default": "a4"
+          },
+          "corners": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "array"
+            },
+            "description": "Per picture: four [x, y] corners of the sheet as fractions, or null for the whole picture",
+            "x-ui": "hidden"
           }
         }
       }
@@ -1057,7 +1066,7 @@
       "phase": 4,
       "agentCallable": false,
       "mcpExposed": false,
-      "summary": "Fill in form fields.",
+      "summary": "Fill in forms, or add fields to any PDF.",
       "keywords": [
         "form",
         "fillable",
@@ -1076,6 +1085,15 @@
             "type": "boolean",
             "default": false,
             "title": "Lock the answers (no longer editable)"
+          },
+          "fields": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object"
+            },
+            "description": "Fields to add, see packages/pdf-client/src/tools/forms.ts",
+            "x-ui": "hidden"
           }
         }
       }

@@ -1,6 +1,6 @@
-import { PDFDocument, PDFName } from 'pdf-lib'
+import { degrees, PDFDocument, PDFName } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
-import { forms, readForm, type FormValues } from './forms'
+import { forms, readForm, type FormValues, type NewField } from './forms'
 
 const buffer = (b: Uint8Array) => b.slice().buffer as ArrayBuffer
 
@@ -69,5 +69,51 @@ describe('forms', () => {
     empty.addPage()
     const bytes = buffer(await empty.save())
     await expect(forms.run([{ name: 'x.pdf', bytes }], {}, () => {})).rejects.toMatchObject({ code: 'NO_FORM' })
+  })
+})
+
+describe('adding fields', () => {
+  const blank = async (angle = 0) => {
+    const doc = await PDFDocument.create()
+    doc.addPage([400, 800]).setRotation(degrees(angle))
+    return buffer(await doc.save())
+  }
+  const add = async (fields: NewField[], angle = 0) =>
+    buffer((await forms.run([{ name: 'f.pdf', bytes: await blank(angle) }], { fields }, () => {}))[0]!.bytes)
+  const at = { page: 1, x: 0.1, y: 0.05, w: 0.5, h: 0.05 }
+
+  it('makes every kind, with unique names, ready to fill', async () => {
+    const pdf = await add([
+      { ...at, kind: 'text', name: 'Name', required: true },
+      { ...at, y: 0.2, kind: 'text', name: 'Name' },
+      { ...at, y: 0.3, h: 0.2, kind: 'multiline', name: 'a.b' },
+      { ...at, y: 0.6, w: 0.05, kind: 'checkbox', name: '' },
+      { ...at, y: 0.7, kind: 'choice', name: 'Size', options: ['S', ' M ', 'M', ''] },
+    ])
+    const { fields } = await readForm(pdf)
+    expect(fields.map((f) => [f.name, f.kind])).toEqual([['Name', 'text'], ['Name 2', 'text'], ['a b', 'text'], ['Field', 'checkbox'], ['Size', 'choice']])
+    expect(fields[0]!.required).toBe(true)
+    expect(fields[2]!.multiline).toBe(true)
+    expect(fields[4]!.options).toEqual(['S', 'M'])
+    const [filled] = await forms.run([{ name: 'f.pdf', bytes: pdf }], { values: { Name: 'Asha', Field: true, Size: 'M' } }, () => {})
+    expect((await readForm(buffer(filled!.bytes))).fields.map((f) => f.value)).toEqual(['Asha', '', '', true, 'M'])
+  })
+
+  it('puts the field where it was drawn on rotated pages', async () => {
+    // displayed page is 800 x 400 for 90 and 270
+    const rects: Record<number, number[]> = { 0: [40, 720, 200, 40], 90: [20, 80, 20, 400], 180: [160, 40, 200, 40], 270: [360, 320, 20, 400] }
+    for (const [angle, [x, y, width, height]] of Object.entries(rects)) {
+      const doc = await PDFDocument.load(await add([{ ...at, kind: 'text', name: 'n' }], Number(angle)))
+      const [w] = doc.getForm().getTextField('n').acroField.getWidgets()
+      const r = w!.getRectangle()
+      expect([r.x, r.y, r.width, r.height].map(Math.round)).toEqual([x, y, width, height])
+      expect(w!.getAppearanceCharacteristics()?.getRotation() ?? 0).toBe(Number(angle))
+    }
+  })
+
+  it('explains what is missing', async () => {
+    await expect(add([])).rejects.toMatchObject({ code: 'NOTHING_PLACED' })
+    await expect(add([{ ...at, kind: 'choice', name: 'x', options: [] }])).rejects.toMatchObject({ code: 'NO_CHOICES' })
+    await expect(add([{ ...at, page: 9, kind: 'text', name: 'x' }])).rejects.toMatchObject({ code: 'VALIDATION_ERROR' })
   })
 })

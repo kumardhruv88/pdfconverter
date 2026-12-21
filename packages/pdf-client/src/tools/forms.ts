@@ -1,6 +1,7 @@
 import {
-  PDFBool, PDFCheckBox, PDFDropdown, PDFName, PDFOptionList, PDFRadioGroup, PDFSignature, PDFTextField, StandardFonts, type PDFField,
+  degrees, PDFBool, PDFCheckBox, PDFDropdown, PDFName, PDFOptionList, PDFRadioGroup, PDFSignature, PDFTextField, rgb, StandardFonts, type PDFDocument, type PDFField,
 } from 'pdf-lib'
+import { displaySize, pageAngle, toPageRect, type Box } from '../geometry'
 import { loadPdf, savePdf, stem } from '../load'
 import { ToolError, type ClientTool, type Output } from '../types'
 
@@ -15,6 +16,16 @@ export type FormField = {
 }
 export type FormInfo = { fields: FormField[]; signed: boolean }
 export type FormValues = Record<string, string | boolean>
+
+/** A field to add. x, y, w, h are fractions of the displayed page from its top-left corner; pages start at 1. */
+export type NewField = Box & {
+  page: number
+  kind: 'text' | 'multiline' | 'checkbox' | 'choice'
+  name: string
+  options?: string[]
+  required?: boolean
+  border?: boolean
+}
 
 function describe(field: PDFField): FormField | null {
   const base = { name: field.getName(), required: field.isRequired() }
@@ -54,12 +65,67 @@ function write(field: PDFField, value: string | boolean): void {
   }
 }
 
-export const forms: ClientTool<{ values?: FormValues; flatten?: boolean }> = {
+async function addFields(doc: PDFDocument, fields: NewField[]): Promise<void> {
+  const form = doc.getForm()
+  const font = await doc.embedFont(StandardFonts.Helvetica)
+  const names = new Set(form.getFields().map((f) => f.getName()))
+  for (const f of fields) {
+    const page = doc.getPages()[f.page - 1]
+    if (!page || !(f.w > 0) || !(f.h > 0)) throw new ToolError('VALIDATION_ERROR', 'field outside the document')
+    // a dot would nest the field inside another one
+    const base = f.name.replace(/\./g, ' ').replace(/\s+/g, ' ').trim() || 'Field'
+    let name = base
+    for (let n = 2; names.has(name); n++) name = `${base} ${n}`
+    names.add(name)
+
+    const { width, height } = displaySize(page)
+    const rect = toPageRect(page, { x: f.x * width, y: f.y * height, w: f.w * width, h: f.h * height })
+    const look = {
+      ...rect,
+      rotate: degrees(pageAngle(page)),
+      borderWidth: f.border ? 1 : 0,
+      ...(f.border ? { borderColor: rgb(0.45, 0.45, 0.5) } : {}),
+    }
+    const field =
+      f.kind === 'checkbox' ? form.createCheckBox(name) : f.kind === 'choice' ? form.createDropdown(name) : form.createTextField(name)
+    if (field instanceof PDFDropdown) {
+      const options = [...new Set((f.options ?? []).map((o) => o.trim()).filter(Boolean))]
+      if (!options.length) throw new ToolError('NO_CHOICES')
+      try {
+        options.forEach((o) => font.encodeText(o))
+      } catch {
+        throw new ToolError('UNSUPPORTED_TEXT')
+      }
+      field.setOptions(options)
+    }
+    if (f.required) field.enableRequired()
+    if (field instanceof PDFCheckBox) field.addToPage(page, look)
+    else {
+      field.addToPage(page, { ...look, font })
+      if (f.kind === 'multiline' && field instanceof PDFTextField) field.enableMultiline()
+      // the automatic size grows with the box: keep it readable but not huge
+      if (f.kind === 'multiline') field.setFontSize(11)
+      else field.setFontSize(Math.min(12, Math.max(6, f.h * height * 0.65)))
+    }
+    // pdf-lib moves rotated widgets around their corner: put it back where it was drawn
+    for (const w of field.acroField.getWidgets()) w.setRectangle(rect)
+    if (field instanceof PDFCheckBox) field.updateAppearances()
+    else field.updateAppearances(font)
+  }
+}
+
+export const forms: ClientTool<{ values?: FormValues; flatten?: boolean; fields?: NewField[] }> = {
   id: 'forms',
-  async run(files, { values = {}, flatten = false }, progress) {
+  async run(files, { values = {}, flatten = false, fields }, progress) {
     const outputs: Output[] = []
     for (const [i, f] of files.entries()) {
       const doc = await loadPdf(f.bytes)
+      if (fields) {
+        if (!fields.length) throw new ToolError('NOTHING_PLACED')
+        await addFields(doc, fields)
+        outputs.push({ name: `${stem(f.name)}_form.pdf`, bytes: await savePdf(doc, false), mime: 'application/pdf' })
+        continue
+      }
       const form = doc.getForm()
       const all = form.getFields()
       if (!all.length) throw new ToolError('NO_FORM')
