@@ -81,3 +81,12 @@ def chunk_elements(elements: list[Element], max_tokens: int = 450, overlap_token
         buf.append(el)
     flush()
     return [c for c in chunks if c.content.strip()]
+
+
+def chunk_pages(pages: list[str]) -> list[Chunk]:
+    """Chunks of plain page text that never span two pages, so every citation names one page."""
+    return [
+        chunk
+        for number, text in enumerate(pages, start=1)
+        for chunk in chunk_elements([Element("paragraph", p, number) for p in text.split("\n\n") if p.strip()])
+    ]

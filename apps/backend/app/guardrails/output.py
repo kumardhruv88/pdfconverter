@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from app.guardrails.base import GuardResult
 
 _CITE = re.compile(r"\[p\.\s*(\d+)\]")
-_WORD = re.compile(r"[a-z0-9]+")
+_WORD = re.compile(r"[^\W_][\w\u0900-\u0dff]*")  # Indic vowel signs are not \w
 _SENT = re.compile(r"(?<=[.!?])(?<!\[p\.)\s+")  # don't split inside "[p. 3]"
 _STOP = frozenset(
     [
