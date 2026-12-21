@@ -2,12 +2,13 @@
 
 import type { NewField } from '@quire/pdf-client/forms'
 import { Sparkles, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useT } from '@/i18n'
+import { focusSoon } from '@/lib/focus'
 import { findFormFields } from '@/lib/pdfjs'
-import { Movable, PageStage } from './page-stage'
+import { Movable, Nudge, PageStage } from './page-stage'
 
-type Draft = NewField & { id: number; choices: string }
+export type Draft = NewField & { id: number; choices: string }
 type Kind = NewField['kind']
 
 const KINDS: { kind: Kind; label: string; w: number; h: number }[] = [
@@ -16,14 +17,28 @@ const KINDS: { kind: Kind; label: string; w: number; h: number }[] = [
   { kind: 'checkbox', label: 'Tick box', w: 0.025, h: 0.018 },
   { kind: 'choice', label: 'Dropdown', w: 0.3, h: 0.028 },
 ]
+let nextId = 1
+const near = (a: NewField, b: NewField) => a.page === b.page && Math.abs(a.x - b.x) < 0.02 && Math.abs(a.y - b.y) < 0.02
 const labelOf = (kind: Kind) => KINDS.find((k) => k.kind === kind)!.label
 const chip = 'flex items-center gap-2 rounded-full border border-rule px-3 py-1.5 hover:border-ink-2 disabled:opacity-50'
 const input = 'w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent'
 
 /** Turns a flat PDF into a fillable one. Fields can be found automatically, then checked by the person. */
-export function FormBuilder({ file, onLocked, onChange }: { file: File; onLocked: (file: File) => void; onChange: (fields: NewField[]) => void }) {
+type Props = {
+  file: File
+  onLocked: (file: File) => void
+  onChange: (fields: NewField[]) => void
+  /** Kept by the parent, so switching to "Fill in" and back loses nothing. */
+  fields: Draft[]
+  setFields: Dispatch<SetStateAction<Draft[]>>
+}
+export function FormBuilder({ file, onLocked, onChange, fields, setFields }: Props) {
   const { t: tr } = useT()
-  const [fields, setFields] = useState<Draft[]>([])
+  const latest = useRef(fields)
+  useEffect(() => {
+    latest.current = fields
+  }, [fields])
+  const root = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
@@ -34,23 +49,25 @@ export function FormBuilder({ file, onLocked, onChange }: { file: File; onLocked
   )
 
   const add = (items: Omit<Draft, 'id'>[]) => {
-    const first = Math.max(0, ...fields.map((f) => f.id)) + 1
-    setFields((l) => [...l, ...items.map((f, i) => ({ ...f, id: first + i }))])
-    return first
+    const made = items.map((f) => ({ ...f, id: nextId++ }))
+    setFields((l) => [...l, ...made])
+    return made[0]?.id ?? null
   }
   const patch = (id: number, change: Partial<Draft>) => setFields((l) => l.map((f) => (f.id === id ? { ...f, ...change } : f)))
   const remove = (id: number) => {
     setFields((l) => l.filter((f) => f.id !== id))
     setSelected((s) => (s === id ? null : s))
+    focusSoon(root.current)
   }
 
   async function detect() {
+    if (busy) return
     setBusy(true)
     setStatus('Looking…')
     try {
       const found = await findFormFields(file, (i, n) => setStatus(`Looking at page ${i} of ${n}…`))
       // running it twice must not stack fields on top of each other
-      const fresh = found.filter((f) => !fields.some((o) => o.page === f.page && Math.abs(o.x - f.x) < 0.02 && Math.abs(o.y - f.y) < 0.02))
+      const fresh = found.filter((f) => !latest.current.some((o) => near(o, f)))
       add(fresh.map((f) => ({ ...f, name: f.name || labelOf(f.kind), border: false, choices: '' })))
       setStatus(fresh.length ? `Found ${fresh.length} on all pages. Check them, and remove what isn’t a field.` : 'Nothing new found. Add fields by hand.')
     } catch {
@@ -62,14 +79,14 @@ export function FormBuilder({ file, onLocked, onChange }: { file: File; onLocked
 
   const current = fields.find((f) => f.id === selected)
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_16rem]">
+    <div ref={root} tabIndex={-1} className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_16rem]">
       <div className="min-w-0">
         <PageStage
           file={file}
           onLocked={onLocked}
           toolbar={({ page }) => (
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <button className={chip} disabled={busy} onClick={() => void detect()}>
+              <button className={chip} aria-disabled={busy} onClick={() => void detect()}>
                 <Sparkles aria-hidden size={14} /> {tr('Find fields')}
               </button>
               {KINDS.map((k) => (
@@ -85,9 +102,10 @@ export function FormBuilder({ file, onLocked, onChange }: { file: File; onLocked
                   + {tr(k.label)}
                 </button>
               ))}
-              <span role="status" className="basis-full text-xs text-ink-2">
+              <span aria-hidden className="basis-full text-xs text-ink-2">
                 {tr(status || 'Everything happens on your device.')}
               </span>
+              <span role="status" className="sr-only">{busy ? tr('Working…') : tr(status || 'Everything happens on your device.')}</span>
             </div>
           )}
         >
@@ -103,6 +121,10 @@ export function FormBuilder({ file, onLocked, onChange }: { file: File; onLocked
                   onSelect={() => setSelected(f.id)}
                   onChange={({ x, y, w, h }) => patch(f.id, { x, y, w, h })}
                   onDelete={() => remove(f.id)}
+                  onOpen={() => {
+                    setSelected(f.id)
+                    focusSoon(root.current, '#field-name')
+                  }}
                 >
                   {f.kind !== 'checkbox' && <span className="pointer-events-none block truncate px-1 text-[10px] leading-tight text-ink">{f.name}</span>}
                 </Movable>
@@ -135,6 +157,7 @@ export function FormBuilder({ file, onLocked, onChange }: { file: File; onLocked
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={Boolean(current.border)} onChange={(e) => patch(current.id, { border: e.target.checked })} /> {tr('Draw a border')}
             </label>
+            <Nudge box={current} onChange={({ x, y, w, h }) => patch(current.id, { x, y, w, h })} />
           </section>
         ) : (
           <p className="text-ink-2">{tr('Select a field to name it.')}</p>

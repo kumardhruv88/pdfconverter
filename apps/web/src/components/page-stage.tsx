@@ -1,6 +1,9 @@
 'use client'
 
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import {
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, FoldHorizontal, FoldVertical, UnfoldHorizontal, UnfoldVertical,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useT } from '@/i18n'
 import { moveBox, resizeBox, type Box } from '@/lib/boxes'
@@ -123,16 +126,20 @@ type MovableProps = {
   ratio?: number
   resizable?: boolean
   className?: string
+  /** The area is so big that a finger needs it to scroll the page. */
+  scrolls?: boolean
   onSelect?: () => void
   onChange: (box: Box) => void
   onDelete?: () => void
+  /** Enter: go to its settings. */
+  onOpen?: () => void
   children?: ReactNode
 }
 
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
-/** Drag to move, corner to resize. Keyboard: arrows move, Shift+arrows resize, Delete removes. */
-export function Movable({ box, label, selected, ratio, resizable = true, className = '', onSelect, onChange, onDelete, children }: MovableProps) {
+/** Drag to move, corner to resize. Keyboard: arrows move, Shift+arrows resize, Delete removes, Enter opens the settings. */
+export function Movable({ box, label, selected, ratio, resizable = true, className = '', scrolls, onSelect, onChange, onDelete, onOpen, children }: MovableProps) {
   const { t: tr } = useT()
   const start = useRef<{ x: number; y: number; box: Box; resize: boolean; w: number; h: number } | null>(null)
 
@@ -163,6 +170,11 @@ export function Movable({ box, label, selected, ratio, resizable = true, classNa
       onDelete()
       return
     }
+    if (e.key === 'Enter' && onOpen) {
+      e.preventDefault()
+      onOpen()
+      return
+    }
     const step = ARROWS[e.key]
     if (!step) return
     e.preventDefault()
@@ -174,14 +186,16 @@ export function Movable({ box, label, selected, ratio, resizable = true, classNa
     <div
       role="group"
       tabIndex={0}
-      aria-label={[`${label}.`, tr('Arrow keys move it.'), resizable && tr('Shift and arrow keys resize it.'), onDelete && tr('Delete removes it.')].filter(Boolean).join(' ')}
+      aria-label={[`${label}.`, tr('Arrow keys move it.'), resizable && tr('Shift and arrow keys resize it.'), onDelete && tr('Delete removes it.'), onOpen && tr('Enter opens its settings.')].filter(Boolean).join(' ')}
       onFocus={onSelect}
       onKeyDown={keys}
       onPointerDown={down(false)}
       onPointerMove={drag}
       onPointerUp={up}
       onPointerCancel={up}
-      className={`absolute cursor-move touch-none select-none ${selected ? 'outline outline-2 outline-accent' : ''} ${className}`}
+      className={`absolute cursor-move select-none ${scrolls ? '[touch-action:pan-y_pinch-zoom]' : 'touch-none'} ${
+        box.w < 0.05 || box.h < 0.03 ? "before:absolute before:-inset-1.5 before:content-['']" : ''
+      } ${selected ? 'outline outline-2 outline-accent' : ''} ${className}`}
       style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }}
     >
       {children}
@@ -192,9 +206,44 @@ export function Movable({ box, label, selected, ratio, resizable = true, classNa
           onPointerMove={drag}
           onPointerUp={up}
           onPointerCancel={up}
-          className="absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize touch-none rounded-full border-2 border-white bg-accent"
+          className="absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize touch-none rounded-full border-2 border-white bg-accent before:absolute before:-inset-2 before:content-['']"
         />
       )}
+    </div>
+  )
+}
+
+const STEP = 0.02
+const NUDGES: { label: string; icon: LucideIcon; by: [number, number]; resize?: boolean }[] = [
+  { label: 'Move left', icon: ArrowLeft, by: [-STEP, 0] },
+  { label: 'Move right', icon: ArrowRight, by: [STEP, 0] },
+  { label: 'Move up', icon: ArrowUp, by: [0, -STEP] },
+  { label: 'Move down', icon: ArrowDown, by: [0, STEP] },
+  { label: 'Narrower', icon: FoldHorizontal, by: [-STEP, 0], resize: true },
+  { label: 'Wider', icon: UnfoldHorizontal, by: [STEP, 0], resize: true },
+  { label: 'Shorter', icon: FoldVertical, by: [0, -STEP], resize: true },
+  { label: 'Taller', icon: UnfoldVertical, by: [0, STEP], resize: true },
+]
+
+/** Buttons for people who can't drag. */
+export function Nudge({ box, ratio, resizable = true, onChange }: { box: Box; ratio?: number; resizable?: boolean; onChange: (box: Box) => void }) {
+  const { t: tr } = useT()
+  // with fixed proportions the height follows the width
+  const shown = NUDGES.filter((n) => !n.resize || (resizable && (!ratio || n.by[0] !== 0)))
+  return (
+    <div role="group" aria-label={tr('Position and size')} className="flex flex-wrap gap-1">
+      {shown.map((n) => (
+        <button
+          key={n.label}
+          type="button"
+          aria-label={tr(n.label)}
+          title={tr(n.label)}
+          onClick={() => onChange(n.resize ? resizeBox(box, ...n.by, ratio) : moveBox(box, ...n.by))}
+          className="rounded border border-rule p-1.5 text-ink-2 hover:border-ink-2 hover:text-ink"
+        >
+          <n.icon aria-hidden size={14} />
+        </button>
+      ))}
     </div>
   )
 }

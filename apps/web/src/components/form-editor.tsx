@@ -4,7 +4,7 @@ import type { FormInfo, FormValues, NewField } from '@quire/pdf-client/forms'
 import { useCallback, useEffect, useState } from 'react'
 import { useT } from '@/i18n'
 import { readForm } from '@/lib/pdf-runner'
-import { FormBuilder } from './form-builder'
+import { FormBuilder, type Draft } from './form-builder'
 import { PageStage } from './page-stage'
 
 export type FormWork = { values: FormValues } | { fields: NewField[] }
@@ -19,6 +19,7 @@ export function FormEditor({ file, onLocked, onChange }: Props) {
   const { t: tr } = useT()
   const [form, setForm] = useState<FormInfo | null>(null)
   const [values, setValues] = useState<FormValues>({})
+  const [drafts, setDrafts] = useState<Draft[]>([])
   const [error, setError] = useState('')
   const [mode, setMode] = useState<'fill' | 'add' | null>(null)
 
@@ -53,13 +54,13 @@ export function FormEditor({ file, onLocked, onChange }: Props) {
         <button aria-pressed={!adding} className={tab(!adding)} onClick={() => setMode('fill')}>{tr('Fill in')}</button>
         <button aria-pressed={adding} className={tab(adding)} onClick={() => setMode('add')}>{tr('Add fields')}</button>
       </div>
-      {adding ? <FormBuilder file={file} onLocked={onLocked} onChange={onFields} /> : fill()}
+      {adding ? <FormBuilder file={file} onLocked={onLocked} onChange={onFields} fields={drafts} setFields={setDrafts} /> : fill()}
     </div>
   )
 
   function fill() {
     return (
-    <div className="grid gap-6 xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
       <div className="min-w-0"><PageStage file={file} onLocked={onLocked}>{() => null}</PageStage></div>
       <div className="space-y-4">
         {error && <p role="alert" className="text-danger">{tr(error)}</p>}

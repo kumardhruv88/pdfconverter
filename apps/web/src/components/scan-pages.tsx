@@ -65,7 +65,7 @@ export function ScanPages({ files, onChange }: { files: File[]; onChange: (corne
               <>
                 <CornerEditor page={p} number={i + 1} onChange={(c) => set(f, c)} />
                 <p className="text-xs text-ink-2">
-                  {p.corners === WHOLE ? tr('Using the whole picture.') : p.found ? tr('Sheet found. Drag the corners if they are off.') : ''}{' '}
+                  {p.corners === WHOLE ? tr('Using the whole picture.') : p.found ? tr('Sheet found. Drag the corners if they are off, or tap one and then its right place.') : ''}{' '}
                   {p.corners !== WHOLE ? (
                     <button className="underline" onClick={() => set(f, WHOLE)}>{tr('Use the whole picture')}</button>
                   ) : (
@@ -85,6 +85,7 @@ function CornerEditor({ page, number, onChange }: { page: Page; number: number; 
   const { t: tr } = useT()
   const frame = useRef<HTMLDivElement>(null)
   const drag = useRef<number | null>(null)
+  const [picked, setPicked] = useState<number | null>(null) // tapped: the next tap on the picture puts it there
   const { corners } = page
 
   const move = (i: number, to: Point) => {
@@ -106,7 +107,12 @@ function CornerEditor({ page, number, onChange }: { page: Page; number: number; 
   }
 
   return (
-    <div ref={frame} className="relative touch-none select-none" style={{ aspectRatio: page.ratio }}>
+    <div
+      ref={frame}
+      className="relative select-none"
+      style={{ aspectRatio: page.ratio }}
+      onClick={(e) => picked !== null && move(picked, pointIn(e.currentTarget, e))}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL */}
       <img src={page.url} alt={tr(`Photo of page ${number}`)} draggable={false} className="absolute inset-0 h-full w-full" />
       {corners !== WHOLE && (
@@ -129,11 +135,13 @@ function CornerEditor({ page, number, onChange }: { page: Page; number: number; 
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId)
                 drag.current = i
+                setPicked(i)
               }}
+              onClick={(e) => e.stopPropagation()}
               onPointerMove={onMove}
               onPointerUp={stop}
               onPointerCancel={stop}
-              className="absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 cursor-move touch-none rounded-full border-2 border-white bg-accent/70"
+              className={`absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 cursor-move touch-none rounded-full border-2 bg-accent/70 ${i === picked ? 'border-ink' : 'border-white'}`}
               style={{ left: `${c[0] * 100}%`, top: `${c[1] * 100}%` }}
             />
           ))}

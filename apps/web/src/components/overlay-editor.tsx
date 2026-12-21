@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useT } from '@/i18n'
 import type { Box } from '@/lib/boxes'
 import { cssFont, readImage, type PlacedItem } from '@/lib/overlay-prep'
-import { Movable, PageStage, pointIn, type StageInfo } from './page-stage'
+import { focusSoon } from '@/lib/focus'
+import { Movable, Nudge, PageStage, pointIn, type StageInfo } from './page-stage'
 import { SignaturePad, type Picture } from './signature-pad'
 
 type Props = { kind: 'edit' | 'sign'; file: File; onLocked: (file: File) => void; onChange: (items: PlacedItem[]) => void }
@@ -37,6 +38,8 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
   const [error, setError] = useState('')
   const nextId = useRef(1)
   const urls = useRef<string[]>([])
+  const stage = useRef<HTMLDivElement>(null)
+  const tools = useRef<HTMLDivElement>(null)
 
   useEffect(() => onChange(items), [items, onChange])
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), [])
@@ -46,6 +49,7 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
   const remove = (id: number) => {
     setItems((l) => l.filter((it) => it.id !== id))
     setSelected(null)
+    focusSoon(stage.current)
   }
   // cascade new objects so they don't hide each other
   const spot = (w: number, h: number): Box => {
@@ -89,7 +93,7 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
       file={file}
       onLocked={onLocked}
       toolbar={(info) => (
-        <div className="space-y-3">
+        <div ref={tools} tabIndex={-1} className="space-y-3">
           <div role="group" aria-label={tr('Add to the page')} className="flex flex-wrap gap-2">
             {kind === 'sign' && <Tool icon={PenLine} label="Signature" on={signing} onClick={() => setSigning(!signing)} />}
             <Tool icon={Type} label="Text" onClick={() => addText(info, kind === 'sign' ? 'Full name' : 'Text')} />
@@ -127,9 +131,13 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
           </div>
           {signing && (
             <SignaturePad
-              onCancel={() => setSigning(false)}
+              onCancel={() => {
+                setSigning(false)
+                focusSoon(tools.current, 'button')
+              }}
               onDone={(p) => {
                 setSigning(false)
+                focusSoon(tools.current, 'button')
                 addPicture(info, p, 0.3)
               }}
             />
@@ -151,8 +159,10 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
         const here = items.filter((it) => it.page === info.page)
         return (
           <div
+            ref={stage}
             data-stage
-            className={`absolute inset-0 overflow-hidden ${pen ? 'cursor-crosshair touch-none' : ''}`}
+            tabIndex={-1}
+            className={`absolute inset-0 ${pen ? 'cursor-crosshair touch-none' : ''}`}
             onPointerDown={(e) => {
               if (!pen) {
                 setSelected(null)
@@ -173,10 +183,12 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
             onPointerCancel={() => setStroke([])}
           >
             {/* one layer per object, in order, so what is on top here is on top in the saved PDF */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
             {here.map((it) => (
               <Layer key={it.id} it={it} info={info} />
             ))}
             {stroke.length > 1 && <Layer it={{ ...PEN, type: 'pen', points: stroke, x: 0, y: 0, w: 1, h: 1 } as unknown as PlacedItem} info={info} />}
+            </div>
             {here.filter((it) => it.type !== 'pen').map((it) => (
               <Movable
                 key={it.id}
@@ -189,6 +201,10 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
                 onSelect={() => setSelected(it.id)}
                 onChange={(b) => patch(it.id, { x: b.x, y: b.y, w: b.w, h: b.h })}
                 onDelete={() => remove(it.id)}
+                onOpen={() => {
+                  setSelected(it.id)
+                  focusSoon(tools.current, '[data-settings] :is(textarea, input, select, button)')
+                }}
               />
             ))}
           </div>
@@ -276,7 +292,7 @@ function Properties({ item, onChange, onDelete }: { item: PlacedItem; onChange: 
   const resized = (text: string, size: number) => ({ text, size, ...textSize(text, size, item.pageW, item.pageH) })
   const between = (v: string, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number(v) || lo))
   return (
-    <div role="group" aria-label={tr('{name} settings', { name: tr(nameOf(item)) })} className="flex flex-wrap items-center gap-3 rounded-[10px] border border-rule bg-sheet p-3 text-sm">
+    <div data-settings role="group" aria-label={tr('{name} settings', { name: tr(nameOf(item)) })} className="flex flex-wrap items-center gap-3 rounded-[10px] border border-rule bg-sheet p-3 text-sm">
       {item.type === 'text' && (
         <>
           <textarea
@@ -325,6 +341,9 @@ function Properties({ item, onChange, onDelete }: { item: PlacedItem; onChange: 
         <button className={field} onClick={() => onChange({ flip: !item.flip })}>{tr('Flip')}</button>
       )}
       {item.type === 'arrow' && <button className={field} onClick={() => onChange({ reverse: !item.reverse })}>{tr('Reverse')}</button>}
+      {item.type !== 'pen' && (
+        <Nudge box={item} ratio={item.type === 'image' ? item.w / item.h : undefined} resizable={item.type !== 'text'} onChange={({ x, y, w, h }) => onChange({ x, y, w, h })} />
+      )}
       <button onClick={onDelete} className="ml-auto flex items-center gap-1 text-danger">
         <Trash2 aria-hidden size={14} /> {tr('Remove')}
       </button>
