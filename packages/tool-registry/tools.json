@@ -145,7 +145,7 @@
       "phase": 1,
       "agentCallable": true,
       "mcpExposed": true,
-      "summary": "Split by ranges, every N pages, or extract pages.",
+      "summary": "Split by ranges, every N pages, by file size, or extract pages.",
       "keywords": [
         "split",
         "extract",
@@ -159,7 +159,8 @@
             "enum": [
               "ranges",
               "every",
-              "extract"
+              "extract",
+              "size"
             ],
             "default": "ranges",
             "x-ui": "segmented"
@@ -174,6 +175,13 @@
             "type": "integer",
             "minimum": 1,
             "default": 1
+          },
+          "maxMb": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1000,
+            "default": 10,
+            "title": "Largest file in MB"
           }
         }
       }
@@ -188,11 +196,11 @@
         "pdf"
       ],
       "produces": "pdf",
-      "multiFile": "none",
+      "multiFile": "ordered",
       "phase": 1,
       "agentCallable": false,
       "mcpExposed": true,
-      "summary": "Reorder, delete, duplicate or insert pages.",
+      "summary": "Drag pages into order, delete or duplicate them, add pages from other PDFs.",
       "keywords": [
         "reorder",
         "delete pages",
@@ -223,6 +231,14 @@
               ]
             },
             "maxItems": 5000,
+            "x-ui": "hidden"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
             "x-ui": "hidden"
           }
         }
@@ -1001,6 +1017,14 @@
           "skipFirst": {
             "type": "boolean",
             "default": false
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 6,
+            "maximum": 36,
+            "default": 11,
+            "x-ui": "slider",
+            "title": "Size"
           }
         }
       }
@@ -1061,6 +1085,11 @@
             "pattern": "^(all|\\s*\\d+(\\s*-\\s*\\d*)?(\\s*,\\s*\\d+(\\s*-\\s*\\d*)?)*\\s*)$",
             "default": "all",
             "x-ui": "page-range"
+          },
+          "logo": {
+            "type": "object",
+            "x-ui": "hidden",
+            "description": "Picture instead of the text. Browser only"
           }
         },
         "required": [
@@ -1150,6 +1179,10 @@
             "default": true
           },
           "allowCopy": {
+            "type": "boolean",
+            "default": false
+          },
+          "allowEdit": {
             "type": "boolean",
             "default": false
           }
