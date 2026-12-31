@@ -1,7 +1,7 @@
 'use client'
 
 import type { Certificate } from '@quire/pdf-client/certificate'
-import { ArrowDown, ArrowUp, Camera, FileText, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Camera, Check, FileText, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -33,6 +33,7 @@ import { PiiFinder } from './pii-finder'
 import { PrivacyBadge } from './privacy-badge'
 import { Results } from './results'
 import { ScanPages } from './scan-pages'
+import { ToolIcon } from './tool-icon'
 import { SignEditor, type SignWork } from './sign-editor'
 
 /** Tools with their own page editor. Its result is sent next to the form's options. */
@@ -180,7 +181,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const canRun = ready && !needsModel && (files.length >= minFiles || (takesUrl && address !== '')) && !progress && !waiting.length
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <p role="status" className="sr-only">{progress ? tr('Working…') : outputs.length ? tr('Done.') : spoken}</p>
       <section ref={list} tabIndex={-1} aria-label={tr('Files')} inert={Boolean(progress)} className="space-y-3">
         {waiting[0] && (
@@ -193,12 +194,12 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           />
         )}
         {files.length > 0 && (
-          <ul className="divide-y divide-rule rounded-[10px] border border-rule bg-sheet">
+          <ul className="divide-y divide-rule panel">
             {files.map((f, i) => (
               <li key={fileKey(f)} className="flex items-center gap-3 px-4 py-3">
-                <FileText aria-hidden size={18} className="shrink-0 text-ink-2" />
-                <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                <span className="shrink-0 font-mono text-xs text-ink-2">{mb(f.size)}</span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-stock text-stock-ink"><FileText aria-hidden size={18} /></span>
+                <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
+                <span className="shrink-0 tabular-nums text-xs text-ink-2">{mb(f.size)}</span>
                 {ordered && (
                   <>
                     <button aria-label={tr('Move {name} up', { name: f.name })} onClick={() => move(i, -1)} className="p-1 text-ink-2 hover:text-ink">
@@ -223,7 +224,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         )}
         {editor && files.length > 1 && <p className="text-sm text-ink-2">{tr('This tool works on one file at a time, the first in the list.')}</p>}
         {takesUrl && files.length === 0 && (
-          <div className="rounded-[10px] border border-rule bg-sheet p-4">
+          <div className="panel p-4">
             <label htmlFor="source-url" className="mb-1 block text-sm font-medium">{tr('Web page address')}</label>
             <input
               id="source-url"
@@ -234,7 +235,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
               placeholder="https://example.com/article"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              className="w-full rounded-md border border-rule bg-paper px-3 py-2 outline-none focus:border-accent"
+              className="w-full rounded-xl border border-rule bg-paper px-3 py-2 outline-none focus:border-accent"
             />
             <p className="mt-2 text-xs text-ink-2">
               {tr('Public pages only. Scripts are not run, so pages that build themselves with JavaScript come out empty or incomplete.')}
@@ -271,7 +272,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         )}
       </section>
 
-      <aside aria-label={tr('Options')} className="space-y-5 rounded-[10px] border border-rule bg-sheet p-5 lg:sticky lg:top-6 lg:self-start">
+      <aside aria-label={tr('Options')} className="space-y-5 panel p-5 lg:sticky lg:top-24 lg:self-start">
         <form
           className="space-y-5"
           onSubmit={(e) => {
@@ -294,7 +295,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         {tool.id === 'summarize' && !ai && <p className="text-xs text-ink-2">{tr('Picks the key sentences word for word, with page numbers.')}</p>}
         </div>
         {ready && needsModel && (
-          <p className="rounded-md bg-paper p-3 text-sm text-ink-2">
+          <p className="rounded-xl bg-paper p-3 text-sm text-ink-2">
             {tr('Translating needs an AI model on the Quire server, and this one has none. Whoever runs the server can add a free local model.')}
           </p>
         )}
@@ -304,16 +305,21 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
             type="submit"
             disabled={!canRun && !progress}
             aria-disabled={Boolean(progress)} // stays focusable while it works
-            className="w-full rounded-full bg-ink py-2.5 text-paper disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-60"
+            className="w-full press rounded-full bg-accent py-2.5 font-medium text-on-accent disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-60"
           >
-            {progress ? `${tr(progress.stage)}… ${Math.round(progress.pct * 100)}%` : `${asking ? tr('Prepare the file') : tr(tool.name)} →`}
+            {progress ? `${tr(progress.stage)}… ${Math.round(progress.pct * 100)}%` : (asking ? tr('Prepare the file') : tr(tool.name))}
           </button>
         ) : (
-          <p className="rounded-md bg-paper p-3 text-sm text-ink-2">
+          <p className="rounded-xl bg-paper p-3 text-sm text-ink-2">
             {status === 'needs-server'
               ? tr('This tool runs on the Quire server, which this deployment has not configured.')
               : `This tool is being built (roadmap phase ${tool.phase}).`}
           </p>
+        )}
+        {progress && (
+          <div aria-hidden className="h-2 overflow-hidden rounded-full bg-stock">
+            <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${Math.max(4, progress.pct * 100)}%` }} />
+          </div>
         )}
         {ready && !canRun && !progress && files.length < minFiles && <p className="text-xs text-ink-2">{minFiles === 2 ? tr('Add at least 2 files to start.') : takesUrl ? tr('Add an address or an .html file to start.') : tr('Add a file to start.')}</p>}
         {error && <p role="alert" className="text-sm text-danger">{tr(error)}</p>}
@@ -321,8 +327,11 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
       </aside>
 
       {outputs.length > 0 && (
-        <section aria-label={tr('Result')} className="animate-settle space-y-4 lg:col-span-2">
-          <h2 ref={result} tabIndex={-1} className="font-display text-3xl">{tr('Done.')}</h2>
+        <section aria-label={tr('Result')} className="panel animate-settle space-y-5 p-6 sm:p-8 lg:col-span-2">
+          <h2 ref={result} tabIndex={-1} className="flex items-center gap-3 font-display text-4xl leading-none">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-[#d0f4e1] text-ok"><Check aria-hidden size={24} strokeWidth={2.5} /></span>
+            {tr('Done.')}
+          </h2>
           {warning && <p role="alert" className="break-words text-danger">{tr(warning)}</p>}
           {sealed && <p className="text-sm text-ink-2">{tr('Digitally signed. Changing this file in any way, also with another tool here, breaks the signature.')}</p>}
           {asking && <SendOn names={(extra.request as { signers: { name: string }[] }).signers.map((s) => s.name)} />}
@@ -332,8 +341,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {nextTools.length > 0 && <span className="text-ink-2">{tr('Continue with')}</span>}
             {nextTools.map((t) => (
-              <button key={t.id} onClick={() => continueWith(t.id)} className="rounded-full border border-rule px-3 py-1 hover:border-ink-2">
-                {tr(t.name)}
+              <button key={t.id} onClick={() => continueWith(t.id)} data-stock={t.category} className="flex items-center gap-2 rounded-full bg-stock px-3.5 py-1.5 font-medium text-stock-ink hover:shadow-sheet">
+                <ToolIcon id={t.id} size={16} /> {tr(t.name)}
               </button>
             ))}
             <Link href="/" className="ml-auto text-ink-2 hover:text-ink">
@@ -371,7 +380,7 @@ async function leftAfterRedaction(output: ServerOutput, terms: string[]): Promis
 
 function TextPreview({ output }: { output: ServerOutput }) {
   return (
-    <div className="max-w-3xl whitespace-pre-wrap rounded-[10px] border border-rule bg-sheet p-5 leading-relaxed">
+    <div className="max-w-3xl whitespace-pre-wrap panel p-5 leading-relaxed">
       {new TextDecoder().decode(output.bytes).replace(/^#.*\n+/, '')}
     </div>
   )

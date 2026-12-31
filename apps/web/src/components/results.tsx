@@ -32,7 +32,7 @@ export function Results({ outputs, zipName }: { outputs: ServerOutput[]; zipName
   return (
     <div className="space-y-4">
       {outputs.length > 1 && (
-        <button onClick={downloadAll} className="inline-flex items-center gap-2 rounded-full border border-ink px-4 py-2">
+        <button onClick={downloadAll} className="inline-flex items-center gap-2 rounded-full border border-accent text-accent hover:bg-accent/5 px-4 py-2">
           <Download aria-hidden size={16} /> {t('Download all ({n} files, .zip)', { n: outputs.length })}
         </button>
       )}
@@ -40,9 +40,9 @@ export function Results({ outputs, zipName }: { outputs: ServerOutput[]; zipName
       <ul className="space-y-2">
         {outputs.map((o, i) => (
           <li key={i}>
-            <a href={urls[i]} download={o.name} className="inline-flex max-w-full items-center gap-2 rounded-full bg-ink px-4 py-2 text-paper">
+            <a href={urls[i]} download={o.name} className="inline-flex max-w-full items-center gap-3 text-lg press rounded-full bg-accent px-4 py-2 font-medium text-on-accent">
               <Download aria-hidden size={16} className="shrink-0" /> <span className="truncate">{o.name}</span>
-              <span className="shrink-0 font-mono text-xs opacity-70">{mb(o.bytes.byteLength)}</span>
+              <span className="shrink-0 tabular-nums text-xs opacity-70">{mb(o.bytes.byteLength)}</span>
             </a>
           </li>
         ))}
@@ -50,7 +50,7 @@ export function Results({ outputs, zipName }: { outputs: ServerOutput[]; zipName
       {canShare && (
         <button
           onClick={() => void navigator.share({ files }).catch(() => {})} // closed without sharing
-          className="inline-flex items-center gap-2 rounded-full border border-ink px-4 py-2"
+          className="inline-flex items-center gap-2 rounded-full border border-accent text-accent hover:bg-accent/5 px-4 py-2"
         >
           <Share2 aria-hidden size={16} /> {t('Share')}
         </button>
