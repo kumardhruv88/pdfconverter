@@ -8,6 +8,7 @@ import { newId } from '@/lib/id'
 import { fieldsFor, toOptions } from '@/lib/schema-form'
 import { getTool, tools, toolStatus } from '@/lib/tools'
 import { canAutomate, checkSteps, exportWorkflows, loadWorkflows, MAX_STEPS, parseWorkflows, PROMPT, saveWorkflows, toValues, type Step, type Workflow } from '@/lib/workflows'
+import { WorkflowDemo } from './demos/workflow-demo'
 import { DropZone } from './drop-zone'
 import { useFiles } from './files-provider'
 import { OptionsForm } from './options-form'
@@ -214,6 +215,7 @@ export function WorkflowBuilder() {
               </select>
             </div>
           )}
+          {!draft.steps.length && <WorkflowDemo />}
           {draft.steps.length > 0 && (
             <div className="flex items-center gap-3 text-sm">
               <button onClick={save} className="rounded-full border border-accent text-accent hover:bg-accent/5 px-4 py-1.5">{draft.id ? tr('Save changes') : tr('Save')}</button>
