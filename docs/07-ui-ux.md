@@ -1,6 +1,6 @@
 # 07 — UI/UX design
 
-We match the reference product's **features, not its look**. The reference is a white grid of 30+ colored cards under a red header, where you pick a tool first and add the file second. Quire turns that around: **file first, tool second**. The design is a calm "desk" rather than a catalog.
+We match the reference product's **features, not its look**. The reference is a white grid of 30+ colored cards under a red header, where you pick a tool first and add the file second. Quire turns that around: **file first, tool second**, in a bright interface made of coloured paper.
 
 ## 1. Design principles
 
@@ -10,27 +10,40 @@ We match the reference product's **features, not its look**. The reference is a 
 4. **Say where the file goes.** Every tool shows a *runs on your device* or *processed on our server, deleted in 1 h* badge.
 5. **Keyboard is first-class.** ⌘K / Ctrl+K opens the command palette, `/` searches tools, and Organize/Merge support arrow-key page moves.
 
-## 2. Visual language
+## 2. Visual language: coloured paper
+
+Office paper comes in soft coloured stocks. Each tool family has its own, on a cool white page, with ballpoint blue for actions and blue-black ink for text. **Light only**: there is no dark mode.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--paper` | `#F5F2EA` | App background (warm off-white, like paper) |
-| `--sheet` | `#FFFFFF` | Cards, previews |
-| `--ink` | `#16181D` | Text, primary buttons |
-| `--ink-2` | `#5A5F6B` | Secondary text |
-| `--rule` | `#E3DED3` | Hairlines (1 px), no heavy shadows |
-| `--accent` | `#2F5DFF` (cobalt) | Focus rings, links, progress |
-| `--ok` / `--warn` / `--danger` | `#1F8A5B` / `#B7791F` / `#C2410C` | Status |
-| Dark mode | `--paper #111317`, `--sheet #181B21`, `--ink #ECEAE4` | Same structure, auto by `prefers-color-scheme` |
+| `--paper` | `#F6F8FD` | App background |
+| `--sheet` | `#FFFFFF` | Surfaces people work in (`panel`) |
+| `--ink` / `--ink-2` | `#1A2151` / `#565D82` | Text, secondary text |
+| `--rule` | `#DCE2F2` | Borders |
+| `--accent` / `--accent-strong` | `#2F49F5` / `#2038D6` | Buttons, links, focus; hover |
+| `--ok` / `--warn` / `--danger` | `#0B6E4A` / `#8A5600` / `#B3361B` | Status |
 
-**Category colors** are muted inks, used only as a 3 px left rule and in the icon tint, never as full-color tiles:
-Organize `#6B5B95` · Optimize `#3C7A5A` · Convert `#2F6690` · Edit `#9A5B2E` · Security `#7A3B3B` · Intelligence `#4A4AB8`.
+**Paper stocks** (`data-stock` on an element sets `--stock` and `--stock-ink` for everything inside):
 
-**Type:** *Instrument Serif* for display headlines (gives an editorial, paper feel), *Instrument Sans* for UI, and *JetBrains Mono* for sizes, page counts and shortcuts. All are self-hosted.
+| Family | Stock | Ink |
+|--------|-------|-----|
+| Organize | `#E8E1FF` lilac | `#5638C2` |
+| Optimize | `#D0F4E1` mint | `#0B6846` |
+| Convert to PDF | `#D5EAFF` sky | `#0D5899` |
+| Convert from PDF | `#CCF1F0` aqua | `#0A6165` |
+| Edit | `#FFEDB0` butter | `#775000` |
+| Security | `#FFDBE4` rose | `#A31C46` |
+| Intelligence | `#FFDFC9` apricot | `#963B0A` |
 
-**Shape & motion:** 10 px radius on sheets and 999 px on chips. Pages "settle" onto the desk with a 180 ms ease-out. `prefers-reduced-motion` turns all motion off.
+Every ink reads at 4.5:1 or better on its stock and on white.
 
-**Icons:** Lucide line icons at 1.5 px stroke, tinted with the category ink. We don't use the reference site's two-square arrow icons.
+**Type:** *Anek Latin* for headlines (with *Anek Devanagari* for Hindi, loaded only when needed) and *Instrument Sans* for everything else. Both are self-hosted.
+
+**The pocket** is the one bold element: on the home page six popular tools fan out of a blue pocket that takes the files. It opens once on load, leans towards the pointer and spreads while a file is dragged over the page. Everything else stays quiet.
+
+**Shape:** white `panel`s have a 1.25 rem radius and a soft blue shadow; coloured sheets (`folded`) have a turned-down corner. **Motion** answers what people do (press, hover, drop, result). `prefers-reduced-motion` turns it off.
+
+**Icons:** Lucide line icons at 1.75 px, one per tool (`tool-icon.tsx`), in the ink of the family.
 
 ## 3. Information architecture
 
@@ -49,24 +62,18 @@ Organize `#6B5B95` · Optimize `#3C7A5A` · Convert `#2F6690` · Edit `#9A5B2E` 
 
 ### 4.1 Desk (home)
 ```
-┌───────────────────────────────────────────────────────────────────────┐
-│ Quire            Tools  Workflows  Chat           ⌘K  [Sign in]       │
-├───────────────────────────────────────────────────────────────────────┤
-│                                                                       │
-│   Drop a PDF, Office file or image anywhere.                          │  ← serif headline
-│   ┌─────────────────────────────────────────────────────────────┐     │
-│   │  ⤓  Drop files · browse · paste · from URL                  │     │
-│   └─────────────────────────────────────────────────────────────┘     │
-│   ✦ Or tell Quire: "merge these and number the pages"    [→]          │  ← agent input
-│                                                                       │
-│   Popular   Merge · Compress · PDF→Word · Sign · OCR · JPG→PDF        │  ← chips
-│                                                                       │
-│   ── Library ──────────────────────────────────────────────────────   │
-│   Organize │ Merge  Split  Organize  Rotate  Crop                     │  ← dense rows,
-│   Optimize │ Compress  Repair  OCR                                    │    not big cards
-│   Convert  │ Word→PDF  PPT→PDF  …                                     │
-│   …                                                                   │
-└───────────────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────┐
+│ ▤ Quire   Tools  Workflows  Chat              English  Source │
+├───────────────────────────────────────────────────────────────┤
+│  Sort out                      ╱▔╲╱▔╲╱▔╲╱▔╲╱▔╲╱▔╲  popular    │
+│  any PDF.                     ┌───────────────────┐ tools     │
+│                               │  Drop files here  │           │
+│  Merge, sign, convert…        │  [ Choose files ] │ blue      │
+│                               └───────────────────┘ pocket    │
+│  ( ✦ Or tell Quire: "merge these…"                    Plan )  │
+│                                                               │
+│  Every tool    one coloured sheet per family                  │
+└───────────────────────────────────────────────────────────────┘
 ```
 After a drop, the desk shows the file as a sheet (thumbnail, pages, size) and an **Inspector strip**: *"Scanned, 24 pages, 38 MB → Make searchable · Compress · Split"*. This comes from `/inspect`, or a client heuristic for small files.
 
@@ -110,7 +117,7 @@ After a drop, the desk shows the file as a sheet (thumbnail, pages, size) and an
 Microcopy is written by error code (`messages/en.json → errors.PDF_ENCRYPTED`).
 
 ## 6. Accessibility checklist
-- All interactive elements reachable by Tab, and a visible 2 px cobalt focus ring.
+- All interactive elements reachable by Tab, and a visible 2 px blue focus outline.
 - The drop zone is also a real `<button>` that opens a file picker.
 - Thumbnails have `alt="Page 3 of 24"`. Drag-reorder has a keyboard alternative and live-region announcements.
 - Contrast ≥ 4.5:1 (check `--ink-2` on `--paper`).
