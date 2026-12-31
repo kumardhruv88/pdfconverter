@@ -705,5 +705,13 @@
   "Mark something to hide first.": "पहले छिपाने की जगह चुनें।",
   "Tap the thing you want to keep first.": "पहले उस चीज़ पर टैप करें जिसे रखना है।",
   "The helper that finds things in pictures could not start. Check your connection and try again.": "तस्वीरों में चीज़ें खोजने वाला सहायक शुरू नहीं हुआ। कनेक्शन जाँचकर फिर कोशिश करें।",
-  "Already small. Kept as it was.": "पहले से छोटी है। वैसी ही रखी गई।"
+  "Already small. Kept as it was.": "पहले से छोटी है। वैसी ही रखी गई।",
+  "One picture, five tools": "एक तस्वीर, पाँच टूल",
+  "Pull to see the difference": "फ़र्क़ देखने के लिए खींचें",
+  "Before": "पहले",
+  "After": "बाद में",
+  "Compare before and after": "पहले और बाद की तुलना करें",
+  "Every image tool": "सभी इमेज टूल",
+  "This picture could not be opened. It may be damaged, or a type that we cannot read.": "यह तस्वीर नहीं खुली। हो सकता है यह ख़राब हो, या ऐसे प्रकार की जिसे हम नहीं पढ़ सकते।",
+  "Turn iPhone (HEIC), PNG, WebP, TIFF, Photoshop and other pictures into JPG.": "iPhone (HEIC), PNG, WebP, TIFF, Photoshop और दूसरी तस्वीरों को JPG बनाएँ।"
 }

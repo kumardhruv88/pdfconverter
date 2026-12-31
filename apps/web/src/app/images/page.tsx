@@ -1,19 +1,22 @@
-import { Images } from 'lucide-react'
 import type { Metadata } from 'next'
-import { ImageDemo } from '@/components/demos/image-demo'
+import { T } from '@/i18n'
+import { Compare } from '@/components/images/compare'
+import { ImageHero } from '@/components/images/hero'
 import { ImageCards } from '@/components/images/image-cards'
-import { PageHeader } from '@/components/page-header'
+import { ImageStory } from '@/components/images/story'
 
 export const metadata: Metadata = { title: 'Image tools', description: 'Compress, resize, crop, convert, retouch and cut out pictures in your browser, for free.' }
 
 export default function ImagesPage() {
   return (
-    <div data-stock="images" className="space-y-10 pt-8">
-      <div className="grid gap-6 lg:grid-cols-2 [&>header]:h-full">
-        <PageHeader stock="images" icon={<Images aria-hidden size={30} strokeWidth={1.75} />} title="Image tools" summary="Shrink, crop, retouch and cut out pictures. All but one of these tools work on your device, so your photos stay with you." />
-        <ImageDemo />
-      </div>
-      <ImageCards />
+    <div data-stock="images" className="space-y-20 pt-6">
+      <ImageHero />
+      <ImageStory />
+      <Compare />
+      <section className="space-y-8">
+        <h2 className="font-display text-3xl leading-none sm:text-5xl"><T>Every image tool</T></h2>
+        <ImageCards />
+      </section>
     </div>
   )
 }

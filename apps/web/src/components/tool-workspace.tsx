@@ -374,7 +374,7 @@ function Thumb({ file }: { file: File }) {
     return () => URL.revokeObjectURL(made)
   }, [file])
   // eslint-disable-next-line @next/next/no-img-element
-  return url ? <img src={url} alt="" className="h-10 w-10 rounded-xl object-cover" /> : null
+  return url ? <img src={url} alt="" onError={() => setUrl('')} className="h-10 w-10 rounded-xl object-cover" /> : <FileText aria-hidden size={18} />
 }
 
 /** What to do with a file that others still have to sign. */

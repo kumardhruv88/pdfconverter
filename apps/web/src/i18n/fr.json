@@ -705,5 +705,13 @@
   "Mark something to hide first.": "Marquez d’abord quelque chose à cacher.",
   "Tap the thing you want to keep first.": "Touchez d’abord ce que vous voulez garder.",
   "The helper that finds things in pictures could not start. Check your connection and try again.": "L’assistant qui repère les éléments dans les images n’a pas pu démarrer. Vérifiez votre connexion et réessayez.",
-  "Already small. Kept as it was.": "Déjà petite. Laissée telle quelle."
+  "Already small. Kept as it was.": "Déjà petite. Laissée telle quelle.",
+  "One picture, five tools": "Une image, cinq outils",
+  "Pull to see the difference": "Faites glisser pour voir la différence",
+  "Before": "Avant",
+  "After": "Après",
+  "Compare before and after": "Comparer avant et après",
+  "Every image tool": "Tous les outils d’image",
+  "This picture could not be opened. It may be damaged, or a type that we cannot read.": "Impossible d’ouvrir cette image. Elle est peut-être endommagée ou d’un type que nous ne savons pas lire.",
+  "Turn iPhone (HEIC), PNG, WebP, TIFF, Photoshop and other pictures into JPG.": "Transformez les images iPhone (HEIC), PNG, WebP, TIFF, Photoshop et autres en JPG."
 }
