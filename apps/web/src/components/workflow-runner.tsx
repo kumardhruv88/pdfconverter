@@ -64,7 +64,7 @@ export function WorkflowRunner({ steps, files, name }: { steps: Step[]; files: F
           const finished = done || (at !== null && i < at.step) || (failed !== null && i < failed.step)
           return (
             <li key={i} className="flex gap-3">
-              <span className="w-4 shrink-0 pt-0.5 font-mono text-xs text-ink-2">
+              <span className="w-4 shrink-0 pt-0.5 tabular-nums text-xs text-ink-2">
                 {failed?.step === i ? <CircleAlert aria-label={tr('Failed')} size={14} className="text-danger" />
                   : running ? <LoaderCircle aria-label={tr('Running')} size={14} className="animate-spin motion-reduce:animate-none" />
                   : finished ? <Check aria-label={tr('Done')} size={14} /> : i + 1}
@@ -72,7 +72,7 @@ export function WorkflowRunner({ steps, files, name }: { steps: Step[]; files: F
               <span>
                 <span className="font-medium">{tr(getTool(s.tool)?.name ?? s.tool)}</span>
                 {s.reason && <span className="text-ink-2"> · {s.reason}</span>}
-                {running && <span className="ml-2 font-mono text-xs text-ink-2">{tr(at.stage)} {Math.round(at.pct * 100)}%</span>}
+                {running && <span className="ml-2 tabular-nums text-xs text-ink-2">{tr(at.stage)} {Math.round(at.pct * 100)}%</span>}
                 {issue && <span className="block text-sm text-warn">{tr(issue.message, { tool: tr(getTool(s.tool)?.name ?? s.tool) })}</span>}
                 {failed?.step === i && <span role="alert" className="block text-sm text-danger">{tr(failed.message)}</span>}
               </span>
@@ -102,7 +102,7 @@ export function WorkflowRunner({ steps, files, name }: { steps: Step[]; files: F
         onClick={() => void run()}
         disabled={!at && (!files.length || !answered || issues.length > 0)}
         aria-disabled={at !== null} // stays focusable while it works
-        className="rounded-full bg-ink px-5 py-2 text-paper disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-60"
+        className="press rounded-full bg-accent px-5 py-2 font-medium text-on-accent disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-60"
       >
         {at ? tr('Working…') : done ? tr('Run again') : tr('Run')}
       </button>
