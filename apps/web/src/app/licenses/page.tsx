@@ -17,6 +17,8 @@ const ENGINES = [
   ['OCRmyPDF + Tesseract', 'MPL-2.0 / Apache-2.0', 'OCR'],
   ['pdfplumber, openpyxl, python-pptx', 'MIT', 'PDF to Excel, Markdown and PowerPoint'],
   ['MediaPipe Tasks Vision, with the BlazeFace and Magic Touch models', 'Apache-2.0', 'Finding faces and objects in pictures'],
+  ['libheif', 'LGPL-3.0', 'iPhone photos (HEIC)'],
+  ['utif2, ag-psd', 'MIT', 'TIFF and Photoshop files'],
   ['gifenc', 'MIT', 'GIF files and small PNGs'],
   ['node-forge', 'BSD-3-Clause', 'Digital signatures'],
   ['qrcode-generator', 'MIT', 'QR code for scanning with a phone'],

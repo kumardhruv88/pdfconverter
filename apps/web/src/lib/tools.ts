@@ -29,7 +29,7 @@ export function acceptFor(tool: ToolDef): string {
     docx: '.doc,.docx,.odt,.rtf,.txt',
     pptx: '.ppt,.pptx,.odp',
     xlsx: '.xls,.xlsx,.ods,.csv',
-    image: '.jpg,.jpeg,.png,.webp,.gif,.bmp,.heic',
+    image: '.jpg,.jpeg,.png,.webp,.gif,.bmp,.heic,.heif,.tif,.tiff,.psd',
     html: '.html,.htm',
     svg: '.svg',
   }
@@ -64,6 +64,11 @@ export function guessMime(name: string): string {
     gif: 'image/gif',
     bmp: 'image/bmp',
     svg: 'image/svg+xml',
+    heic: 'image/heic',
+    heif: 'image/heic',
+    tif: 'image/tiff',
+    tiff: 'image/tiff',
+    psd: 'image/vnd.adobe.photoshop',
   }
   return map[ext] ?? 'application/octet-stream'
 }

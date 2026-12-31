@@ -72,7 +72,10 @@
       "image/webp",
       "image/gif",
       "image/bmp",
-      "image/heic"
+      "image/heic",
+      "image/heif",
+      "image/tiff",
+      "image/vnd.adobe.photoshop"
     ],
     "html": [
       "text/html"
@@ -1652,12 +1655,15 @@
       "phase": 5,
       "agentCallable": false,
       "mcpExposed": false,
-      "summary": "Turn PNG, WebP, GIF, BMP or SVG pictures into JPG.",
+      "summary": "Turn iPhone (HEIC), PNG, WebP, TIFF, Photoshop and other pictures into JPG.",
       "keywords": [
         "png to jpg",
         "webp to jpg",
         "svg to jpg",
-        "convert image"
+        "convert image",
+        "heic to jpg",
+        "tiff to jpg",
+        "psd to jpg"
       ],
       "options": {
         "type": "object",

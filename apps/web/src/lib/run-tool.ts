@@ -40,6 +40,10 @@ export async function runTool(
   if (tool.category === 'images') return (await import('./image/run')).runImageTool(tool.id, files, options, progress)
   if (tool.id === 'summarize') return summary(files[0]!, options, progress)
   if (tool.id === 'scan-to-pdf') return scan(files, options, progress)
+  if (tool.id === 'jpg-to-pdf') {
+    const { usualType } = await import('./image/canvas')
+    files = await Promise.all(files.map(usualType))
+  }
   return runsLocally(tool, options)
     ? runClientTool(tool.id, files, options, progress)
     : runServerTool(tool.id, files, options, progress, sourceUrl)

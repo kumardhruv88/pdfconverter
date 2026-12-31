@@ -36,7 +36,10 @@ export async function readyOptions(id: string, o: Options): Promise<Options> {
   return o.logo ? { ...o, logo: await openPicture(o.logo as File, 2000) } : o
 }
 
-const still = (kind: Kind) => (kind === 'jpg' || kind === 'webp' ? kind : 'png')
+/** The type a changed picture is saved as. */
+const still = (kind: Kind) => (kind === 'jpg' || kind === 'webp' ? kind : kind === 'heic' ? 'jpg' : 'png')
+/** Types that no browser can write: their result always has another type. */
+const READ_ONLY: Kind[] = ['heic', 'tiff', 'psd', 'other']
 
 async function compress(file: File, kind: Kind, o: Options, progress: (p: number) => void): Promise<Made> {
   const { quality, colours } = LEVELS[(o.level as keyof typeof LEVELS) ?? 'recommended']
@@ -45,10 +48,11 @@ async function compress(file: File, kind: Kind, o: Options, progress: (p: number
   else if (kind === 'gif') made = { bytes: await mapGif(file, (c) => c, colours, progress), kind }
   else {
     const c = await openPicture(file)
-    if (kind === 'jpg' || kind === 'webp') made = await encode(c, kind, quality)
+    const to = still(kind)
+    if (to !== 'png') made = await encode(c, to, quality)
     else made = o.level === 'low' ? await encode(c, 'png') : { bytes: smallPng(pixelsOf(c), colours), kind: 'png' }
   }
-  if (made.bytes.length < file.size && (made.kind === kind || kind === 'other')) return made
+  if (made.bytes.length < file.size && (made.kind === kind || READ_ONLY.includes(kind))) return made
   return { bytes: new Uint8Array(await file.arrayBuffer()), kind, note: KEPT }
 }
 
