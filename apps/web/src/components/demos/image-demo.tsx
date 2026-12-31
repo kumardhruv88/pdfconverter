@@ -2,7 +2,7 @@
 
 import { useT } from '@/i18n'
 import { getTool } from '@/lib/tools'
-import { Person, Scenery } from '../images/art'
+import { Balloon, Scenery } from '../images/art'
 import { ToolIcon } from '../tool-icon'
 import { Stage } from './stage'
 
@@ -18,7 +18,7 @@ export function ImageDemo({ className = '' }: { className?: string }) {
         <div>
           <div className="checks relative h-64 overflow-hidden sm:h-72">
             <Scenery className={`${FILL} ${step === 0 ? '' : 'scale-125'} ${step === 1 ? 'saturate-200' : ''} ${step === 2 ? 'opacity-0' : ''}`} />
-            <Person className={`${FILL} origin-bottom ${step === 0 ? '' : 'scale-125'}`} />
+            <Balloon className={`absolute left-1/2 top-[14%] h-[66%] -translate-x-1/2 transition-all duration-700 ease-settle ${step === 0 ? '' : 'scale-125'} ${step === 2 ? '-translate-y-3' : ''}`} />
             <span className={`absolute inset-x-[18%] inset-y-6 border-2 border-white shadow-[0_0_0_600px_rgb(26_33_81/0.5)] transition-opacity duration-500 ${step === 0 ? 'opacity-100' : 'opacity-0'}`} />
             <span className={`absolute inset-x-0 bottom-4 text-center font-[Impact,sans-serif] text-4xl uppercase text-white transition duration-500 ease-settle [text-shadow:0_0_5px_#000,0_2px_3px_#000] ${step === 3 ? 'scale-100 opacity-100' : 'scale-150 opacity-0'}`}>{tr('Monday, 9 am')}</span>
           </div>

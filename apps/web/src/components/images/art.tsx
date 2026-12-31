@@ -1,26 +1,77 @@
+'use client'
+
+import { memo, useId, type CSSProperties } from 'react'
+
 /** Drawn examples for the image tools: no photos to load, and they move when a card is pointed at. */
 
-export function Scenery({ className = '' }: { className?: string }) {
+type Layer = 'sky' | 'far' | 'near'
+
+/** A lake in the morning. One layer at a time where the layers have to move on their own. */
+export const Scenery = memo(function Scenery({ className = '', layer }: { className?: string; layer?: Layer }) {
+  const id = useId()
+  const has = (l: Layer) => !layer || layer === l
+  const fade = (name: string, from: string, to: string) => (
+    <linearGradient id={`${id}${name}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={from} /><stop offset="1" stopColor={to} /></linearGradient>
+  )
+  const fill = (name: string) => `url(#${id}${name})`
   return (
-    <svg viewBox="0 0 160 110" preserveAspectRatio="xMidYMid slice" className={className}>
-      <rect width="160" height="110" fill="#bfe2ff" />
-      <circle cx="122" cy="28" r="13" fill="#ffcf4a" />
-      <path d="M0 74 44 36l30 28 24-18 62 40v24H0z" fill="#6fb98a" />
-      <path d="M0 90c30-14 62-12 92-4s46 6 68-2v26H0z" fill="#2f8f63" />
+    <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" className={className}>
+      <defs>
+        {fade('sky', '#a9d2ff', '#ffe6d2')}{fade('far', '#a7b6ec', '#d5cdee')}{fade('mid', '#7d97dd', '#b3b9e8')}
+        {fade('hill', '#4f9a8f', '#83c0a2')}{fade('lake', '#bcd9fb', '#7fb0ee')}{fade('front', '#1f6a5c', '#12473f')}
+        <radialGradient id={`${id}sun`}><stop offset="0" stopColor="#fff6d6" /><stop offset=".35" stopColor="#ffd873" /><stop offset="1" stopColor="#ffd873" stopOpacity="0" /></radialGradient>
+      </defs>
+      {has('sky') && <>
+        <rect width="320" height="200" fill={fill('sky')} />
+        <circle cx="236" cy="70" r="44" fill={fill('sun')} />
+        <g fill="#fff" opacity=".75"><path d="M40 46c2-9 14-10 17-3 8-5 17 1 15 9H33c-3-4 1-8 7-6zM150 28c1-6 10-7 12-2 6-3 12 1 10 6h-27c-2-2 1-5 5-4z" /></g>
+      </>}
+      {has('far') && <>
+        <path d="M0 128 34 92l20 17 38-46 30 38 22-20 40 44 34-30 36 34 28-22 38 30v63H0z" fill={fill('far')} />
+        <path d="M92 63 78 80l9-3 6 5 7-6 8 4zM154 89l-10-8-8 7 8-1 4 4z" fill="#fff" opacity=".8" />
+        <path d="M0 142 46 112l34 24 46-30 44 32 52-26 40 24 58-20v84H0z" fill={fill('mid')} />
+      </>}
+      {has('near') && <>
+        <path d="M0 146c60-14 100 2 150-4s110-14 170 0v58H0z" fill={fill('hill')} />
+        <path d="M0 158c70-7 240-7 320 0v42H0z" fill={fill('lake')} />
+        <path d="M206 160h60M214 165h44M222 170h28" stroke="#fff3cf" strokeWidth="1.6" strokeLinecap="round" opacity=".9" />
+        <path d="M0 176c40-10 74-4 104 4s70 14 104 8 76-16 112-8v20H0z" fill={fill('front')} />
+        <path d="m18 182 7-26 7 26zM30 184l9-34 9 34zM46 186l6-22 6 22zM276 182l8-30 8 30zM290 184l7-24 7 24z" fill="#12473f" />
+      </>}
     </svg>
   )
-}
+})
 
+/** What the photo is about: the thing that is cut out. */
+export const Balloon = memo(function Balloon({ className = '', style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 100 136" className={className} style={style}>
+      <path d="M50 4C22 4 6 24 6 47c0 22 20 38 32 54h24c12-16 32-32 32-54C94 24 78 4 50 4z" fill="#ff6f5e" />
+      <path d="M50 4C34 4 24 24 24 47c0 22 12 38 18 54h16c6-16 18-32 18-54C76 24 66 4 50 4z" fill="#ffcf4a" />
+      <path d="M50 4c-7 0-12 20-12 43 0 22 5 38 8 54h8c3-16 8-32 8-54C62 24 57 4 50 4z" fill="#2f49f5" />
+      <path d="M22 18C12 27 9 38 11 50" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" opacity=".55" />
+      <path d="M40 101l3 15M60 101l-3 15" stroke="#7a4a21" strokeWidth="1.6" />
+      <path d="M39 100h22v4H39z" fill="#e2553f" />
+      <path d="M41 116h18l-2 14c0 2-1 3-3 3h-8c-2 0-3-1-3-3z" fill="#a9682f" />
+      <path d="M41.6 120.500h16.800M42.300 125.500h15.400" stroke="#7a4a21" strokeWidth="1.300" />
+    </svg>
+  )
+})
+
+/** A face for the tools that look for one. Always whole: the head must not be cut off in a wide frame. */
 export function Person({ className = '' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 160 110" preserveAspectRatio="xMidYMax slice" className={className}>
-      <path d="M44 110c0-26 14-38 36-38s36 12 36 38z" fill="#2f49f5" />
-      <path d="M72 62h16v14c0 5-16 5-16 0z" fill="#c98a62" />
-      <circle cx="80" cy="46" r="20" fill="#e2a77e" />
-      <path d="M59 46c-3-20 10-28 22-27s22 9 20 27c-4-9-11-13-20-13s-17 4-22 13z" fill="#43261a" />
-      <circle cx="73" cy="47" r="2" fill="#1a2151" />
-      <circle cx="87" cy="47" r="2" fill="#1a2151" />
-      <path d="M73 55c4 4 10 4 14 0" stroke="#1a2151" strokeWidth="2" fill="none" strokeLinecap="round" />
+    <svg viewBox="0 0 160 110" preserveAspectRatio="xMidYMax meet" className={className}>
+      <path d="M36 110c0-25 16-36 44-36s44 11 44 36z" fill="#ff6f5e" />
+      <path d="M66 74c4 8 24 8 28 0l-6-3H72z" fill="#fff" />
+      <path d="M71 58h18v14c0 7-18 7-18 0z" fill="#c98a62" />
+      <path d="M56 40C52 14 72 6 84 10c16-4 26 12 20 32l-4 12H60z" fill="#2d1b14" />
+      <path d="M61 40c0-10 8-16 19-16s19 6 19 16c0 14-8 25-19 25S61 54 61 40z" fill="#e8b08a" />
+      <path d="M60 38c10-2 18-7 22-14 4 6 10 10 18 12-1-12-8-19-20-19s-19 8-20 21z" fill="#2d1b14" />
+      <path d="M69 39c2-2 5-2 7 0M84 39c2-2 5-2 7 0" stroke="#2d1b14" strokeWidth="1.800" fill="none" strokeLinecap="round" />
+      <circle cx="72.500" cy="44" r="2" fill="#1a2151" /><circle cx="87.500" cy="44" r="2" fill="#1a2151" />
+      <circle cx="68" cy="51" r="3" fill="#f58f7c" opacity=".5" /><circle cx="92" cy="51" r="3" fill="#f58f7c" opacity=".5" />
+      <path d="M73 54c4 4.500 10 4.500 14 0-1 5-13 5-14 0z" fill="#fff" stroke="#a34a3c" strokeWidth="1.200" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -73,7 +124,7 @@ export function ImageArt({ id }: { id: string }) {
       return <>
         <span className="checks absolute inset-0" />
         <Scenery className={`${FILL} [clip-path:inset(0_50%_0_0)] ${MOVE} group-hover:[clip-path:inset(0_100%_0_0)]`} />
-        <Person className={FILL} />
+        <Balloon className={`absolute left-1/2 top-4 h-[86%] -translate-x-1/2 ${MOVE} group-hover:-translate-y-2 group-hover:scale-110`} />
       </>
     case 'watermark-image':
       return <>
@@ -82,9 +133,9 @@ export function ImageArt({ id }: { id: string }) {
       </>
     case 'meme':
       return <>
-        <Scenery className={FILL} /><Person className={FILL} />
+        <Scenery className={FILL} /><Balloon className={`absolute left-1/2 top-[18%] h-[62%] -translate-x-1/2 ${MOVE} group-hover:-translate-y-2`} />
         {['top-2 group-hover:scale-110', 'bottom-2 group-hover:scale-110'].map((at, i) => (
-          <span key={at} className={`absolute inset-x-0 ${at} text-center font-[Impact,sans-serif] text-2xl uppercase text-white [text-shadow:0_0_4px_#000,0_2px_2px_#000] ${MOVE}`}>{['One does not simply', 'send 40 MB'][i]}</span>
+          <span key={at} className={`absolute inset-x-0 ${at} text-center font-[Impact,sans-serif] text-2xl uppercase text-white [text-shadow:0_0_4px_#000,0_2px_2px_#000] ${MOVE}`}>{['Me after sending', 'one small PDF'][i]}</span>
         ))}
       </>
     case 'rotate-image':
@@ -98,7 +149,7 @@ export function ImageArt({ id }: { id: string }) {
     case 'blur-faces':
       return <>
         <Scenery className={FILL} /><Person className={FILL} />
-        <span className={`absolute left-1/2 top-[42%] h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white backdrop-blur-[3px] ${MOVE} group-hover:backdrop-blur-lg`} />
+        <span className={`absolute left-1/2 top-[42%] h-24 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white backdrop-blur-[3px] ${MOVE} group-hover:backdrop-blur-lg`} />
       </>
     default:
       return photo
