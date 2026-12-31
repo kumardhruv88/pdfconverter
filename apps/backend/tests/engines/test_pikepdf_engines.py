@@ -56,6 +56,15 @@ def test_protect_then_unlock(tmp_path: Path) -> None:
     assert not pikepdf.open(unlocked).is_encrypted
 
 
+@pytest.mark.parametrize("edit", [True, False])
+def test_protect_allows_editing_only_when_asked(tmp_path: Path, edit: bool) -> None:
+    src = make_pdf(tmp_path / "doc.pdf")
+    [locked] = PikepdfProtect().run(ctx(tmp_path), [src], {"password": "pw", "allowEdit": edit})
+    with pikepdf.open(locked, password="pw") as pdf:
+        assert pdf.user_password_matched
+        assert (pdf.allow.modify_other, pdf.allow.modify_form, pdf.allow.extract) == (edit, edit, False)
+
+
 def test_encrypted_input_reports_code(tmp_path: Path) -> None:
     src = make_pdf(tmp_path / "doc.pdf")
     [locked] = PikepdfProtect().run(ctx(tmp_path), [src], {"password": "pw"})

@@ -161,15 +161,16 @@ class PikepdfProtect(_Isolated):
         password = options.get("password") or ""
         if not password:
             raise EngineError("VALIDATION_ERROR", "password required")
+        edit = bool(options.get("allowEdit", False))
         allow = pikepdf.Permissions(
             print_lowres=bool(options.get("allowPrint", True)),
             print_highres=bool(options.get("allowPrint", True)),
             extract=bool(options.get("allowCopy", False)),
             accessibility=True,
-            modify_other=False,
-            modify_annotation=False,
-            modify_assembly=False,
-            modify_form=False,
+            modify_other=edit,
+            modify_annotation=edit,
+            modify_assembly=edit,
+            modify_form=edit,
         )
         dst = _out(ctx, src, "protected")
         with _open(src) as pdf:
