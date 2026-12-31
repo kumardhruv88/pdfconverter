@@ -7,6 +7,8 @@ const config: NextConfig = {
   images: { unoptimized: true },
   transpilePackages: ['@quire/tool-registry', '@quire/pdf-client', '@quire/ui'],
   reactStrictMode: true,
+  // `next dev` refuses its scripts to other addresses: allow phones and tablets in the same home network
+  allowedDevOrigins: ['192.168.*.*', '10.*.*.*'],
 }
 
 export default config
