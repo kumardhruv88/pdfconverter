@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Instrument_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/google'
+import { Anek_Devanagari, Anek_Latin, Instrument_Sans } from 'next/font/google'
 import '@quire/ui/tokens.css'
 import './globals.css'
 import { FilesProvider } from '@/components/files-provider'
@@ -11,8 +11,9 @@ import { site } from '@/lib/site'
 
 // next/font downloads fonts at build time and serves them from our own domain (no runtime Google call).
 const sans = Instrument_Sans({ subsets: ['latin'], variable: '--font-sans-ui', display: 'swap' })
-const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', variable: '--font-serif', display: 'swap' })
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono-ui', display: 'swap' })
+const display = Anek_Latin({ subsets: ['latin'], axes: ['wdth'], variable: '--font-anek', display: 'swap' })
+// only fetched by browsers that show Hindi
+const hindi = Anek_Devanagari({ subsets: ['devanagari'], variable: '--font-anek-hindi', display: 'swap', preload: false })
 
 export const metadata: Metadata = {
   title: { default: `${site.name} — ${site.tagline}`, template: `%s · ${site.name}` },
@@ -20,15 +21,13 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f5f2ea' },
-    { media: '(prefers-color-scheme: dark)', color: '#111317' },
-  ],
+  themeColor: '#f6f8fd',
+  colorScheme: 'light',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+    <html lang="en" className={`${sans.variable} ${display.variable} ${hindi.variable}`}>
       <body className="min-h-dvh">
         <LanguageProvider>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3">
@@ -36,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <FilesProvider>
           <SiteHeader />
-          <main id="main" className="mx-auto max-w-6xl px-5">
+          <main id="main" className="mx-auto max-w-7xl px-5 sm:px-8">
             {children}
           </main>
           <SiteFooter />
