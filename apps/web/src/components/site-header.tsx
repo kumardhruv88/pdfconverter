@@ -7,6 +7,7 @@ import { site } from '@/lib/site'
 
 const nav = [
   { href: '/tools/', label: 'Tools' },
+  { href: '/images/', label: 'Images' },
   { href: '/workflows/', label: 'Workflows' },
   { href: '/chat/', label: 'Chat' },
 ]
@@ -36,7 +37,7 @@ export function SiteHeader() {
           {nav.map((n) => {
             const on = path.startsWith(n.href.slice(0, -1))
             return (
-              <Link key={n.href} href={n.href} aria-current={on ? 'page' : undefined} className={`rounded-full px-3.5 py-1.5 ${on ? 'bg-stock text-accent' : 'text-ink-2 hover:bg-paper hover:text-ink'}`}>
+              <Link key={n.href} href={n.href} aria-current={on ? 'page' : undefined} className={`rounded-full px-3 py-1.5 sm:px-3.5 ${on ? 'bg-stock text-accent' : 'text-ink-2 hover:bg-paper hover:text-ink'}`}>
                 <T>{n.label}</T>
               </Link>
             )

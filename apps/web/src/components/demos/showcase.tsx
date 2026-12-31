@@ -2,10 +2,11 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { T } from '@/i18n'
 import { ChatDemo } from './chat-demo'
+import { ImageDemo } from './image-demo'
 import { SignDemo } from './sign-demo'
 import { WorkflowDemo } from './workflow-demo'
 
-/** Three features at work. The cards rise while they are scrolled into view. */
+/** Four features at work. The cards rise while they are scrolled into view. */
 export function Showcase() {
   return (
     <div className="space-y-8 lg:space-y-12">
@@ -17,6 +18,9 @@ export function Showcase() {
       </Feature>
       <Feature stock="security" href="/tools/sign/" title="Collect signatures" summary="Mark where each person signs and pass the file on. Nobody needs an account." label="Ask for signatures">
         <SignDemo />
+      </Feature>
+      <Feature flip stock="images" href="/images/" title="Pictures too" summary="Crop, retouch, cut out, caption and convert photos, many at once if you like. They stay on your device." label="Open image tools">
+        <ImageDemo />
       </Feature>
     </div>
   )

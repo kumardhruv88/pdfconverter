@@ -7,15 +7,16 @@ import { useT } from '@/i18n'
 import { categories, toolHref, tools, toolStatus, type ToolDef } from '@/lib/tools'
 import { ToolIcon } from './tool-icon'
 
-/** Width of each family's sheet on a wide screen (of 12), and whether its tools stand in two columns. */
-const SHEETS: Record<string, { span: string; two?: boolean }> = {
-  organize: { span: 'lg:col-span-5', two: true },
+/** Width of each family's sheet on a wide screen (of 12), and in how many columns its tools stand. */
+const SHEETS: Record<string, { span: string; cols?: string }> = {
+  organize: { span: 'lg:col-span-5', cols: 'sm:grid-cols-2' },
   optimize: { span: 'lg:col-span-3' },
-  edit: { span: 'lg:col-span-4', two: true },
-  'convert-to': { span: 'lg:col-span-6', two: true },
-  'convert-from': { span: 'lg:col-span-6', two: true },
-  security: { span: 'lg:col-span-7', two: true },
-  intelligence: { span: 'lg:col-span-5', two: true },
+  edit: { span: 'lg:col-span-4', cols: 'sm:grid-cols-2' },
+  'convert-to': { span: 'lg:col-span-6', cols: 'sm:grid-cols-2' },
+  'convert-from': { span: 'lg:col-span-6', cols: 'sm:grid-cols-2' },
+  security: { span: 'lg:col-span-7', cols: 'sm:grid-cols-2' },
+  intelligence: { span: 'lg:col-span-5', cols: 'sm:grid-cols-2' },
+  images: { span: 'lg:col-span-12', cols: 'sm:grid-cols-2 lg:grid-cols-4' },
 }
 const ORDER = Object.keys(SHEETS)
 const families = [...categories].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
@@ -58,7 +59,7 @@ export function ToolLibrary({ searchable = false }: { searchable?: boolean }) {
           {families.map((c) => (
             <div key={c.id} data-stock={c.id} className={`folded p-4 pb-5 sm:p-5 ${SHEETS[c.id]?.span ?? 'lg:col-span-6'}`}>
               <Heading className="mb-3 px-2 pr-10 font-display text-2xl text-stock-ink">{tr(c.name)}</Heading>
-              <ul className={`grid gap-x-2 gap-y-1 ${SHEETS[c.id]?.two ? 'sm:grid-cols-2' : ''}`}>
+              <ul className={`grid gap-x-2 gap-y-1 ${SHEETS[c.id]?.cols ?? ''}`}>
                 {tools.filter((t) => t.category === c.id).map((t) => <li key={t.id}><Tool tool={t} detailed={searchable} /></li>)}
               </ul>
             </div>
