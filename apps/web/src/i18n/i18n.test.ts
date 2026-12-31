@@ -5,6 +5,7 @@ import { ERRORS } from '@/lib/errors'
 import { ENGINE_NOTES } from '@/lib/jobs'
 import { PII_LABELS } from '@/lib/pii'
 import { fieldsFor } from '@/lib/schema-form'
+import { PLACE_LABELS } from '@/lib/sign-places'
 import { categories, tools } from '@/lib/tools'
 import de from './de.json'
 import es from './es.json'
@@ -92,7 +93,7 @@ it('has every text in every language', () => {
   expect(code.size).toBeGreaterThan(200)
   const needed = new Set([
     ...code, ...STAGES, ...choices, ...categories.map((c) => c.name), ...tools.flatMap((t) => [t.name, t.summary]),
-    ...fields.map((f) => f.label), ...Object.values(ERRORS), ...Object.values(ENGINE_NOTES), ...Object.values(PII_LABELS),
+    ...fields.map((f) => f.label), ...Object.values(ERRORS), ...Object.values(ENGINE_NOTES), ...Object.values(PII_LABELS), ...Object.values(PLACE_LABELS),
   ])
   for (const [lang, words] of Object.entries(all)) {
     expect([...needed].filter((k) => !words[k]?.trim()), lang).toEqual([])

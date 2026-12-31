@@ -1198,11 +1198,13 @@
       "phase": 3,
       "agentCallable": false,
       "mcpExposed": true,
-      "summary": "Sign visually or with a digital certificate.",
+      "summary": "Sign it yourself or ask others to sign.",
       "keywords": [
         "sign",
         "signature",
-        "esign"
+        "esign",
+        "request signature",
+        "ask to sign"
       ],
       "options": {
         "type": "object",
@@ -1220,6 +1222,16 @@
           "certificate": {
             "type": "object",
             "description": "Digital signature, see packages/pdf-client/src/certificate.ts. Browser only: never sent to a server",
+            "x-ui": "hidden"
+          },
+          "request": {
+            "type": "object",
+            "description": "Who signs where, see packages/pdf-client/src/sign-request.ts. Browser only",
+            "x-ui": "hidden"
+          },
+          "answer": {
+            "type": "object",
+            "description": "One person's answer to a request, see packages/pdf-client/src/sign-request.ts. Browser only",
             "x-ui": "hidden"
           }
         }
