@@ -18,7 +18,7 @@ import { site } from '@/lib/site'
 import { runsLocally, runTool, toFile } from '@/lib/run-tool'
 import { defaultsFor, fieldsFor, toOptions } from '@/lib/schema-form'
 import { acceptFor, getTool, toolHref, toolStatus, tools, typesForMime } from '@/lib/tools'
-import { prepareItems, type PlacedItem } from '@/lib/overlay-prep'
+import { prepareItems, readImage, type PlacedItem } from '@/lib/overlay-prep'
 import { CropEditor, RedactEditor } from './box-editor'
 import { CertificatePanel } from './certificate-panel'
 import { DropZone } from './drop-zone'
@@ -71,7 +71,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const [url, setUrl] = useState('')
   const address = url.trim() && (/^[a-z]+:/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`)
   const [extra, setExtra] = useState<Record<string, unknown>>({})
-  const onGrid = useCallback((order: number[], rotations: number[]) => setExtra({ order, rotations }), [])
+  const onGrid = useCallback((order: number[], rotations: number[], sources: number[]) => setExtra({ order, rotations, sources }), [])
   const onCrop = useCallback((box: unknown) => setExtra({ box }), [])
   const onBoxes = useCallback((boxes: unknown[]) => setExtra(boxes.length ? { boxes } : {}), [])
   const onItems = useCallback((items: PlacedItem[]) => setExtra({ items }), [])
@@ -92,7 +92,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const waiting = locked.files.filter((f) => files.includes(f))
 
   const editor = EDITORS.has(tool.id)
-  const inputs = editor ? files.slice(0, 1) : files // a page editor shows one document
+  const several = tool.id === 'organize' // its grid takes pages of many files
+  const inputs = editor && !several ? files.slice(0, 1) : files // the other page editors show one document
   const list = useRef<HTMLElement>(null)
   const result = useRef<HTMLHeadingElement>(null)
   const [spoken, setSpoken] = useState('')
@@ -132,6 +133,10 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
       if (maySeal && certificate) options.certificate = certificate
       if (found.length) options.terms = [...new Set([...((options.terms as string[] | undefined) ?? []), ...found])]
       if (tool.id === 'remove-background' && options.background !== 'colour') delete options.color
+      if (tool.id === 'watermark' && options.logo) {
+        const { bytes, format } = await readImage(options.logo as File)
+        options.logo = { bytes, format }
+      }
       if (options.items) options.items = await prepareItems(options.items as PlacedItem[])
       if (tool.id === 'redact' && !options.terms && !options.regex && !options.boxes) {
         throw Object.assign(new Error(), { code: 'NOTHING_MARKED' })
@@ -171,7 +176,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     const rest = waiting.filter((f) => f !== original)
     setFiles(next)
     setLocked({ files: rest, rerun: locked.rerun })
-    if (locked.rerun && !rest.length) void run(editor ? next.slice(0, 1) : next)
+    if (locked.rerun && !rest.length) void run(editor && !several ? next.slice(0, 1) : next)
     focusSoon(list.current)
   }
 
@@ -231,7 +236,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
             ))}
           </ul>
         )}
-        {editor && files.length > 1 && <p className="text-sm text-ink-2">{tr('This tool works on one file at a time, the first in the list.')}</p>}
+        {editor && !several && files.length > 1 && <p className="text-sm text-ink-2">{tr('This tool works on one file at a time, the first in the list.')}</p>}
         {takesUrl && files.length === 0 && (
           <div className="panel p-4">
             <label htmlFor="source-url" className="mb-1 block text-sm font-medium">{tr('Web page address')}</label>
@@ -252,7 +257,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           </div>
         )}
         {editor && ready && files[0] ? (
-          <PageEditor key={fileKey(files[0])} id={tool.id} file={files[0]} onLocked={onGridLocked} {...{ onGrid, onCrop, onBoxes, onItems, onSign, onForm, onPicture, values }} />
+          <PageEditor key={several ? 'grid' : fileKey(files[0])} id={tool.id} file={files[0]} files={files} onAdd={addFiles} onLocked={onGridLocked} {...{ onGrid, onCrop, onBoxes, onItems, onSign, onForm, onPicture, values }} />
         ) : (
           <DropZone onFiles={addFiles} accept={acceptFor(tool)} multiple={tool.multiFile !== 'none'} compact={files.length > 0} />
         )}
@@ -292,7 +297,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         >
         <div inert={Boolean(progress)} className="space-y-5">
         <OptionsForm fields={fields} values={values} onChange={(k, v) => setValues((s) => ({ ...s, [k]: v }))} />
-        {tool.id === 'watermark-image' && <LogoPicker logo={extra.logo as File | undefined} onChange={(logo) => setExtra(logo ? { logo } : {})} />}
+        {(tool.id === 'watermark-image' || tool.id === 'watermark') && <LogoPicker logo={extra.logo as File | undefined} onChange={(logo) => setExtra(logo ? { logo } : {})} />}
         {maySeal && files.length > 0 && <CertificatePanel onChange={setCertificate} />}
         {tool.id === 'summarize' && aiAvailable && (
           <label className="flex items-start gap-3 text-sm">
@@ -347,7 +352,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           {sealed && <p className="text-sm text-ink-2">{tr('Digitally signed. Changing this file in any way, also with another tool here, breaks the signature.')}</p>}
           {asking && <SendOn names={(extra.request as { signers: { name: string }[] }).signers.map((s) => s.name)} />}
           {Boolean(extra.answer) && (rest.length ? <SendOn names={rest} /> : <p>{tr('Everyone has signed. Send the finished file to all of them.')}</p>)}
-          <Results outputs={outputs} zipName={`quire_${tool.id}_${outputs.length}-files`} before={tool.id === 'compress-image' ? files.map((f) => f.size) : undefined} />
+          <Results outputs={outputs} zipName={`quire_${tool.id}_${outputs.length}-files`} before={tool.id === 'compress-image' || tool.id === 'compress' ? files.map((f) => f.size) : undefined} />
           {tool.id === 'summarize' && <TextPreview output={outputs[0]!} />}
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {nextTools.length > 0 && <span className="text-ink-2">{tr('Continue with')}</span>}
@@ -419,8 +424,10 @@ function fileKey(file: File): number {
 type EditorProps = {
   id: string
   file: File
+  files: File[]
+  onAdd: (files: File[]) => void
   onLocked: (file: File) => void
-  onGrid: (order: number[], rotations: number[]) => void
+  onGrid: (order: number[], rotations: number[], sources: number[]) => void
   onCrop: (box: unknown) => void
   onBoxes: (boxes: unknown[]) => void
   onItems: (items: PlacedItem[]) => void
@@ -430,7 +437,7 @@ type EditorProps = {
   values: Record<string, unknown>
 }
 
-function PageEditor({ id, file, onLocked, onGrid, onCrop, onBoxes, onItems, onSign, onForm, onPicture, values }: EditorProps) {
+function PageEditor({ id, file, files, onAdd, onLocked, onGrid, onCrop, onBoxes, onItems, onSign, onForm, onPicture, values }: EditorProps) {
   if (id === 'crop-image') return <CropImageEditor file={file} onChange={onPicture} />
   if (id === 'edit-image') return <PhotoEditor file={file} onChange={onPicture} />
   if (id === 'blur-faces') return <BlurEditor file={file} look={values.look === 'pixels' ? 'pixels' : 'blur'} onChange={onPicture} />
@@ -438,7 +445,7 @@ function PageEditor({ id, file, onLocked, onGrid, onCrop, onBoxes, onItems, onSi
     const background = values.background === 'white' ? '#ffffff' : values.background === 'colour' ? String(values.color) : undefined
     return <CutoutEditor file={file} background={background} onChange={onPicture} />
   }
-  if (id === 'organize') return <PageGrid file={file} onChange={onGrid} onLocked={onLocked} />
+  if (id === 'organize') return <PageGrid files={files} onChange={onGrid} onLocked={onLocked} onAdd={onAdd} />
   if (id === 'forms') return <FormEditor file={file} onLocked={onLocked} onChange={onForm} />
   if (id === 'crop') return <CropEditor file={file} onLocked={onLocked} onChange={onCrop} />
   if (id === 'redact') return <RedactEditor file={file} onLocked={onLocked} onChange={onBoxes} />
