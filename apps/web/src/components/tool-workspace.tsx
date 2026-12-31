@@ -33,6 +33,7 @@ import { PiiFinder } from './pii-finder'
 import { PrivacyBadge } from './privacy-badge'
 import { Results } from './results'
 import { ScanPages } from './scan-pages'
+import { SignEditor, type SignWork } from './sign-editor'
 
 /** Tools with their own page editor. Its result is sent next to the form's options. */
 const EDITORS = new Set(['organize', 'crop', 'redact', 'edit', 'sign', 'forms'])
@@ -68,10 +69,16 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const onCrop = useCallback((box: unknown) => setExtra({ box }), [])
   const onBoxes = useCallback((boxes: unknown[]) => setExtra(boxes.length ? { boxes } : {}), [])
   const onItems = useCallback((items: PlacedItem[]) => setExtra({ items }), [])
+  const onSign = useCallback((work: SignWork) => setExtra(work), [])
   const onForm = useCallback((work: FormWork) => setExtra(work), [])
   const onCorners = useCallback((corners: (Quad | null)[]) => setExtra({ corners }), [])
   const ai = tool.id === 'summarize' && aiAvailable && useAi
   const local = runsLocally(tool, { ...values, useAi: ai })
+
+  // signatures from others: `request` prepares the file, `rest` are the people who sign after this one
+  const asking = tool.id === 'sign' && Boolean(extra.request)
+  const rest = (extra.rest as string[] | undefined) ?? []
+  const maySeal = tool.id === 'sign' && !asking && !rest.length
 
   const onGridLocked = useCallback((file: File) => setLocked({ files: [file], rerun: false }), [])
   // a file the user removed no longer needs its password
@@ -114,7 +121,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     try {
       const options: Record<string, unknown> = { ...toOptions(fields, values), ...extra }
       if (ai) options.useAi = true
-      if (tool.id === 'sign' && certificate) options.certificate = certificate
+      delete options.rest
+      if (maySeal && certificate) options.certificate = certificate
       if (found.length) options.terms = [...new Set([...((options.terms as string[] | undefined) ?? []), ...found])]
       if (options.items) options.items = await prepareItems(options.items as PlacedItem[])
       if (tool.id === 'redact' && !options.terms && !options.regex && !options.boxes) {
@@ -165,7 +173,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   }
 
   const pdfResults = outputs.length > 0 && outputs.every((o) => o.mime === 'application/pdf')
-  const nextTools = pdfResults && !sealed ? tools.filter((t) => t.id !== tool.id && t.accepts.includes('pdf') && toolStatus(t) === 'ready') : []
+  const nextTools = pdfResults && !sealed && !asking && !rest.length ? tools.filter((t) => t.id !== tool.id && t.accepts.includes('pdf') && toolStatus(t) === 'ready') : []
   const minFiles = ordered && tool.id === 'merge' ? 2 : 1
   const takesUrl = tool.accepts.includes('url')
   const needsModel = tool.id === 'translate' && aiAvailable === false
@@ -234,7 +242,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           </div>
         )}
         {editor && ready && files[0] ? (
-          <PageEditor key={fileKey(files[0])} id={tool.id} file={files[0]} onLocked={onGridLocked} {...{ onGrid, onCrop, onBoxes, onItems, onForm }} />
+          <PageEditor key={fileKey(files[0])} id={tool.id} file={files[0]} onLocked={onGridLocked} {...{ onGrid, onCrop, onBoxes, onItems, onSign, onForm }} />
         ) : (
           <DropZone onFiles={addFiles} accept={acceptFor(tool)} multiple={tool.multiFile !== 'none'} compact={files.length > 0} />
         )}
@@ -273,7 +281,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         >
         <div inert={Boolean(progress)} className="space-y-5">
         <OptionsForm fields={fields} values={values} onChange={(k, v) => setValues((s) => ({ ...s, [k]: v }))} />
-        {tool.id === 'sign' && files.length > 0 && <CertificatePanel onChange={setCertificate} />}
+        {maySeal && files.length > 0 && <CertificatePanel onChange={setCertificate} />}
         {tool.id === 'summarize' && aiAvailable && (
           <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" className="mt-1" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} />
@@ -298,7 +306,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
             aria-disabled={Boolean(progress)} // stays focusable while it works
             className="w-full rounded-full bg-ink py-2.5 text-paper disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-60"
           >
-            {progress ? `${tr(progress.stage)}… ${Math.round(progress.pct * 100)}%` : `${tr(tool.name)} →`}
+            {progress ? `${tr(progress.stage)}… ${Math.round(progress.pct * 100)}%` : `${asking ? tr('Prepare the file') : tr(tool.name)} →`}
           </button>
         ) : (
           <p className="rounded-md bg-paper p-3 text-sm text-ink-2">
@@ -317,6 +325,8 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           <h2 ref={result} tabIndex={-1} className="font-display text-3xl">{tr('Done.')}</h2>
           {warning && <p role="alert" className="break-words text-danger">{tr(warning)}</p>}
           {sealed && <p className="text-sm text-ink-2">{tr('Digitally signed. Changing this file in any way, also with another tool here, breaks the signature.')}</p>}
+          {asking && <SendOn names={(extra.request as { signers: { name: string }[] }).signers.map((s) => s.name)} />}
+          {Boolean(extra.answer) && (rest.length ? <SendOn names={rest} /> : <p>{tr('Everyone has signed. Send the finished file to all of them.')}</p>)}
           <Results outputs={outputs} zipName={`quire_${tool.id}_${outputs.length}-files`} />
           {tool.id === 'summarize' && <TextPreview output={outputs[0]!} />}
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -332,6 +342,20 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           </div>
         </section>
       )}
+    </div>
+  )
+}
+
+/** What to do with a file that others still have to sign. */
+function SendOn({ names }: { names: string[] }) {
+  const { t: tr } = useT()
+  return (
+    <div className="max-w-2xl space-y-1">
+      <p>{tr('Now send this file to {name}, for example by email.', { name: names[0]! })}</p>
+      <p className="text-sm text-ink-2">
+        {tr('They open it at {url}, which shows them where to sign.', { url: `${window.location.origin}${toolHref('sign')}` })}{' '}
+        {names.length > 1 && tr('Everyone signs the same file, one after the other: {names}.', { names: names.join(', ') })}
+      </p>
     </div>
   )
 }
@@ -369,13 +393,15 @@ type EditorProps = {
   onCrop: (box: unknown) => void
   onBoxes: (boxes: unknown[]) => void
   onItems: (items: PlacedItem[]) => void
+  onSign: (work: SignWork) => void
   onForm: (work: FormWork) => void
 }
 
-function PageEditor({ id, file, onLocked, onGrid, onCrop, onBoxes, onItems, onForm }: EditorProps) {
+function PageEditor({ id, file, onLocked, onGrid, onCrop, onBoxes, onItems, onSign, onForm }: EditorProps) {
   if (id === 'organize') return <PageGrid file={file} onChange={onGrid} onLocked={onLocked} />
   if (id === 'forms') return <FormEditor file={file} onLocked={onLocked} onChange={onForm} />
   if (id === 'crop') return <CropEditor file={file} onLocked={onLocked} onChange={onCrop} />
   if (id === 'redact') return <RedactEditor file={file} onLocked={onLocked} onChange={onBoxes} />
-  return <OverlayEditor kind={id === 'sign' ? 'sign' : 'edit'} file={file} onLocked={onLocked} onChange={onItems} />
+  if (id === 'sign') return <SignEditor file={file} onLocked={onLocked} onChange={onSign} />
+  return <OverlayEditor kind="edit" file={file} onLocked={onLocked} onChange={onItems} />
 }
