@@ -104,6 +104,24 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
             </div>
           )
         }
+        if (f.kind === 'color') {
+          return (
+            <label key={f.key} htmlFor={id} className="flex items-center justify-between gap-3 text-sm font-medium">
+              {t(f.label)}
+              <input id={id} type="color" value={String(v ?? f.default)} onChange={(e) => onChange(f.key, e.target.value)} className="h-9 w-14 cursor-pointer rounded-lg border border-rule bg-sheet p-1" />
+            </label>
+          )
+        }
+        if (f.kind === 'number' && f.slider) {
+          return (
+            <div key={f.key}>
+              <label htmlFor={id} className="mb-1 flex justify-between text-sm font-medium">
+                {t(f.label)} <span className="tabular-nums font-normal text-ink-2">{String(v)}</span>
+              </label>
+              <input id={id} type="range" min={f.min} max={f.max} step={f.step} value={Number(v)} onChange={(e) => onChange(f.key, Number(e.target.value))} className="w-full" />
+            </div>
+          )
+        }
         if (f.kind === 'toggle') {
           return (
             <label key={f.key} htmlFor={id} className="flex items-center gap-3 text-sm">

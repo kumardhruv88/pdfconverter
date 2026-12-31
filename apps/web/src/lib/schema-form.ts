@@ -18,7 +18,8 @@ export type Field =
   | { key: string; label: string; kind: 'choice'; options: (string | number)[]; default: string | number }
   | { key: string; label: string; kind: 'select'; options: { value: string; label: string }[]; default: string }
   | { key: string; label: string; kind: 'toggle'; default: boolean }
-  | { key: string; label: string; kind: 'number'; min?: number; max?: number; step: number; default: number }
+  | { key: string; label: string; kind: 'number'; min?: number; max?: number; step: number; default: number; slider: boolean }
+  | { key: string; label: string; kind: 'color'; default: string }
   | { key: string; label: string; kind: 'languages'; max: number; default: string[] }
   | { key: string; label: string; kind: 'lines'; default: string }
   | { key: string; label: string; kind: 'text' | 'password' | 'page-range' | 'list'; default: string; required: boolean }
@@ -43,11 +44,12 @@ export function fieldsFor(options: Record<string, unknown>): Field[] {
     if (s.type === 'boolean') return { key, label, kind: 'toggle', default: Boolean(s.default) }
     if (s.type === 'integer' || s.type === 'number') {
       const fallback = s.minimum ?? 0
-      return { key, label, kind: 'number', min: s.minimum, max: s.maximum, step: s.type === 'integer' ? 1 : 0.05, default: (s.default as number) ?? fallback }
+      return { key, label, kind: 'number', min: s.minimum, max: s.maximum, step: s.type === 'integer' ? 1 : 0.05, default: (s.default as number) ?? fallback, slider: s['x-ui'] === 'slider' }
     }
     if (s['x-ui'] === 'languages') {
       return { key, label: 'Languages in the document', kind: 'languages', max: s.maxItems ?? 4, default: (s.default as string[]) ?? [] }
     }
+    if (s['x-ui'] === 'color') return { key, label, kind: 'color', default: (s.default as string) ?? '#000000' }
     if (s['x-ui'] === 'lines') return { key, label, kind: 'lines', default: '' }
     if (s.type === 'array') {
       const d = Array.isArray(s.default) ? (s.default as string[]).join(', ') : ''
