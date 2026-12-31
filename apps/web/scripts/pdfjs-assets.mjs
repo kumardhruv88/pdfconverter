@@ -14,3 +14,8 @@ for (const folder of ['wasm', 'cmaps', 'standard_fonts', 'iccs']) {
 const vision = dirname(createRequire(import.meta.url).resolve('@mediapipe/tasks-vision'))
 rmSync('public/vision/wasm', { recursive: true, force: true })
 cpSync(join(vision, 'wasm'), 'public/vision/wasm', { recursive: true })
+
+// iPhone photos (src/lib/image/other-types.ts)
+const heif = dirname(createRequire(import.meta.url).resolve('libheif-js/package.json'))
+cpSync(join(heif, 'libheif-wasm/libheif-bundle.mjs'), 'public/vision/libheif.mjs')
+cpSync(join(heif, 'libheif-wasm/LICENSE'), 'public/vision/libheif.LICENSE.txt')

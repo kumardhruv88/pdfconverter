@@ -41,3 +41,4 @@ next-env.d.ts
 apps/web/public/pdfjs/
 # copied from @mediapipe/tasks-vision by the same script
 apps/web/public/vision/wasm/
+apps/web/public/vision/libheif*
