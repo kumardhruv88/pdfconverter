@@ -71,7 +71,7 @@ export function LanguagePicker() {
       aria-label={t('Language')}
       value={lang}
       onChange={(e) => setLang(e.target.value as Lang)}
-      className="rounded-full border border-rule bg-paper px-2 py-1 text-xs text-ink-2 hover:text-ink"
+      className="rounded-full border border-rule bg-sheet px-3 py-1.5 text-sm text-ink-2 hover:border-ink-2 hover:text-ink"
     >
       {LANGUAGES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.name}</option>)}
     </select>
