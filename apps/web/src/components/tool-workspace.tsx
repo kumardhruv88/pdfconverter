@@ -17,11 +17,16 @@ import type { Quad } from '@/lib/page-quad'
 import { site } from '@/lib/site'
 import { runsLocally, runTool, toFile } from '@/lib/run-tool'
 import { defaultsFor, fieldsFor, toOptions } from '@/lib/schema-form'
-import { acceptFor, getTool, toolHref, toolStatus, tools } from '@/lib/tools'
+import { acceptFor, getTool, toolHref, toolStatus, tools, typesForMime } from '@/lib/tools'
 import { prepareItems, type PlacedItem } from '@/lib/overlay-prep'
 import { CropEditor, RedactEditor } from './box-editor'
 import { CertificatePanel } from './certificate-panel'
 import { DropZone } from './drop-zone'
+import { BlurEditor } from './images/blur-editor'
+import { CropImageEditor } from './images/crop-editor'
+import { CutoutEditor } from './images/cutout-editor'
+import { PhotoEditor } from './images/photo-editor'
+import { LivePreview, LogoPicker, PREVIEWED } from './images/preview'
 import { useFiles } from './files-provider'
 import { FormEditor, type FormWork } from './form-editor'
 import { OptionsForm } from './options-form'
@@ -37,9 +42,9 @@ import { ToolIcon } from './tool-icon'
 import { SignEditor, type SignWork } from './sign-editor'
 
 /** Tools with their own page editor. Its result is sent next to the form's options. */
-const EDITORS = new Set(['organize', 'crop', 'redact', 'edit', 'sign', 'forms'])
+const EDITORS = new Set(['organize', 'crop', 'redact', 'edit', 'sign', 'forms', 'crop-image', 'edit-image', 'remove-background', 'blur-faces'])
 
-const mb = (n: number) => `${(n / 1_048_576).toFixed(n > 10_485_760 ? 0 : 1)} MB`
+const mb = (n: number) => (n < 1_048_576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1_048_576).toFixed(n > 10_485_760 ? 0 : 1)} MB`)
 
 /** One workspace layout for every tool: Files | Options+action, then Result (docs/07 §4.2). */
 export function ToolWorkspace({ toolId }: { toolId: string }) {
@@ -70,6 +75,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
   const onCrop = useCallback((box: unknown) => setExtra({ box }), [])
   const onBoxes = useCallback((boxes: unknown[]) => setExtra(boxes.length ? { boxes } : {}), [])
   const onItems = useCallback((items: PlacedItem[]) => setExtra({ items }), [])
+  const onPicture = useCallback((work: object) => setExtra(work as Record<string, unknown>), [])
   const onSign = useCallback((work: SignWork) => setExtra(work), [])
   const onForm = useCallback((work: FormWork) => setExtra(work), [])
   const onCorners = useCallback((corners: (Quad | null)[]) => setExtra({ corners }), [])
@@ -125,6 +131,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
       delete options.rest
       if (maySeal && certificate) options.certificate = certificate
       if (found.length) options.terms = [...new Set([...((options.terms as string[] | undefined) ?? []), ...found])]
+      if (tool.id === 'remove-background' && options.background !== 'colour') delete options.color
       if (options.items) options.items = await prepareItems(options.items as PlacedItem[])
       if (tool.id === 'redact' && !options.terms && !options.regex && !options.boxes) {
         throw Object.assign(new Error(), { code: 'NOTHING_MARKED' })
@@ -173,8 +180,10 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
     router.push(toolHref(nextId))
   }
 
-  const pdfResults = outputs.length > 0 && outputs.every((o) => o.mime === 'application/pdf')
-  const nextTools = pdfResults && !sealed && !asking && !rest.length ? tools.filter((t) => t.id !== tool.id && t.accepts.includes('pdf') && toolStatus(t) === 'ready') : []
+  // tools that can take over the result: one kind of file, PDF or pictures
+  const kinds = new Set(outputs.map((o) => typesForMime(o.mime)[0]))
+  const [kind] = kinds.size === 1 ? kinds : []
+  const nextTools = (kind === 'pdf' || kind === 'image') && !sealed && !asking && !rest.length ? tools.filter((t) => t.id !== tool.id && t.accepts.includes(kind) && toolStatus(t) === 'ready') : []
   const minFiles = ordered && tool.id === 'merge' ? 2 : 1
   const takesUrl = tool.accepts.includes('url')
   const needsModel = tool.id === 'translate' && aiAvailable === false
@@ -197,7 +206,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           <ul className="divide-y divide-rule panel">
             {files.map((f, i) => (
               <li key={fileKey(f)} className="flex items-center gap-3 px-4 py-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-stock text-stock-ink"><FileText aria-hidden size={18} /></span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-stock text-stock-ink">{f.type.startsWith('image/') ? <Thumb file={f} /> : <FileText aria-hidden size={18} />}</span>
                 <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
                 <span className="shrink-0 tabular-nums text-xs text-ink-2">{mb(f.size)}</span>
                 {ordered && (
@@ -243,10 +252,11 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           </div>
         )}
         {editor && ready && files[0] ? (
-          <PageEditor key={fileKey(files[0])} id={tool.id} file={files[0]} onLocked={onGridLocked} {...{ onGrid, onCrop, onBoxes, onItems, onSign, onForm }} />
+          <PageEditor key={fileKey(files[0])} id={tool.id} file={files[0]} onLocked={onGridLocked} {...{ onGrid, onCrop, onBoxes, onItems, onSign, onForm, onPicture, values }} />
         ) : (
           <DropZone onFiles={addFiles} accept={acceptFor(tool)} multiple={tool.multiFile !== 'none'} compact={files.length > 0} />
         )}
+        {PREVIEWED.has(tool.id) && files[0] && <LivePreview id={tool.id} file={files[0]} options={{ ...values, ...extra }} />}
         {tool.id === 'scan-to-pdf' && files.length > 0 && <ScanPages files={files} onChange={onCorners} />}
         {tool.id === 'scan-to-pdf' && (
           <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-on-accent focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
@@ -282,6 +292,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
         >
         <div inert={Boolean(progress)} className="space-y-5">
         <OptionsForm fields={fields} values={values} onChange={(k, v) => setValues((s) => ({ ...s, [k]: v }))} />
+        {tool.id === 'watermark-image' && <LogoPicker logo={extra.logo as File | undefined} onChange={(logo) => setExtra(logo ? { logo } : {})} />}
         {maySeal && files.length > 0 && <CertificatePanel onChange={setCertificate} />}
         {tool.id === 'summarize' && aiAvailable && (
           <label className="flex items-start gap-3 text-sm">
@@ -336,7 +347,7 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
           {sealed && <p className="text-sm text-ink-2">{tr('Digitally signed. Changing this file in any way, also with another tool here, breaks the signature.')}</p>}
           {asking && <SendOn names={(extra.request as { signers: { name: string }[] }).signers.map((s) => s.name)} />}
           {Boolean(extra.answer) && (rest.length ? <SendOn names={rest} /> : <p>{tr('Everyone has signed. Send the finished file to all of them.')}</p>)}
-          <Results outputs={outputs} zipName={`quire_${tool.id}_${outputs.length}-files`} />
+          <Results outputs={outputs} zipName={`quire_${tool.id}_${outputs.length}-files`} before={tool.id === 'compress-image' ? files.map((f) => f.size) : undefined} />
           {tool.id === 'summarize' && <TextPreview output={outputs[0]!} />}
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {nextTools.length > 0 && <span className="text-ink-2">{tr('Continue with')}</span>}
@@ -353,6 +364,17 @@ export function ToolWorkspace({ toolId }: { toolId: string }) {
       )}
     </div>
   )
+}
+
+function Thumb({ file }: { file: File }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    const made = URL.createObjectURL(file)
+    setUrl(made)
+    return () => URL.revokeObjectURL(made)
+  }, [file])
+  // eslint-disable-next-line @next/next/no-img-element
+  return url ? <img src={url} alt="" className="h-10 w-10 rounded-xl object-cover" /> : null
 }
 
 /** What to do with a file that others still have to sign. */
@@ -404,9 +426,18 @@ type EditorProps = {
   onItems: (items: PlacedItem[]) => void
   onSign: (work: SignWork) => void
   onForm: (work: FormWork) => void
+  onPicture: (work: object) => void
+  values: Record<string, unknown>
 }
 
-function PageEditor({ id, file, onLocked, onGrid, onCrop, onBoxes, onItems, onSign, onForm }: EditorProps) {
+function PageEditor({ id, file, onLocked, onGrid, onCrop, onBoxes, onItems, onSign, onForm, onPicture, values }: EditorProps) {
+  if (id === 'crop-image') return <CropImageEditor file={file} onChange={onPicture} />
+  if (id === 'edit-image') return <PhotoEditor file={file} onChange={onPicture} />
+  if (id === 'blur-faces') return <BlurEditor file={file} look={values.look === 'pixels' ? 'pixels' : 'blur'} onChange={onPicture} />
+  if (id === 'remove-background') {
+    const background = values.background === 'white' ? '#ffffff' : values.background === 'colour' ? String(values.color) : undefined
+    return <CutoutEditor file={file} background={background} onChange={onPicture} />
+  }
   if (id === 'organize') return <PageGrid file={file} onChange={onGrid} onLocked={onLocked} />
   if (id === 'forms') return <FormEditor file={file} onLocked={onLocked} onChange={onForm} />
   if (id === 'crop') return <CropEditor file={file} onLocked={onLocked} onChange={onCrop} />
