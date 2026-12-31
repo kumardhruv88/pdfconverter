@@ -20,6 +20,7 @@
   --font-sans: var(--font-sans-ui), var(--font-anek-hindi), system-ui, sans-serif;
   --shadow-sheet: var(--shadow-sheet);
   --shadow-lift: var(--shadow-lift);
+  --ease-settle: var(--ease-settle);
 }
 
 @layer base {
@@ -103,61 +104,35 @@
   }
 }
 
-/* The pocket on the home page. --spread is registered so that the whole fan can open in one movement. */
-@property --spread {
-  syntax: '<angle>';
-  inherits: true;
-  initial-value: 0deg;
+/* Popular tools drifting by on the home page. The row holds the list twice, so half its width is one round. */
+@keyframes drift {
+  to { transform: translateX(-50%); }
 }
-@property --lean {
-  syntax: '<angle>';
-  inherits: true;
-  initial-value: 0deg;
-}
-@property --rise {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
+.drift {
+  mask-image: linear-gradient(to right, transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
+  scrollbar-width: none;
 }
 
-.fan {
-  --spread: 8deg;
-  transition: --spread 420ms var(--ease-settle), --lean 420ms var(--ease-settle), --rise 420ms var(--ease-settle);
-}
-@media (min-width: 40rem) {
-  .fan { --spread: 12.5deg; }
-}
-.pocket[data-over='true'] .fan {
-  --spread: 15deg;
-  --rise: 1.5rem;
-}
-.fan-sheet {
-  position: absolute;
-  bottom: -5rem;
-  left: 50%;
-  width: 6.5rem;
-  height: 11rem;
-  margin-left: -3.25rem;
-  transform-origin: 50% 190%;
-  transform: rotate(calc((var(--i) - 2.5) * var(--spread) + var(--lean))) translateY(calc(var(--rise) * -1));
-}
-@media (min-width: 40rem) {
-  .fan-sheet {
-    width: 8.75rem;
-    height: 13.5rem;
-    margin-left: -4.375rem;
-  }
-}
-.fan-sheet > a {
-  transition: translate 320ms var(--ease-settle), box-shadow 320ms var(--ease-settle);
-}
-.fan-sheet > a:is(:hover, :focus-visible) {
-  translate: 0 -1.75rem;
+/* Cards that rise as they are scrolled into view. Browsers without scroll timelines show them in place. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6rem) scale(0.92) rotate(-1.5deg); }
+  to { opacity: 1; transform: none; }
 }
 
-@keyframes fan-open {
-  from { --spread: 0deg; --rise: -5rem; }
+/* Demos: a question being typed, and three dots while searching */
+@keyframes type-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
+@keyframes ink-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes dot {
+  40% { transform: translateY(-0.35rem); opacity: 1; }
+}
+.dot { opacity: 0.4; }
+
 @keyframes settle {
   from { opacity: 0; transform: translateY(8px) scale(0.985); }
   to { opacity: 1; transform: none; }
@@ -167,12 +142,21 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .fan { animation: fan-open 1000ms 120ms var(--ease-settle) backwards; }
   .press { transition: scale 140ms, background-color 160ms, box-shadow 160ms; }
   .press:active:not(:disabled, [aria-disabled='true']) { scale: 0.97; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fan, .fan-sheet > a { transition: none; }
+  .drift-row { animation: drift 70s linear infinite; }
+  .drift:is(:hover, :focus-within, [data-paused='true']) .drift-row { animation-play-state: paused; }
+  .type-in { animation: type-in 900ms 150ms steps(22) both; }
+  .ink-in { animation: ink-in 1100ms ease-out both; }
+  .dot { animation: dot 900ms ease-in-out infinite; }
+
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry calc(0% + var(--late, 0%)) cover calc(26% + var(--late, 0%));
+    }
+  }
 }
 
 /* data-bare: a field whose surrounding bar shows the focus instead */
