@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Scan with your phone', robots: { ind
 export default function ScanPage() {
   return (
     <div className="space-y-6 pt-10">
-      <h1 className="font-display text-4xl tracking-tight"><T>Scan with your phone</T></h1>
+      <h1 className="font-display text-4xl leading-none"><T>Scan with your phone</T></h1>
       <PhoneSender />
     </div>
   )

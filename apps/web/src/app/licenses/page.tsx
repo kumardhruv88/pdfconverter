@@ -26,7 +26,7 @@ const ENGINES = [
 export default function LicensesPage() {
   return (
     <div lang="en" className="max-w-3xl space-y-6 pt-16">
-      <h1 className="font-display text-5xl tracking-tight">Licenses</h1>
+      <h1 className="font-display text-5xl leading-none sm:text-6xl">Licenses</h1>
       <p className="text-lg text-ink-2">
         Quire’s own code is MIT. Some engines are AGPL. As that license requires, the complete source of this service is
         available at <a className="text-accent" href={site.sourceUrl}>{site.sourceUrl}</a>.
@@ -39,7 +39,7 @@ export default function LicensesPage() {
           {ENGINES.map(([name, lic, use]) => (
             <tr key={name} className="border-t border-rule">
               <td className="py-2 font-medium">{name}</td>
-              <td className="font-mono text-xs">{lic}</td>
+              <td className="tabular-nums text-xs">{lic}</td>
               <td className="text-ink-2">{use}</td>
             </tr>
           ))}
