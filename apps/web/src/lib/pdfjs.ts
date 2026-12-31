@@ -5,7 +5,9 @@ import { findContent } from './content-box'
 import { detectFields, labelFor, type Spot } from './detect-fields'
 import { DIFF_CELL, differentCells } from './diff-image'
 import type { Facts } from './inspect'
+import { waitingFor, type SignRequest } from '@quire/pdf-client/sign-request'
 import { joinItems, type TextItem } from './page-text'
+import { requestFromInfo } from './sign-places'
 
 type PdfJs = typeof import('pdfjs-dist')
 let lib: Promise<{ m: PdfJs; worker: InstanceType<PdfJs['PDFWorker']> }> | null = null
@@ -171,6 +173,26 @@ export async function readPages(file: File, onPage?: (done: number, total: numbe
   }
 }
 
+async function requestIn(doc: Doc): Promise<SignRequest | null> {
+  const { info } = await doc.getMetadata()
+  const request = requestFromInfo(info)
+  return request && request.places.every((p) => p.page <= doc.numPages) ? request : null
+}
+
+/** The request for signatures inside a file, or null. A file that can't be opened has none. */
+export async function readSignRequest(file: File): Promise<SignRequest | null> {
+  try {
+    const { doc, close } = await open(file)
+    try {
+      return await requestIn(doc)
+    } finally {
+      await close()
+    }
+  } catch {
+    return null
+  }
+}
+
 /** Quick facts for the Smart Inbox. Looks at no more than 8 pages, spread over the document. */
 export async function inspectPdf(file: File): Promise<Facts> {
   const facts: Facts = { pages: 0, textRatio: 1, encrypted: false, hasForms: false, sizeMb: file.size / 1_048_576 }
@@ -191,8 +213,10 @@ export async function inspectPdf(file: File): Promise<Facts> {
       if ((await pageText(doc, i)).length > 20) withText++
     }
     const fields = await doc.getFieldObjects().catch(() => null)
+    const request = await requestIn(doc).catch(() => null)
     return {
       ...facts,
+      toSign: Boolean(request && waitingFor(request).length),
       pages: doc.numPages,
       textRatio: looked ? withText / looked : 1,
       hasForms: Boolean(fields && Object.keys(fields).length),
