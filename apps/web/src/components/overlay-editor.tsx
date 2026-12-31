@@ -6,13 +6,23 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '@/i18n'
+import type { Place } from '@quire/pdf-client/sign-request'
 import type { Box } from '@/lib/boxes'
+import { fitPicture, fitText, PLACE_LABELS } from '@/lib/sign-places'
 import { cssFont, readImage, type PlacedItem } from '@/lib/overlay-prep'
 import { focusSoon } from '@/lib/focus'
 import { Movable, Nudge, PageStage, pointIn, type StageInfo } from './page-stage'
 import { SignaturePad, type Picture } from './signature-pad'
 
-type Props = { kind: 'edit' | 'sign'; file: File; onLocked: (file: File) => void; onChange: (items: PlacedItem[]) => void }
+/** A place someone asked this person to fill; `id` is its position in the request. */
+export type OpenPlace = Place & { id: number }
+type Props = {
+  kind: 'edit' | 'sign'
+  file: File
+  onLocked: (file: File) => void
+  onChange: (items: PlacedItem[]) => void
+  asked?: { name: string; places: OpenPlace[] }
+}
 type Shape = 'rect' | 'ellipse' | 'line' | 'arrow' | 'highlight' | 'whiteout'
 
 const PEN = { color: '#1b2a6b', stroke: 2 }
@@ -28,7 +38,7 @@ const nameOf = (it: PlacedItem) =>
   it.type === 'text' ? 'Text' : it.type === 'image' ? 'Picture' : it.type === 'pen' ? 'Drawing' : SHAPES.find((s) => s.type === it.type)!.label
 
 /** Place things on top of a PDF page. Edit has shapes and a pen; Sign has signatures and dates. */
-export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
+export function OverlayEditor({ kind, file, onLocked, onChange, asked }: Props) {
   const { t: tr } = useT()
   const [items, setItems] = useState<PlacedItem[]>([])
   const [selected, setSelected] = useState<number | null>(null)
@@ -36,6 +46,8 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
   const [stroke, setStroke] = useState<[number, number][]>([])
   const [signing, setSigning] = useState(false)
   const [error, setError] = useState('')
+  const target = useRef<OpenPlace | null>(null) // the place the signature is drawn for
+  const signature = useRef<Picture | null>(null) // drawn once, used for every place
   const nextId = useRef(1)
   const urls = useRef<string[]>([])
   const stage = useRef<HTMLDivElement>(null)
@@ -86,6 +98,27 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
     }
   }
 
+  const open = (asked?.places ?? []).filter((p) => !items.some((it) => it.place === p.id))
+  function fill(info: StageInfo, place: OpenPlace, picture = signature.current) {
+    const size = { width: info.width, height: info.height }
+    if (place.kind === 'signature') {
+      if (!picture) {
+        target.current = place
+        setSigning(true)
+        focusSoon(tools.current, '[data-pad] :is(button, input)')
+        return
+      }
+      const url = URL.createObjectURL(new Blob([picture.bytes as BlobPart]))
+      urls.current.push(url)
+      add(info, { type: 'image', bytes: picture.bytes, format: picture.format, url, place: place.id, ...fitPicture(place, picture, size) }, false)
+    } else {
+      const text = place.kind === 'name' ? asked!.name : new Date().toLocaleDateString()
+      const fit = fitText(place, text, size)
+      add(info, { type: 'text', text, color: '#111111', font: 'sans', bold: false, place: place.id, x: place.x, y: fit.y, size: fit.size, ...textSize(text, fit.size, info.width, info.height) }, false)
+    }
+    focusSoon(tools.current, '[data-next]')
+  }
+
   const current = items.find((it) => it.id === selected)
 
   return (
@@ -129,18 +162,45 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
               }}
             />
           </div>
+          {asked && (
+            <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-rule bg-sheet p-3 text-sm">
+              <p role="status">
+                {open.length ? tr('Places left to fill: {n}. Press a marked place on the page.', { n: open.length }) : tr('All of your places are filled.')}
+              </p>
+              {open[0] && (
+                <button
+                  data-next
+                  className="rounded-full border border-ink px-3 py-1.5"
+                  onClick={() => {
+                    const next = open.find((p) => p.page >= info.page) ?? open[0]!
+                    if (next.page === info.page) fill(info, next)
+                    else info.go(next.page)
+                  }}
+                >
+                  {open.some((p) => p.page === info.page) ? tr('Fill the next place') : tr('Go to the next place')}
+                </button>
+              )}
+            </div>
+          )}
           {signing && (
-            <SignaturePad
-              onCancel={() => {
-                setSigning(false)
-                focusSoon(tools.current, 'button')
-              }}
-              onDone={(p) => {
-                setSigning(false)
-                focusSoon(tools.current, 'button')
-                addPicture(info, p, 0.3)
-              }}
-            />
+            <div data-pad>
+              <SignaturePad
+                onCancel={() => {
+                  setSigning(false)
+                  target.current = null
+                  focusSoon(tools.current, 'button')
+                }}
+                onDone={(p) => {
+                  setSigning(false)
+                  focusSoon(tools.current, 'button')
+                  signature.current = p
+                  const place = target.current
+                  target.current = null
+                  if (place && place.page === info.page) fill(info, place, p)
+                  else addPicture(info, p, 0.3)
+                }}
+              />
+            </div>
           )}
           {error && <p role="alert" className="text-sm text-danger">{tr(error)}</p>}
           {pen && <p className="text-sm text-ink-2">{tr('Draw on the page. Press Pen again when you’re done.')}</p>}
@@ -189,6 +249,17 @@ export function OverlayEditor({ kind, file, onLocked, onChange }: Props) {
             ))}
             {stroke.length > 1 && <Layer it={{ ...PEN, type: 'pen', points: stroke, x: 0, y: 0, w: 1, h: 1 } as unknown as PlacedItem} info={info} />}
             </div>
+            {open.filter((p) => p.page === info.page).map((p) => (
+              <button
+                key={`place-${p.id}`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => fill(info, p)}
+                className="absolute flex items-center justify-center overflow-hidden rounded border-2 border-dashed border-[#1b2a6b] bg-[#1b2a6b]/10 text-xs font-medium text-[#1b2a6b] hover:bg-[#1b2a6b]/20"
+                style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%`, width: `${p.w * 100}%`, height: `${p.h * 100}%` }}
+              >
+                {tr(PLACE_LABELS[p.kind])}
+              </button>
+            ))}
             {here.filter((it) => it.type !== 'pen').map((it) => (
               <Movable
                 key={it.id}

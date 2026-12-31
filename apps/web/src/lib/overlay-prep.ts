@@ -32,14 +32,14 @@ async function textToImage(it: Item & { type: 'text' }, pageW: number, pageH: nu
   return { ...box, type: 'image', format: 'png', bytes: await canvasBytes(canvas) }
 }
 
-export type PlacedItem = Item & { id: number; pageW: number; pageH: number; url?: string }
+export type PlacedItem = Item & { id: number; pageW: number; pageH: number; url?: string; place?: number }
 
 /** Editor objects -> what the pdf worker accepts. */
 export function prepareItems(items: PlacedItem[]): Promise<Item[]> {
   return Promise.all(
     items
       .filter((it) => it.type !== 'text' || it.text.trim())
-      .map(async ({ id: _id, url: _url, pageW, pageH, ...rest }) => {
+      .map(async ({ id: _id, url: _url, place: _place, pageW, pageH, ...rest }) => {
         const it = rest as Item
         return it.type === 'text' && !isLatin(it.text) ? textToImage(it, pageW, pageH) : it
       }),
