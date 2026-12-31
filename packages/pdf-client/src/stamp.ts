@@ -12,13 +12,25 @@ export type Stamp = {
 }
 type Rgb = [number, number, number]
 
+function inDisplay(page: PDFPage, paint: () => void) {
+  page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...displayMatrix(page)))
+  paint()
+  page.pushOperators(popGraphicsState())
+}
+
+/** A picture to put on many pages. `size` is its height. */
+export async function pictureStamp(doc: PDFDocument, bytes: Uint8Array, format: 'png' | 'jpg'): Promise<Stamp> {
+  const image = await (format === 'png' ? doc.embedPng(bytes) : doc.embedJpg(bytes))
+  const unit = image.width / image.height
+  return {
+    unit,
+    draw: (page, x, y, size, { angle = 0, opacity = 1 } = {}) =>
+      inDisplay(page, () => page.drawImage(image, { x, y, width: unit * size, height: size, opacity, rotate: degrees(angle) })),
+  }
+}
+
 /** Text to put on many pages. Letters the standard fonts lack are drawn by the browser and placed as a picture. */
 export async function makeStamp(doc: PDFDocument, font: PDFFont, text: string, color: Rgb, bold = false): Promise<Stamp> {
-  const inDisplay = (page: PDFPage, paint: () => void) => {
-    page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...displayMatrix(page)))
-    paint()
-    page.pushOperators(popGraphicsState())
-  }
   try {
     font.encodeText(text)
     return {
