@@ -98,12 +98,12 @@ export function ChatPanel() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <DropZone onFiles={setFiles} accept=".pdf" multiple={false} compact={Boolean(file)} />
       {file && (
         <p className="truncate font-medium">
           {file.name}
-          {pages && <span className="ml-2 font-mono text-xs font-normal text-ink-2">{tr('{n} pages', { n: pages.length })}</span>}
+          {pages && <span className="ml-2 tabular-nums text-xs font-normal text-ink-2">{tr('{n} pages', { n: pages.length })}</span>}
         </p>
       )}
       {status && <p aria-hidden className="text-sm text-ink-2">{tr(status)}</p>}
@@ -135,8 +135,8 @@ export function ChatPanel() {
           )}
           <ol className="space-y-6" aria-live="polite">
             {turns.map((t, i) => (
-              <li key={i} className="space-y-2">
-                <p className="font-display text-xl">{t.question}</p>
+              <li key={i} className="animate-settle space-y-3">
+                <p className="ml-auto w-fit max-w-[85%] break-words rounded-3xl rounded-br-md bg-accent px-5 py-3 text-on-accent">{t.question}</p>
                 {t.error && <p className="text-sm text-danger">{tr(t.error)}</p>}
                 {t.answer && <p className="whitespace-pre-line">{tr(t.answer)}</p>}
                 {!t.answer && !t.error && (
@@ -147,8 +147,8 @@ export function ChatPanel() {
                 {t.sources.length > 0 && (
                   <ul className="space-y-2">
                     {t.sources.map((s, k) => (
-                      <li key={k} className="rounded-md border border-rule bg-sheet p-3 text-sm">
-                        <span className="mr-2 font-mono text-xs text-ink-2">{tr('p. {n}', { n: s.page })}</span>
+                      <li key={k} className="panel p-4 leading-relaxed">
+                        <span className="mr-2 rounded-md bg-stock px-2 py-0.5 text-xs font-medium text-stock-ink">{tr('p. {n}', { n: s.page })}</span>
                         {s.text}
                       </li>
                     ))}
@@ -157,7 +157,7 @@ export function ChatPanel() {
               </li>
             ))}
           </ol>
-          <form onSubmit={ask} className="flex items-center gap-3 rounded-full border border-rule bg-sheet px-4 py-2">
+          <form onSubmit={ask} className="sticky bottom-4 flex items-center gap-3 rounded-full border border-rule bg-sheet py-2 pl-6 pr-2 shadow-lift focus-within:border-accent">
             <label htmlFor="question" className="sr-only">{tr('Your question')}</label>
             <input
               id="question"
@@ -166,9 +166,10 @@ export function ChatPanel() {
               autoComplete="off"
               onChange={(e) => setQuestion(e.target.value)}
               placeholder={useAi ? tr('Ask about this document') : tr('Search this document with a question or keywords')}
-              className="min-w-0 flex-1 bg-transparent py-1 outline-none"
+              data-bare
+              className="min-w-0 flex-1 bg-transparent py-1.5 outline-none"
             />
-            <button disabled={!busy && !question.trim()} aria-disabled={busy} className="shrink-0 rounded-full bg-ink px-4 py-1.5 text-sm text-paper disabled:opacity-40">
+            <button disabled={!busy && !question.trim()} aria-disabled={busy} className="shrink-0 press rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-on-accent disabled:opacity-40">
               {busy ? tr('Thinking…') : useAi ? tr('Ask') : tr('Find')}
             </button>
           </form>
