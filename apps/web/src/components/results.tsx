@@ -1,9 +1,10 @@
 'use client'
 
-import { Download } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Download, Share2 } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useT } from '@/i18n'
 import type { ServerOutput } from '@/lib/jobs'
+import { toFile } from '@/lib/run-tool'
 import { zipOutputs } from '@/lib/zip'
 
 const mb = (n: number) => `${(n / 1_048_576).toFixed(n > 10_485_760 ? 0 : 1)} MB`
@@ -17,6 +18,10 @@ export function Results({ outputs, zipName }: { outputs: ServerOutput[]; zipName
     setUrls(made)
     return () => made.forEach((u) => URL.revokeObjectURL(u))
   }, [outputs])
+
+  // phones and some computers can hand files to email or a chat app
+  const files = useMemo(() => outputs.map(toFile), [outputs])
+  const canShare = typeof navigator !== 'undefined' && Boolean(navigator.canShare?.({ files }))
 
   const downloadAll = () => {
     const url = URL.createObjectURL(zipOutputs(outputs))
@@ -42,6 +47,14 @@ export function Results({ outputs, zipName }: { outputs: ServerOutput[]; zipName
           </li>
         ))}
       </ul>
+      {canShare && (
+        <button
+          onClick={() => void navigator.share({ files }).catch(() => {})} // closed without sharing
+          className="inline-flex items-center gap-2 rounded-full border border-ink px-4 py-2"
+        >
+          <Share2 aria-hidden size={16} /> {t('Share')}
+        </button>
+      )}
     </div>
   )
 }

@@ -575,5 +575,6 @@
   "Sign it yourself or ask others to sign.": "ख़ुद हस्ताक्षर करें या दूसरों से करवाएँ।",
   "Give each person a name of their own and at least one place for a signature.": "हर व्यक्ति को अलग नाम और हस्ताक्षर के लिए कम से कम एक जगह दें।",
   "Fill in all of your places first.": "पहले अपनी सभी जगहें भरें।",
-  "A digital signature can only be added by the last person, because every later change would break it.": "डिजिटल हस्ताक्षर केवल आख़िरी व्यक्ति जोड़ सकता है, क्योंकि बाद का हर बदलाव उसे अमान्य कर देगा।"
+  "A digital signature can only be added by the last person, because every later change would break it.": "डिजिटल हस्ताक्षर केवल आख़िरी व्यक्ति जोड़ सकता है, क्योंकि बाद का हर बदलाव उसे अमान्य कर देगा।",
+  "Share": "शेयर करें"
 }

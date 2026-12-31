@@ -575,5 +575,6 @@
   "Sign it yourself or ask others to sign.": "Assine você mesmo ou peça a outras pessoas que assinem.",
   "Give each person a name of their own and at least one place for a signature.": "Dê a cada pessoa um nome diferente e pelo menos um lugar para assinar.",
   "Fill in all of your places first.": "Preencha primeiro todos os seus lugares.",
-  "A digital signature can only be added by the last person, because every later change would break it.": "Só a última pessoa pode adicionar uma assinatura digital, porque qualquer alteração posterior a invalidaria."
+  "A digital signature can only be added by the last person, because every later change would break it.": "Só a última pessoa pode adicionar uma assinatura digital, porque qualquer alteração posterior a invalidaria.",
+  "Share": "Compartilhar"
 }
