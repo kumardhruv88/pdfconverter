@@ -1,48 +1,37 @@
-/* Quire design tokens — see docs/07-ui-ux.md §2. Warm paper, ink, cobalt accent. */
+/* Quire design tokens, see docs/07-ui-ux.md §2: coloured office paper, blue-black ink, ballpoint blue. Light only. */
 :root {
-  --paper: #f5f2ea;
+  color-scheme: light;
+  --paper: #f6f8fd;
   --sheet: #ffffff;
-  --ink: #16181d;
-  --ink-2: #5a5f6b;
-  --rule: #e3ded3;
-  --accent: #2f5dff;
+  --ink: #1a2151;
+  --ink-2: #565d82;
+  --rule: #dce2f2;
+  --accent: #2f49f5;
+  --accent-strong: #2038d6;
   --on-accent: #ffffff; /* text on accent or danger */
-  --ok: #1a7a50;
-  --warn: #8f5c10;
-  --danger: #c2410c;
+  --on-accent-2: #dfe5ff;
+  --ok: #0b6e4a;
+  --warn: #8a5600;
+  --danger: #b3361b;
 
-  --cat-organize: #6b5b95;
-  --cat-optimize: #3c7a5a;
-  --cat-convert: #2f6690;
-  --cat-edit: #9a5b2e;
-  --cat-security: #7a3b3b;
-  --cat-intelligence: #4a4ab8;
+  /* Paper stock of the surrounding tool family; plain blue-grey where there is none */
+  --stock: #e6ebfb;
+  --stock-ink: #2f49f5;
 
-  --font-display: 'Instrument Serif', Georgia, serif;
-  --font-ui: 'Instrument Sans', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-
-  --radius-sheet: 10px;
-  --radius-chip: 999px;
-  --focus-ring: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
+  --shadow-sheet: 0 1px 2px rgb(26 33 81 / 0.05), 0 14px 32px -18px rgb(26 33 81 / 0.22);
+  --shadow-lift: 0 2px 4px rgb(26 33 81 / 0.06), 0 22px 40px -16px rgb(26 33 81 / 0.32);
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur-settle: 180ms;
+  --dur-settle: 260ms;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #111317;
-    --sheet: #181b21;
-    --ink: #eceae4;
-    --ink-2: #a3a7b1;
-    --rule: #2a2e36;
-    --accent: #7d9bff;
-    --on-accent: #111317;
-    --ok: #4cc38a;
-    --warn: #e0a84a;
-    --danger: #ff8a5c;
-  }
-}
+/* One paper stock per tool family. The ink reads at 4.5:1 or better on its own stock and on white. */
+[data-stock='organize'] { --stock: #e8e1ff; --stock-ink: #5638c2; }
+[data-stock='optimize'] { --stock: #d0f4e1; --stock-ink: #0b6846; }
+[data-stock='convert-to'] { --stock: #d5eaff; --stock-ink: #0d5899; }
+[data-stock='convert-from'] { --stock: #ccf1f0; --stock-ink: #0a6165; }
+[data-stock='edit'] { --stock: #ffedb0; --stock-ink: #775000; }
+[data-stock='security'] { --stock: #ffdbe4; --stock-ink: #a31c46; }
+[data-stock='intelligence'] { --stock: #ffdfc9; --stock-ink: #963b0a; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-settle: 0ms; }
