@@ -119,6 +119,11 @@
   to { opacity: 1; transform: none; }
 }
 
+/* What is clear in a picture shows as squares */
+.checks {
+  background: repeating-conic-gradient(#e3e8f5 0% 25%, #fff 0% 50%) 0 0 / 20px 20px;
+}
+
 /* Demos: a question being typed, and three dots while searching */
 @keyframes type-in {
   from { clip-path: inset(0 100% 0 0); }
