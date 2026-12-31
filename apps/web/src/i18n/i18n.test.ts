@@ -56,7 +56,7 @@ function textsInCode(): Set<string> {
       if (ts.isPropertyAssignment(n) && file.endsWith('workflow-builder.tsx') && n.name.getText() === 'name') take(n.initializer)
       if (ts.isVariableDeclaration(n) && n.name.getText() === 'message' && n.initializer) take(n.initializer)
       if (ts.isVariableDeclaration(n) && n.name.getText() === 'NAMES') (n.initializer as ts.ArrayLiteralExpression).elements.forEach(take)
-      if (ts.isJsxAttribute(n) && n.name.getText() === 'label' && n.initializer) take(ts.isJsxExpression(n.initializer) ? n.initializer.expression! : n.initializer)
+      if (ts.isJsxAttribute(n) && /^(label|title|summary)$/.test(n.name.getText()) && n.initializer) take(ts.isJsxExpression(n.initializer) ? n.initializer.expression! : n.initializer)
       if (ts.isJsxElement(n) && n.openingElement.tagName.getText() === 'T') {
         const text = n.children.filter(ts.isJsxText).map((c) => c.text).join('').trim()
         if (text) out.add(text)
