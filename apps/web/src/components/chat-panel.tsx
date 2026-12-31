@@ -1,11 +1,14 @@
 'use client'
 
+import { FileText, MessagesSquare, TextQuote } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useT } from '@/i18n'
 import { openAiSession, useAiAvailable, type AiSession } from '@/lib/ai'
 import { ERRORS } from '@/lib/errors'
 import { readPages } from '@/lib/pdfjs'
 import { passagesOf, search, type Passage } from '@/lib/search'
+import { ChatDemo } from './demos/chat-demo'
+import { HowItWorks } from './demos/showcase'
 import { DropZone } from './drop-zone'
 import { useFiles } from './files-provider'
 import { PrivacyBadge } from './privacy-badge'
@@ -98,8 +101,11 @@ export function ChatPanel() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <DropZone onFiles={setFiles} accept=".pdf" multiple={false} compact={Boolean(file)} />
+    <div className={file ? 'mx-auto max-w-3xl space-y-6' : 'space-y-6'}>
+      <div className={file ? '' : 'grid gap-6 lg:grid-cols-[2fr_3fr] [&>button]:h-full'}>
+        <DropZone onFiles={setFiles} accept=".pdf" multiple={false} compact={Boolean(file)} />
+        {!file && <ChatDemo />}
+      </div>
       {file && (
         <p className="truncate font-medium">
           {file.name}
@@ -176,6 +182,17 @@ export function ChatPanel() {
         </>
       )}
       <PrivacyBadge local={!useAi} chat />
+      {!file && (
+        <div className="pt-10">
+          <HowItWorks
+            steps={[
+              { icon: <FileText aria-hidden size={26} strokeWidth={1.75} />, title: 'Add a PDF', summary: 'Its text is read on your device.' },
+              { icon: <MessagesSquare aria-hidden size={26} strokeWidth={1.75} />, title: 'Ask in your own words', summary: 'Type a question or a few keywords.' },
+              { icon: <TextQuote aria-hidden size={26} strokeWidth={1.75} />, title: 'Check the source', summary: 'Every passage shows the page it comes from.' },
+            ]}
+          />
+        </div>
+      )}
     </div>
   )
 }
