@@ -31,6 +31,13 @@ export async function runTool(
   if (tool.id === 'pdf-to-jpg' && options.mode !== 'extract') {
     return pdfToImages(files[0]!, options as { dpi?: number; format?: 'jpg' | 'png' }, progress)
   }
+  if (tool.id === 'html-to-image') {
+    // the server prints the page, this browser takes the pictures
+    const { format, ...page } = options
+    const [pdf] = await runServerTool('html-to-pdf', files, page, (pct, stage) => progress(pct * 0.7, stage), sourceUrl)
+    return pdfToImages(toFile(pdf!), { format: format as 'jpg' | 'png' }, (pct, stage) => progress(0.7 + pct * 0.3, stage))
+  }
+  if (tool.category === 'images') return (await import('./image/run')).runImageTool(tool.id, files, options, progress)
   if (tool.id === 'summarize') return summary(files[0]!, options, progress)
   if (tool.id === 'scan-to-pdf') return scan(files, options, progress)
   return runsLocally(tool, options)
