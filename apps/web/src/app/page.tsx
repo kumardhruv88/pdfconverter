@@ -2,26 +2,33 @@ import { Monitor, Server } from 'lucide-react'
 import Link from 'next/link'
 import { T } from '@/i18n'
 import { AgentBar } from '@/components/agent-bar'
+import { HeroDemo } from '@/components/demos/hero-demo'
+import { Showcase } from '@/components/demos/showcase'
+import { ToolDrift } from '@/components/demos/tool-drift'
 import { Desk } from '@/components/desk'
 import { ToolLibrary } from '@/components/tool-library'
 
 export default function Home() {
   return (
     <div className="space-y-24 pt-8 lg:pt-12">
-      <section className="space-y-10 overflow-x-clip">
-        <div className="grid items-center gap-x-12 gap-y-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-5">
-            <h1 className="text-balance font-display text-6xl leading-[0.95] sm:text-7xl xl:text-8xl">
+      <section className="space-y-10">
+        <div className="grid items-center gap-x-12 gap-y-10 lg:grid-cols-2">
+          <div className="min-w-0 space-y-6">
+            <h1 className="text-balance font-display text-5xl leading-none sm:text-6xl xl:text-7xl">
               <T>Sort out any PDF.</T>
             </h1>
-            <p className="max-w-md text-xl leading-relaxed text-ink-2">
+            <p className="max-w-md text-lg leading-relaxed text-ink-2">
               <T>Merge, sign, convert and edit for free, without an account. Many tools never upload your file.</T>
             </p>
+            <Desk />
           </div>
-          <div className="lg:col-span-7"><Desk /></div>
+          <HeroDemo />
         </div>
         <AgentBar />
+        <ToolDrift />
       </section>
+
+      <Showcase />
 
       <section className="space-y-8">
         <h2 className="font-display text-4xl leading-none sm:text-5xl"><T>Every tool</T></h2>
