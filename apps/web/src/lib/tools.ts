@@ -22,8 +22,6 @@ export const runsInBrowser = (tool: ToolDef) => (clientToolIds as readonly strin
 
 export const toolHref = (id: string) => `/tools/${id}/`
 
-export const categoryInk = (id: string) => categories.find((c) => c.id === id)?.ink ?? '#5A5F6B'
-
 /** Accept attribute for a file input, from registry type ids. */
 export function acceptFor(tool: ToolDef): string {
   const ext: Record<string, string> = {
