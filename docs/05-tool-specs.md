@@ -12,7 +12,7 @@ Shared rules for every tool:
 ## Organize
 
 ### `merge` — Merge PDF · client
-- **Engine:** our own page copier on pdf-lib (`copy-pages.ts`), shared with split and organize. It keeps links and form fields between the copied pages and takes nothing else along. Bookmarks are not kept yet.
+- **Engine:** our own page copier on pdf-lib (`copy-pages.ts`), shared with split and organize. It keeps links, form fields and bookmarks between the copied pages and takes nothing else along. A bookmark to a page that was left out goes too, because its title tells what was there; the ones below it move up.
 - **Options:** file order (drag), `addBlankForOdd` (bool, for duplex printing).
 - **Edge cases:** mixed page sizes (keep them as they are); form fields with the same names in two files (rename with a `_n` suffix to avoid merged fields).
 - **AC:** 2–50 files; page count = sum of inputs; text stays selectable.

@@ -28,6 +28,7 @@ Server: **compress, word/ppt/excel-to-pdf**
 - [x] ocr (OCRmyPDF, 11 languages), pdf-to-word (pdf2docx, LibreOffice fallback, OCR first for scans)
 - [x] Password prompt flow (`PDF_ENCRYPTED` → unlock in the browser → retry)
 - [x] CI builds the server image and runs the real engines in it with 512 MB
+- [x] Merge, split and organize keep links, form fields and bookmarks
 - [x] Batch mode + ZIP output (download-all in the browser)
 - [ ] Corpus + fidelity dashboard (engine benchmark report in CI artifacts)
 
