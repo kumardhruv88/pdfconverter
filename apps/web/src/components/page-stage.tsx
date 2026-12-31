@@ -9,7 +9,7 @@ import { useT } from '@/i18n'
 import { moveBox, resizeBox, type Box } from '@/lib/boxes'
 import { openPreview, type Preview } from '@/lib/pdfjs'
 
-export type StageInfo = { page: number; pages: number; width: number; height: number; scale: number; preview: Preview }
+export type StageInfo = { page: number; pages: number; width: number; height: number; scale: number; preview: Preview; go: (page: number) => void }
 
 type Props = {
   file: File
@@ -81,11 +81,12 @@ export function PageStage({ file, onLocked, toolbar, children }: Props) {
     }
   }, [preview, page, cssWidth])
 
-  const info = preview && size && cssWidth ? { page, pages: preview.pages, ...size, scale: cssWidth / size.width, preview } : null
   const go = (n: number) => {
+    if (n === page) return
     setSize(null) // hide the overlay until the new page's own size is known
     setPage(n)
   }
+  const info = preview && size && cssWidth ? { page, pages: preview.pages, ...size, scale: cssWidth / size.width, preview, go } : null
 
   return (
     <div className="space-y-3">
