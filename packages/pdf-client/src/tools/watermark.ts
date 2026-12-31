@@ -2,10 +2,10 @@ import { StandardFonts } from 'pdf-lib'
 import { displaySize } from '../geometry'
 import { loadPdf, savePdf, stem } from '../load'
 import { parsePageRange } from '../pages'
-import { makeStamp } from '../stamp'
+import { makeStamp, pictureStamp } from '../stamp'
 import { ToolError, type ClientTool, type Output } from '../types'
 
-type Opts = { text?: string; opacity?: number; rotation?: number; position?: 'center' | 'tiled' | 'top' | 'bottom'; pages?: string }
+type Opts = { text?: string; opacity?: number; rotation?: number; position?: 'center' | 'tiled' | 'top' | 'bottom'; pages?: string; logo?: { bytes: Uint8Array; format: 'png' | 'jpg' } }
 
 const CAPITAL = 0.72 // height of a capital letter at size 1
 
@@ -14,30 +14,36 @@ export const watermark: ClientTool<Opts> = {
   async run(files, o, progress) {
     const { opacity = 0.3, rotation = 45, position = 'center', pages = 'all' } = o
     const text = (o.text ?? 'CONFIDENTIAL').replace(/\s+/g, ' ').trim()
-    if (!text) throw new ToolError('VALIDATION_ERROR', 'the watermark has no text')
+    if (!text && !o.logo) throw new ToolError('VALIDATION_ERROR', 'the watermark has no text')
     const angle = (rotation * Math.PI) / 180
     const [sin, cos] = [Math.sin(angle), Math.cos(angle)]
     const outputs: Output[] = []
     for (const [i, f] of files.entries()) {
       const doc = await loadPdf(f.bytes)
-      const stamp = await makeStamp(doc, await doc.embedFont(StandardFonts.HelveticaBold), text, [0.45, 0.45, 0.5], true)
+      const stamp = o.logo
+        ? await pictureStamp(doc, o.logo.bytes, o.logo.format)
+        : await makeStamp(doc, await doc.embedFont(StandardFonts.HelveticaBold), text, [0.45, 0.45, 0.5], true)
+      const tall = o.logo ? 1 : CAPITAL
       // the space the turned text takes at size 1
-      const boxW = Math.abs(stamp.unit * cos) + Math.abs(CAPITAL * sin)
-      const boxH = Math.abs(stamp.unit * sin) + Math.abs(CAPITAL * cos)
+      const boxW = Math.abs(stamp.unit * cos) + Math.abs(tall * sin)
+      const boxH = Math.abs(stamp.unit * sin) + Math.abs(tall * cos)
       const all = doc.getPages()
       for (const idx of parsePageRange(pages, all.length)) {
         const page = all[idx]!
         const { width, height } = displaySize(page)
-        const largest = Math.min(width, height) / (position === 'tiled' ? 16 : 6)
+        const side = Math.min(width, height)
+        // a logo may be wide or tall: half the page for its longer side, a sixth when repeated
+        const largest = o.logo ? side / (position === 'tiled' ? 6 : 2) / Math.max(1, stamp.unit) : side / (position === 'tiled' ? 16 : 6)
         const size = Math.min(largest, (width * 0.9) / boxW, (height * 0.9) / boxH)
         const centred = (cx: number, cy: number) =>
-          stamp.draw(page, cx - ((stamp.unit * cos - CAPITAL * sin) / 2) * size, cy - ((stamp.unit * sin + CAPITAL * cos) / 2) * size, size, {
+          stamp.draw(page, cx - ((stamp.unit * cos - tall * sin) / 2) * size, cy - ((stamp.unit * sin + tall * cos) / 2) * size, size, {
             angle: rotation,
             opacity,
           })
         if (position === 'tiled') {
-          const stepX = (boxW + 2) * size
-          const stepY = (boxH + 2) * size
+          const gap = o.logo ? 0.8 : 2
+          const stepX = (boxW + gap) * size
+          const stepY = (boxH + gap) * size
           for (let y = stepY / 2; y < height + stepY / 2; y += stepY) for (let x = stepX / 2; x < width + stepX / 2; x += stepX) centred(x, y)
         } else {
           const edge = (boxH / 2) * size + height * 0.05
