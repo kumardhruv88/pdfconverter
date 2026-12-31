@@ -27,6 +27,7 @@
     "./types": "./src/types.ts",
     "./overlay": "./src/tools/overlay.ts",
     "./certificate": "./src/certificate.ts",
+    "./sign-request": "./src/sign-request.ts",
     "./forms": "./src/tools/forms.ts"
   }
 }
