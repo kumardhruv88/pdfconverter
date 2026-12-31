@@ -53,6 +53,8 @@ function textsInCode(): Set<string> {
         if (f === 'store' && n.arguments[1]) take(n.arguments[1])
       }
       if (ts.isPropertyAssignment(n) && /^(label|hint|message|why|error)$/.test(n.name.getText())) take(n.initializer)
+      // { title, summary } describes a card; a title alone is the name of the browser tab
+      if (ts.isPropertyAssignment(n) && /^(title|summary)$/.test(n.name.getText()) && n.parent.properties.some((p) => p.name?.getText() === 'summary')) take(n.initializer)
       if (ts.isPropertyAssignment(n) && file.endsWith('workflow-builder.tsx') && n.name.getText() === 'name') take(n.initializer)
       if (ts.isVariableDeclaration(n) && n.name.getText() === 'message' && n.initializer) take(n.initializer)
       if (ts.isVariableDeclaration(n) && n.name.getText() === 'NAMES') (n.initializer as ts.ArrayLiteralExpression).elements.forEach(take)
@@ -72,7 +74,7 @@ function textsInCode(): Set<string> {
 function bareTexts(): string[] {
   const out: string[] = []
   const src = new URL('../components/', import.meta.url)
-  for (const file of readdirSync(src)) {
+  for (const file of (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx'))) {
     const root = ts.createSourceFile(file, readFileSync(new URL(file, src), 'utf8'), ts.ScriptTarget.Latest, true)
     const visit = (n: ts.Node) => {
       const inT = ts.isJsxElement(n.parent) && n.parent.openingElement.tagName.getText() === 'T'
