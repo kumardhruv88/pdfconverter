@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <FilesProvider>
           <SiteHeader />
-          <main id="main" className="mx-auto max-w-7xl px-5 sm:px-8">
+          <main id="main" className="mx-auto max-w-7xl overflow-x-clip px-5 sm:px-8">
             {children}
           </main>
           <SiteFooter />
