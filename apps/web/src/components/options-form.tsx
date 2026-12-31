@@ -27,7 +27,7 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
                   <label
                     key={String(o)}
                     className={`cursor-pointer rounded-full border px-3 py-1 text-sm focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${
-                      v === o ? 'border-ink bg-ink text-paper' : 'border-rule hover:border-ink-2'
+                      v === o ? 'border-accent bg-accent text-on-accent' : 'border-rule hover:border-ink-2'
                     }`}
                   >
                     <input type="radio" name={id} className="sr-only" checked={v === o} onChange={() => onChange(f.key, o)} />
@@ -46,7 +46,7 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
                 id={id}
                 value={String(v ?? '')}
                 onChange={(e) => onChange(f.key, e.target.value)}
-                className="w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
+                className="w-full rounded-xl border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
               >
                 {v === undefined && <option value="">{t('Choose…')}</option>}
                 {f.options.map((o) => <option key={o.value} value={o.value}>{languageNames.of(o.value) ?? o.label}</option>)}
@@ -68,7 +68,7 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
                     <label
                       key={code}
                       className={`rounded-full border px-3 py-1 text-sm focus-within:outline focus-within:outline-2 focus-within:outline-accent ${
-                        on ? 'border-ink bg-ink text-paper' : 'border-rule hover:border-ink-2'
+                        on ? 'border-accent bg-accent text-on-accent' : 'border-rule hover:border-ink-2'
                       } ${disabled && !on ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'}`}
                     >
                       <input
@@ -99,7 +99,7 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
                 autoComplete="off"
                 value={String(v ?? '')}
                 onChange={(e) => onChange(f.key, e.target.value)}
-                className="w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
+                className="w-full rounded-xl border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
               />
             </div>
           )
@@ -131,7 +131,7 @@ export function OptionsForm({ fields, values, onChange, idPrefix = 'opt' }: Prop
               title={f.kind === 'page-range' ? t('e.g. all, 1-3, 5, 8-') : undefined}
               autoComplete={f.kind === 'password' ? 'new-password' : 'off'}
               onChange={(e) => onChange(f.key, e.target.value)}
-              className="w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
+              className="w-full rounded-xl border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
             />
           </div>
         )

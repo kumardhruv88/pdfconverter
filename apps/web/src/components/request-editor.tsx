@@ -21,7 +21,7 @@ const KINDS: { kind: PlaceKind; label: string }[] = [
 ]
 /** On white paper; the name in each box says the same as its colour. */
 const COLOURS = ['#1b2a6b', '#a13d10', '#1f6b3a', '#7a1f7a', '#0b6472', '#9b1c3f']
-const field = 'w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent'
+const field = 'w-full rounded-xl border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent'
 
 /** Choose who signs, and where. */
 export function RequestEditor({ file, onLocked, onChange }: Props) {
@@ -75,7 +75,7 @@ export function RequestEditor({ file, onLocked, onChange }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-4 rounded-[10px] border border-rule bg-sheet p-4">
+      <div className="space-y-4 panel p-4">
         <fieldset>
           <legend className="mb-2 text-sm font-medium">{t('Who has to sign, in this order')}</legend>
           <ul ref={list} className="space-y-2">
@@ -131,7 +131,7 @@ export function RequestEditor({ file, onLocked, onChange }: Props) {
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <label className="flex min-w-0 items-center gap-2">
               {t('Place for')}
-              <select value={active} onChange={(e) => setActive(Number(e.target.value))} className="min-w-0 max-w-48 rounded-md border border-rule bg-paper px-2 py-1">
+              <select value={active} onChange={(e) => setActive(Number(e.target.value))} className="min-w-0 max-w-48 rounded-xl border border-rule bg-paper px-2 py-1">
                 {people.map((p) => (
                   <option key={p.id} value={p.id}>{nameOf(p.id)}</option>
                 ))}

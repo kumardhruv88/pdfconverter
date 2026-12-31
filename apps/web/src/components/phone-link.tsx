@@ -75,7 +75,7 @@ export function PhoneLink({ onPicture }: { onPicture: (file: File) => void }) {
   function connected() {
   const local = /^(localhost|127\.|\[::1\])/.test(window.location.hostname)
   return (
-    <section aria-label={tr('Phone connection')} className="flex flex-wrap gap-5 rounded-[10px] border border-rule bg-sheet p-4">
+    <section aria-label={tr('Phone connection')} className="flex flex-wrap gap-5 panel p-4">
       <QrCode text={address} />
       <div className="min-w-0 flex-1 space-y-2 text-sm">
         <p className="font-medium">{tr('Scan this with your phone’s camera')}</p>

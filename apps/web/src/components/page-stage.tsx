@@ -104,7 +104,7 @@ export function PageStage({ file, onLocked, toolbar, children }: Props) {
           <button aria-label={tr('Previous page')} disabled={page === 1} onClick={() => go(page - 1)} className="rounded-full border border-rule p-1.5 disabled:opacity-40">
             <ChevronLeft size={16} />
           </button>
-          <span className="font-mono text-xs" aria-live="polite">{tr(`Page ${page} of ${preview.pages}`)}</span>
+          <span className="tabular-nums text-xs" aria-live="polite">{tr(`Page ${page} of ${preview.pages}`)}</span>
           <button aria-label={tr('Next page')} disabled={page === preview.pages} onClick={() => go(page + 1)} className="rounded-full border border-rule p-1.5 disabled:opacity-40">
             <ChevronRight size={16} />
           </button>

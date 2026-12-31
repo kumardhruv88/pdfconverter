@@ -10,7 +10,7 @@ import { PageStage } from './page-stage'
 export type FormWork = { values: FormValues } | { fields: NewField[] }
 type Props = { file: File; onLocked: (file: File) => void; onChange: (work: FormWork) => void }
 
-const input = 'w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent'
+const input = 'w-full rounded-xl border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent'
 /** "applicant.first_name[0]" -> "applicant first name" */
 const readable = (name: string) => name.replace(/\[\d+\]/g, '').replace(/[._]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim() || name
 
@@ -47,7 +47,7 @@ export function FormEditor({ file, onLocked, onChange }: Props) {
   const onFields = useCallback((fields: NewField[]) => onChange({ fields }), [onChange])
   const set = (name: string, value: string | boolean) => setValues((v) => ({ ...v, [name]: value }))
 
-  const tab = (on: boolean) => `rounded-full border px-3 py-1 text-sm ${on ? 'border-ink bg-ink text-paper' : 'border-rule hover:border-ink-2'}`
+  const tab = (on: boolean) => `rounded-full border px-3 py-1 text-sm ${on ? 'border-accent bg-accent text-on-accent' : 'border-rule hover:border-ink-2'}`
   return (
     <div className="space-y-4">
       <div role="group" aria-label={tr('What to do')} className="flex gap-2">

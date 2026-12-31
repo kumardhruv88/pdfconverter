@@ -57,7 +57,7 @@ export function ScanPages({ files, onChange }: { files: File[]; onChange: (corne
       {files.map((f, i) => {
         const p = pages.get(f)
         return (
-          <li key={i} className="space-y-2 rounded-[10px] border border-rule bg-sheet p-3 text-sm">
+          <li key={i} className="space-y-2 panel p-3 text-sm">
             <p className="font-medium">{tr(`Page ${i + 1}`)}</p>
             {!p && <p className="text-ink-2">{tr('Looking for the sheet…')}</p>}
             {p === 'failed' && <p role="alert" className="text-danger">{tr('This picture can’t be read. Remove it, or save it as JPG first.')}</p>}

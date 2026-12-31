@@ -63,7 +63,7 @@ export function PageGrid({ file, onChange, onLocked }: Props) {
       <p role="status" className="sr-only">{spoken}</p>
       <ol ref={grid} tabIndex={-1} className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4" aria-label={tr('Pages')}>
         {items.map((it, idx) => (
-          <li key={it.key} className="animate-settle rounded-[10px] border border-rule bg-sheet p-2">
+          <li key={it.key} className="animate-settle panel p-2">
             <div className="flex h-44 items-center justify-center overflow-hidden">
               {it.source === 0 ? (
                 <div className="flex h-40 w-28 items-center justify-center border border-dashed border-rule text-xs text-ink-2">{tr('Blank')}</div>
@@ -80,7 +80,7 @@ export function PageGrid({ file, onChange, onLocked }: Props) {
               )}
             </div>
             <div className="mt-2 flex items-center justify-between text-ink-2">
-              <span className="font-mono text-xs">{idx + 1}</span>
+              <span className="tabular-nums text-xs">{idx + 1}</span>
               <span className="flex gap-0.5">
                 <Btn label={`Move page ${idx + 1} left`} onClick={() => move(idx, -1)}><ArrowLeft size={14} /></Btn>
                 <Btn label={`Move page ${idx + 1} right`} onClick={() => move(idx, 1)}><ArrowRight size={14} /></Btn>

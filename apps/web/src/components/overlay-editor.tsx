@@ -163,14 +163,14 @@ export function OverlayEditor({ kind, file, onLocked, onChange, asked }: Props) 
             />
           </div>
           {asked && (
-            <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-rule bg-sheet p-3 text-sm">
+            <div className="flex flex-wrap items-center gap-3 panel p-3 text-sm">
               <p role="status">
                 {open.length ? tr('Places left to fill: {n}. Press a marked place on the page.', { n: open.length }) : tr('All of your places are filled.')}
               </p>
               {open[0] && (
                 <button
                   data-next
-                  className="rounded-full border border-ink px-3 py-1.5"
+                  className="rounded-full border border-accent text-accent hover:bg-accent/5 px-3 py-1.5"
                   onClick={() => {
                     const next = open.find((p) => p.page >= info.page) ?? open[0]!
                     if (next.page === info.page) fill(info, next)
@@ -292,7 +292,7 @@ function Tool({ icon: Icon, label, on, disabled, onClick }: { icon: LucideIcon; 
       aria-pressed={on}
       disabled={disabled}
       onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm disabled:opacity-40 ${on ? 'border-ink bg-ink text-paper' : 'border-rule hover:border-ink-2'}`}
+      className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm disabled:opacity-40 ${on ? 'border-accent bg-accent text-on-accent' : 'border-rule hover:border-ink-2'}`}
     >
       <Icon aria-hidden size={14} /> {tr(label)}
     </button>
@@ -358,12 +358,12 @@ function Drawing({ it, W, H }: { it: PlacedItem; W: number; H: number }) {
 
 function Properties({ item, onChange, onDelete }: { item: PlacedItem; onChange: (change: object) => void; onDelete: () => void }) {
   const { t: tr } = useT()
-  const field = 'rounded-md border border-rule bg-paper px-2 py-1 text-sm'
+  const field = 'rounded-xl border border-rule bg-paper px-2 py-1 text-sm'
   const row = 'flex items-center gap-2'
   const resized = (text: string, size: number) => ({ text, size, ...textSize(text, size, item.pageW, item.pageH) })
   const between = (v: string, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number(v) || lo))
   return (
-    <div data-settings role="group" aria-label={tr('{name} settings', { name: tr(nameOf(item)) })} className="flex flex-wrap items-center gap-3 rounded-[10px] border border-rule bg-sheet p-3 text-sm">
+    <div data-settings role="group" aria-label={tr('{name} settings', { name: tr(nameOf(item)) })} className="flex flex-wrap items-center gap-3 panel p-3 text-sm">
       {item.type === 'text' && (
         <>
           <textarea

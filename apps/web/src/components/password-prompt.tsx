@@ -34,7 +34,7 @@ export function PasswordPrompt({ file, remaining, onUnlocked, onCancel }: Props)
   }
 
   return (
-    <form onSubmit={submit} aria-labelledby="unlock-title" className="space-y-3 rounded-[10px] border border-accent bg-sheet p-5">
+    <form onSubmit={submit} aria-labelledby="unlock-title" className="space-y-3 rounded-2xl border border-accent bg-sheet p-5">
       <h2 id="unlock-title" className="flex items-center gap-2 font-medium">
         <Lock aria-hidden size={16} className="shrink-0" />
         <span className="min-w-0 break-words">{t('{name} is locked', { name: file.name })}</span>
@@ -55,11 +55,11 @@ export function PasswordPrompt({ file, remaining, onUnlocked, onCancel }: Props)
         onChange={(e) => setPassword(e.target.value)}
         aria-describedby={error ? 'unlock-error' : 'unlock-help'}
         aria-invalid={Boolean(error)}
-        className="w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
+        className="w-full rounded-xl border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent"
       />
       {error && <p id="unlock-error" role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={busy || !password} className="rounded-full bg-ink px-4 py-2 text-sm text-paper disabled:opacity-40">
+        <button type="submit" disabled={busy || !password} className="press rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent disabled:opacity-40">
           {busy ? t('Unlocking…') : t('Unlock and continue')}
         </button>
         <button type="button" onClick={onCancel} className="text-sm text-ink-2 hover:text-ink">

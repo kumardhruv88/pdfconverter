@@ -65,7 +65,7 @@ function AnswerEditor({ file, onLocked, onChange, request }: Props & { request: 
 
   return (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-[10px] border border-rule bg-sheet p-4">
+      <div className="space-y-3 panel p-4">
         <p className="font-medium">{t('Someone asks you to sign this')}</p>
         {request.message && <blockquote className="whitespace-pre-wrap break-words border-l-2 border-accent pl-3 text-sm">{request.message}</blockquote>}
         <fieldset className="flex flex-wrap gap-x-5 gap-y-2 text-sm">

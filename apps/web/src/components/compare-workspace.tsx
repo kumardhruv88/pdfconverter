@@ -57,7 +57,7 @@ export function CompareWorkspace() {
       {a && (
         <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           {[a, b].map((f, i) => (
-            <div key={i} className={`min-w-0 rounded-[10px] border border-rule bg-sheet p-4 ${i ? 'sm:order-3' : ''}`}>
+            <div key={i} className={`min-w-0 panel p-4 ${i ? 'sm:order-3' : ''}`}>
               <p className="text-xs text-ink-2">{i ? tr('New version') : tr('Original')}</p>
               <p className="flex items-center gap-2">
                 <FileText aria-hidden size={16} className="shrink-0" />
@@ -80,7 +80,7 @@ export function CompareWorkspace() {
           onClick={() => void run()}
           disabled={!a || !b}
           aria-disabled={Boolean(busy)}
-          className="rounded-full bg-ink px-6 py-2.5 text-paper disabled:cursor-not-allowed disabled:opacity-40"
+          className="press rounded-full bg-accent px-6 py-2.5 font-medium text-on-accent disabled:cursor-not-allowed disabled:opacity-40"
         >
           {tr(busy || 'Compare')}
         </button>
@@ -100,7 +100,7 @@ export function CompareWorkspace() {
               <p className="text-sm text-warn">{tr('One of the files has no text, probably because it is a scan. Run OCR on it first, or compare the pages below.')}</p>
             )}
             {edits > 0 && (
-              <div className="max-h-[32rem] overflow-auto whitespace-pre-wrap rounded-[10px] border border-rule bg-sheet p-5 leading-relaxed">
+              <div className="max-h-[32rem] overflow-auto whitespace-pre-wrap panel p-5 leading-relaxed">
                 {result.changes.map((c, i) => {
                   if (c.kind === 'same') {
                     return <span key={i} className="text-ink-2">{shorten(c.text, i === 0, i === result.changes.length - 1)} </span>
@@ -109,7 +109,7 @@ export function CompareWorkspace() {
                   const Tag = gone ? 'del' : 'ins'
                   return (
                     <Tag key={i} className={gone ? 'bg-danger/15 text-danger' : 'bg-accent/15 font-medium text-ink'}>
-                      <span className="mr-1 font-mono text-[10px]">{gone ? tr(`− ${tr('p. {n}', { n: c.pageA! })}`) : tr(`+ ${tr('p. {n}', { n: c.pageB! })}`)}</span>
+                      <span className="mr-1 text-xs">{gone ? tr(`− ${tr('p. {n}', { n: c.pageA! })}`) : tr(`+ ${tr('p. {n}', { n: c.pageB! })}`)}</span>
                       {c.text}{' '}
                     </Tag>
                   )
@@ -165,7 +165,7 @@ function PagePair({ a, b, pages }: { a: File; b: File; pages: number }) {
         <button aria-label={tr('Previous page')} className={nav} disabled={page === 1} onClick={() => setPage(page - 1)}>
           <ChevronLeft size={16} />
         </button>
-        <span className="font-mono text-xs">{tr(`Page ${page} of ${pages}`)}</span>
+        <span className="tabular-nums text-xs">{tr(`Page ${page} of ${pages}`)}</span>
         <button aria-label={tr('Next page')} className={nav} disabled={page === pages} onClick={() => setPage(page + 1)}>
           <ChevronRight size={16} />
         </button>

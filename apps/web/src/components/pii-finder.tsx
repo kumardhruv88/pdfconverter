@@ -40,7 +40,7 @@ export function PiiFinder({ file, onPick }: { file: File; onPick?: (terms: strin
   }
 
   return (
-    <div className="space-y-3 rounded-[10px] border border-rule bg-sheet p-4 text-sm">
+    <div className="space-y-3 panel p-4 text-sm">
       <button onClick={() => void scan()} aria-disabled={Boolean(busy)} className="flex items-center gap-2 rounded-full border border-rule px-3 py-1.5 hover:border-ink-2 aria-disabled:opacity-60">
         <ScanSearch aria-hidden size={14} /> {tr(busy || 'Find personal data')}
       </button>
@@ -60,7 +60,7 @@ export function PiiFinder({ file, onPick }: { file: File; onPick?: (terms: strin
             {rows.map((r) => {
               const body = (
                 <>
-                  <span className="min-w-0 flex-1 break-words font-mono text-xs">{r.text}</span>
+                  <span className="min-w-0 flex-1 break-words tabular-nums text-xs">{r.text}</span>
                   <span className="text-xs text-ink-2">{tr(PII_LABELS[r.type] ?? r.type)} · {tr('p. {n}', { n: r.pages.join(', ') })}</span>
                 </>
               )

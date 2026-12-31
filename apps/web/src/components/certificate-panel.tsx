@@ -10,7 +10,7 @@ const MODES: { mode: Mode; label: string; hint: string }[] = [
   { mode: 'file', label: 'My certificate', hint: 'A .p12 or .pfx file from a certificate provider or your company.' },
   { mode: 'new', label: 'One-time', hint: 'Shows whether the file was changed later. It does not prove who you are: PDF readers will say the signer is unknown.' },
 ]
-const input = 'w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent'
+const input = 'w-full rounded-xl border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent'
 
 /** Optional digital signature on top of the visible one. Key and password stay in this tab. */
 export function CertificatePanel({ onChange }: { onChange: (certificate: Certificate | null) => void }) {

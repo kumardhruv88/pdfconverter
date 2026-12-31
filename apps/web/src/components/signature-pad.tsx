@@ -77,7 +77,7 @@ export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => voi
   }
 
   return (
-    <div role="group" aria-label={tr('Create a signature')} className="space-y-3 rounded-[10px] border border-rule bg-sheet p-4">
+    <div role="group" aria-label={tr('Create a signature')} className="space-y-3 panel p-4">
       <div role="group" aria-label={tr('How to sign')} className="flex gap-2 text-sm">
         {MODES.map((m) => (
           <button
@@ -87,7 +87,7 @@ export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => voi
               setMode(m)
               setError('')
             }}
-            className={`rounded-full border px-3 py-1 capitalize ${mode === m ? 'border-ink bg-ink text-paper' : 'border-rule hover:border-ink-2'}`}
+            className={`rounded-full border px-3 py-1 capitalize ${mode === m ? 'border-accent bg-accent text-on-accent' : 'border-rule hover:border-ink-2'}`}
           >
             {tr(m)}
           </button>
@@ -100,7 +100,7 @@ export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => voi
           height={360}
           role="img"
           aria-label={tr('Draw your signature here. To use the keyboard, choose Type instead.')}
-          className="w-full cursor-crosshair touch-none rounded-md border border-rule bg-white"
+          className="w-full cursor-crosshair touch-none rounded-xl border border-rule bg-white"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId)
             last.current = at(e)
@@ -118,7 +118,7 @@ export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => voi
           value={name}
           maxLength={60}
           onChange={(e) => setName(e.target.value)}
-          className="w-full rounded-md border border-rule bg-white px-3 py-2 text-3xl"
+          className="w-full rounded-xl border border-rule bg-white px-3 py-2 text-3xl"
           style={{ fontFamily: SCRIPT, color: INK }}
         />
       )}
@@ -143,7 +143,7 @@ export function SignaturePad({ onDone, onCancel }: { onDone: (p: Picture) => voi
       )}
       {error && <p role="alert" className="text-sm text-danger">{tr(error)}</p>}
       <div className="flex items-center gap-3 text-sm">
-        {mode !== 'upload' && <button onClick={() => void use()} className="rounded-full bg-ink px-4 py-1.5 text-paper">{tr('Place on page')}</button>}
+        {mode !== 'upload' && <button onClick={() => void use()} className="press rounded-full bg-accent px-4 py-1.5 font-medium text-on-accent">{tr('Place on page')}</button>}
         {mode === 'draw' && (
           <button onClick={() => canvas.current?.getContext('2d')!.clearRect(0, 0, 1200, 360)} className="text-ink-2 hover:text-ink">{tr('Clear')}</button>
         )}

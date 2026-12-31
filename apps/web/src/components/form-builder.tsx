@@ -21,7 +21,7 @@ let nextId = 1
 const near = (a: NewField, b: NewField) => a.page === b.page && Math.abs(a.x - b.x) < 0.02 && Math.abs(a.y - b.y) < 0.02
 const labelOf = (kind: Kind) => KINDS.find((k) => k.kind === kind)!.label
 const chip = 'flex items-center gap-2 rounded-full border border-rule px-3 py-1.5 hover:border-ink-2 disabled:opacity-50'
-const input = 'w-full rounded-md border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent'
+const input = 'w-full rounded-xl border border-rule bg-paper px-3 py-2 text-sm outline-none focus:border-accent'
 
 /** Turns a flat PDF into a fillable one. Fields can be found automatically, then checked by the person. */
 type Props = {
@@ -136,7 +136,7 @@ export function FormBuilder({ file, onLocked, onChange, fields, setFields }: Pro
 
       <div className="space-y-4 text-sm">
         {current ? (
-          <section aria-label={tr('Selected field')} className="space-y-3 rounded-[10px] border border-rule bg-sheet p-4">
+          <section aria-label={tr('Selected field')} className="space-y-3 panel p-4">
             <div className="flex items-center justify-between">
               <h3 className="font-medium">{tr(labelOf(current.kind))}</h3>
               <button aria-label={tr('Remove this field')} onClick={() => remove(current.id)} className="p-1 text-ink-2 hover:text-danger"><X size={16} /></button>
