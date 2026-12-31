@@ -32,6 +32,7 @@
 [data-stock='edit'] { --stock: #ffedb0; --stock-ink: #775000; }
 [data-stock='security'] { --stock: #ffdbe4; --stock-ink: #a31c46; }
 [data-stock='intelligence'] { --stock: #ffdfc9; --stock-ink: #963b0a; }
+[data-stock='images'] { --stock: #e3f3b0; --stock-ink: #4a6100; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-settle: 0ms; }

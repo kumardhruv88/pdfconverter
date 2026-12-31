@@ -31,12 +31,13 @@ export function acceptFor(tool: ToolDef): string {
     xlsx: '.xls,.xlsx,.ods,.csv',
     image: '.jpg,.jpeg,.png,.webp,.gif,.bmp,.heic',
     html: '.html,.htm',
+    svg: '.svg',
   }
   return tool.accepts.map((a) => ext[a]).filter(Boolean).join(',')
 }
 
 /** Desk suggestions: tools that accept every dropped file, ready ones first, popular order. */
-const POPULAR = ['merge', 'compress', 'page-numbers', 'watermark', 'rotate', 'split', 'ocr', 'pdf-to-word', 'sign']
+const POPULAR = ['merge', 'compress', 'page-numbers', 'watermark', 'rotate', 'split', 'ocr', 'pdf-to-word', 'sign', 'compress-image', 'resize-image', 'jpg-to-pdf', 'remove-background', 'edit-image']
 export function suggestFor(files: File[]): ToolDef[] {
   if (!files.length) return []
   const sets = files.map((f) => new Set(toolsForMime(f.type || guessMime(f.name)).map((t) => t.id)))
@@ -60,6 +61,9 @@ export function guessMime(name: string): string {
     jpeg: 'image/jpeg',
     png: 'image/png',
     webp: 'image/webp',
+    gif: 'image/gif',
+    bmp: 'image/bmp',
+    svg: 'image/svg+xml',
   }
   return map[ext] ?? 'application/octet-stream'
 }

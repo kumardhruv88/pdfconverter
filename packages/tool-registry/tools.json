@@ -37,6 +37,11 @@
       "id": "intelligence",
       "name": "Intelligence",
       "ink": "#963B0A"
+    },
+    {
+      "id": "images",
+      "name": "Images",
+      "ink": "#4A6100"
     }
   ],
   "types": {
@@ -86,6 +91,9 @@
     ],
     "answer": [
       "application/json"
+    ],
+    "svg": [
+      "image/svg+xml"
     ]
   },
   "tools": [
@@ -1493,6 +1501,615 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {}
+      }
+    },
+    {
+      "id": "compress-image",
+      "name": "Compress image",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image",
+        "svg"
+      ],
+      "produces": "image",
+      "multiFile": "batch",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Make JPG, PNG, WebP, SVG and GIF files smaller.",
+      "keywords": [
+        "compress photo",
+        "reduce image size",
+        "smaller jpg"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "enum": [
+              "extreme",
+              "recommended",
+              "low"
+            ],
+            "default": "recommended"
+          }
+        }
+      }
+    },
+    {
+      "id": "resize-image",
+      "name": "Resize image",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image",
+        "svg"
+      ],
+      "produces": "image",
+      "multiFile": "batch",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Set a new size in percent or pixels, for many pictures at once.",
+      "keywords": [
+        "resize photo",
+        "scale",
+        "dimensions"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "enum": [
+              "percent",
+              "pixels"
+            ],
+            "default": "percent",
+            "title": "Resize by"
+          },
+          "percent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 400,
+            "default": 50,
+            "title": "Percent"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 1200,
+            "title": "Width in pixels (0 = automatic)"
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 0,
+            "title": "Height in pixels (0 = automatic)"
+          },
+          "stretch": {
+            "type": "boolean",
+            "default": false,
+            "title": "Stretch to exactly this size"
+          },
+          "enlarge": {
+            "type": "boolean",
+            "default": false,
+            "title": "Also make small pictures larger"
+          }
+        }
+      }
+    },
+    {
+      "id": "crop-image",
+      "name": "Crop image",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image"
+      ],
+      "produces": "image",
+      "multiFile": "none",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Cut out the part you need, freely or in a fixed shape.",
+      "keywords": [
+        "crop photo",
+        "cut image",
+        "square"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "box": {
+            "type": "object",
+            "x-ui": "hidden"
+          }
+        }
+      }
+    },
+    {
+      "id": "image-to-jpg",
+      "name": "Convert to JPG",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image",
+        "svg"
+      ],
+      "produces": "image",
+      "multiFile": "batch",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Turn PNG, WebP, GIF, BMP or SVG pictures into JPG.",
+      "keywords": [
+        "png to jpg",
+        "webp to jpg",
+        "svg to jpg",
+        "convert image"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "quality": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100,
+            "default": 90,
+            "title": "Quality",
+            "x-ui": "slider"
+          }
+        }
+      }
+    },
+    {
+      "id": "jpg-to-image",
+      "name": "Convert from JPG",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image"
+      ],
+      "produces": "image",
+      "multiFile": "ordered",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Turn JPG into PNG, WebP or GIF, or several pictures into an animation.",
+      "keywords": [
+        "jpg to png",
+        "jpg to gif",
+        "animated gif",
+        "webp"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "enum": [
+              "png",
+              "webp",
+              "gif",
+              "animated-gif"
+            ],
+            "default": "png"
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 10,
+            "default": 0.5,
+            "title": "Seconds per picture (animation)"
+          }
+        }
+      }
+    },
+    {
+      "id": "edit-image",
+      "name": "Photo editor",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image"
+      ],
+      "produces": "image",
+      "multiFile": "none",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Change light and colours, add text, stickers and a frame.",
+      "keywords": [
+        "photo editor",
+        "filter",
+        "brightness",
+        "sticker",
+        "frame"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "look": {
+            "type": "object",
+            "x-ui": "hidden"
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "x-ui": "hidden"
+          },
+          "turns": {
+            "type": "number",
+            "x-ui": "hidden"
+          },
+          "flip": {
+            "type": "boolean",
+            "x-ui": "hidden"
+          },
+          "frame": {
+            "type": "number",
+            "x-ui": "hidden"
+          },
+          "frameColor": {
+            "type": "string",
+            "x-ui": "hidden"
+          }
+        }
+      }
+    },
+    {
+      "id": "upscale-image",
+      "name": "Upscale image",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image"
+      ],
+      "produces": "image",
+      "multiFile": "batch",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Enlarge pictures two to four times with clear edges.",
+      "keywords": [
+        "enlarge",
+        "upscale",
+        "bigger image"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "times": {
+            "enum": [
+              2,
+              3,
+              4
+            ],
+            "default": 2,
+            "title": "How many times larger"
+          },
+          "sharpen": {
+            "type": "boolean",
+            "default": true,
+            "title": "Sharpen the edges"
+          }
+        }
+      }
+    },
+    {
+      "id": "remove-background",
+      "name": "Remove background",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image"
+      ],
+      "produces": "image",
+      "multiFile": "none",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Tap what you want to keep. The rest becomes transparent.",
+      "keywords": [
+        "transparent background",
+        "cut out",
+        "background remover"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "background": {
+            "enum": [
+              "transparent",
+              "white",
+              "colour"
+            ],
+            "default": "transparent",
+            "title": "New background"
+          },
+          "color": {
+            "type": "string",
+            "default": "#ffd84d",
+            "x-ui": "color",
+            "title": "Its colour"
+          },
+          "mask": {
+            "type": "object",
+            "x-ui": "hidden"
+          }
+        }
+      }
+    },
+    {
+      "id": "watermark-image",
+      "name": "Watermark image",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image"
+      ],
+      "produces": "image",
+      "multiFile": "batch",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Put your name or logo on many pictures at once.",
+      "keywords": [
+        "photo watermark",
+        "logo",
+        "copyright"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 100,
+            "default": "© Your name"
+          },
+          "logo": {
+            "type": "object",
+            "x-ui": "hidden"
+          },
+          "position": {
+            "enum": [
+              "bottom-right",
+              "bottom-left",
+              "top-right",
+              "top-left",
+              "center",
+              "tiled"
+            ],
+            "default": "bottom-right"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 100,
+            "default": 30,
+            "title": "Size",
+            "x-ui": "slider"
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1,
+            "default": 0.6,
+            "x-ui": "slider"
+          },
+          "rotation": {
+            "type": "integer",
+            "minimum": -90,
+            "maximum": 90,
+            "default": 0,
+            "x-ui": "slider"
+          },
+          "color": {
+            "type": "string",
+            "default": "#ffffff",
+            "x-ui": "color",
+            "title": "Colour of the text"
+          }
+        }
+      }
+    },
+    {
+      "id": "meme",
+      "name": "Meme maker",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image"
+      ],
+      "produces": "image",
+      "multiFile": "batch",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Write a caption at the top and bottom of any picture.",
+      "keywords": [
+        "meme generator",
+        "caption",
+        "funny"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "top": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Text at the top"
+          },
+          "bottom": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Text at the bottom"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 20,
+            "default": 10,
+            "title": "Size",
+            "x-ui": "slider"
+          },
+          "capitals": {
+            "type": "boolean",
+            "default": true,
+            "title": "All capitals"
+          }
+        }
+      }
+    },
+    {
+      "id": "rotate-image",
+      "name": "Rotate image",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image"
+      ],
+      "produces": "image",
+      "multiFile": "batch",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Turn many pictures at once, or only the upright or wide ones.",
+      "keywords": [
+        "turn photo",
+        "rotate picture"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "angle": {
+            "enum": [
+              90,
+              180,
+              270
+            ],
+            "default": 90
+          },
+          "only": {
+            "enum": [
+              "all",
+              "landscape",
+              "portrait"
+            ],
+            "default": "all",
+            "title": "Which pictures"
+          }
+        }
+      }
+    },
+    {
+      "id": "html-to-image",
+      "name": "HTML to image",
+      "category": "images",
+      "runtime": "server",
+      "queue": "render",
+      "accepts": [
+        "url",
+        "html"
+      ],
+      "produces": "image",
+      "multiFile": "none",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Turn a web page into pictures, one for each printed page.",
+      "keywords": [
+        "website screenshot",
+        "url to jpg",
+        "web page to image"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "enum": [
+              "jpg",
+              "png"
+            ],
+            "default": "jpg"
+          },
+          "landscape": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    {
+      "id": "blur-faces",
+      "name": "Blur faces",
+      "category": "images",
+      "runtime": "client",
+      "queue": null,
+      "accepts": [
+        "image"
+      ],
+      "produces": "image",
+      "multiFile": "none",
+      "phase": 5,
+      "agentCallable": false,
+      "mcpExposed": false,
+      "summary": "Finds faces and hides them. Add number plates and anything else by hand.",
+      "keywords": [
+        "blur face",
+        "censor",
+        "pixelate",
+        "number plate",
+        "anonymize"
+      ],
+      "options": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "look": {
+            "enum": [
+              "blur",
+              "pixels"
+            ],
+            "default": "blur",
+            "title": "Style"
+          },
+          "boxes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "x-ui": "hidden"
+          }
+        }
       }
     }
   ]

@@ -9,7 +9,8 @@ export const PROMPT = '$prompt' // asked at run time, never saved
 export const MAX_STEPS = 8
 
 /** Tools that need a person looking at the page, or that don't produce a file. */
-const BY_HAND = new Set(['organize', 'crop', 'edit', 'sign', 'forms', 'scan-to-pdf', 'compare', 'chat', 'pii-scan'])
+const BY_HAND = new Set(['organize', 'crop', 'edit', 'sign', 'forms', 'scan-to-pdf', 'compare', 'chat', 'pii-scan',
+  'crop-image', 'edit-image', 'remove-background', 'blur-faces', 'html-to-image', 'meme'])
 export const canAutomate = (tool: ToolDef) => !BY_HAND.has(tool.id)
 
 export const typesOf = (files: { name: string; type: string }[]) => [
