@@ -6,37 +6,37 @@
     {
       "id": "organize",
       "name": "Organize",
-      "ink": "#6B5B95"
+      "ink": "#5638C2"
     },
     {
       "id": "optimize",
       "name": "Optimize",
-      "ink": "#3C7A5A"
+      "ink": "#0B6846"
     },
     {
       "id": "convert-to",
       "name": "Convert to PDF",
-      "ink": "#2F6690"
+      "ink": "#0D5899"
     },
     {
       "id": "convert-from",
       "name": "Convert from PDF",
-      "ink": "#2F6690"
+      "ink": "#0A6165"
     },
     {
       "id": "edit",
       "name": "Edit",
-      "ink": "#9A5B2E"
+      "ink": "#775000"
     },
     {
       "id": "security",
       "name": "Security",
-      "ink": "#7A3B3B"
+      "ink": "#A31C46"
     },
     {
       "id": "intelligence",
       "name": "Intelligence",
-      "ink": "#4A4AB8"
+      "ink": "#963B0A"
     }
   ],
   "types": {
