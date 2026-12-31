@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LanguagePicker, T, useT } from '@/i18n'
 import { site } from '@/lib/site'
+import { QuickSearch } from './quick-search'
 
 const nav = [
   { href: '/tools/', label: 'Tools' },
@@ -44,8 +45,9 @@ export function SiteHeader() {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-3">
+          <QuickSearch />
           <LanguagePicker />
-          <a href={site.sourceUrl} className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-paper hover:text-ink sm:block">
+          <a href={site.sourceUrl} className="hidden rounded-full px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-paper hover:text-ink lg:block">
             <T>Source code</T>
           </a>
         </div>

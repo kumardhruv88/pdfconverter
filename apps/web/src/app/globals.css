@@ -137,6 +137,15 @@
   to { transform: translateY(var(--sink, 3rem)); }
 }
 
+/* Ctrl+K */
+.quick::backdrop {
+  background: rgb(26 33 81 / 0.35);
+  backdrop-filter: blur(6px);
+}
+.quick[open] {
+  animation: settle 220ms var(--ease-settle);
+}
+
 /* A card that leans towards the pointer */
 .lean {
   transform: perspective(60rem) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
