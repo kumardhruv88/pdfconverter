@@ -1,9 +1,10 @@
 'use client'
 
-import { FileText, MessagesSquare, TextQuote } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { FileText, MessagesSquare, TextQuote, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useT } from '@/i18n'
 import { openAiSession, useAiAvailable, type AiSession } from '@/lib/ai'
+import { allPages, whereIs, type Doc } from '@/lib/documents'
 import { ERRORS } from '@/lib/errors'
 import { readPages } from '@/lib/pdfjs'
 import { passagesOf, search, type Passage } from '@/lib/search'
@@ -21,11 +22,13 @@ const codeOf = (e: unknown) => (e as { code?: string }).code ?? ''
 /** Questions about one PDF. By default it finds passages on this device; a server model is opt-in. */
 export function ChatPanel() {
   const { t: tr } = useT()
-  const { files, setFiles } = useFiles()
-  const file = files.find((f) => /\.pdf$/i.test(f.name))
+  const { files, setFiles, addFiles } = useFiles()
+  const pdfs = useMemo(() => files.filter((f) => /\.pdf$/i.test(f.name)), [files])
+  const file = pdfs[0]
   const aiAvailable = useAiAvailable()
   const [useAi, setUseAi] = useState(false)
-  const [pages, setPages] = useState<string[] | null>(null)
+  const [docs, setDocs] = useState<Doc[]>([])
+  const pages = useMemo(() => (docs.length ? allPages(docs) : null), [docs])
   const [passages, setPassages] = useState<Passage[]>([])
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
@@ -43,32 +46,36 @@ export function ChatPanel() {
 
   useEffect(() => {
     let gone = false
-    setPages(null)
+    setDocs([])
     setTurns([])
     setError('')
     setBusy(false)
-    if (!file) return
+    if (!pdfs.length) return
     setStatus('Reading…')
-    readPages(file, (i, n) => !gone && setStatus(`Reading page ${i} of ${n}…`))
-      .then(
-        (p) => {
+    const read = async () => {
+      const done: Doc[] = []
+      for (const f of pdfs) {
+        try {
+          const p = await readPages(f, (i, n) => !gone && setStatus(`Reading page ${i} of ${n}…`))
           if (gone) return
-          if (!p.some(Boolean)) return setError(ERRORS.SCAN_NO_TEXT!)
-          setPages(p)
-          setPassages(passagesOf(p))
-        },
-        (e) => {
+          if (p.some(Boolean)) done.push({ name: f.name, pages: p })
+          else setError(ERRORS.SCAN_NO_TEXT!)
+        } catch (e) {
           if (gone) return
           const locked = codeOf(e) === 'PDF_ENCRYPTED'
           setError(locked ? 'This PDF is locked. Use Unlock PDF first, then come back.' : (ERRORS[codeOf(e)] ?? 'Could not read this PDF.'))
-        },
-      )
-      .finally(() => !gone && setStatus(''))
+        }
+      }
+      setDocs(done)
+      setPassages(passagesOf(allPages(done)))
+      setStatus('')
+    }
+    void read()
     return () => {
       gone = true
       closeSession() // the server's copy of the text goes when the document changes or the page is left
     }
-  }, [file])
+  }, [pdfs])
 
   async function ask(e: FormEvent) {
     e.preventDefault()
@@ -100,17 +107,28 @@ export function ChatPanel() {
     setBusy(false)
   }
 
+  const source = (page: number) => {
+    const at = whereIs(docs, page)
+    return `${docs.length > 1 ? `${at.name}, ` : ''}${tr('p. {n}', { n: at.page })}`
+  }
+
   return (
     <div className={file ? 'mx-auto max-w-3xl space-y-6' : 'space-y-6'}>
       <div className={file ? '' : 'grid gap-6 lg:grid-cols-[2fr_3fr] [&>button]:h-full'}>
-        <DropZone onFiles={setFiles} accept=".pdf" multiple={false} compact={Boolean(file)} />
+        <DropZone onFiles={addFiles} accept=".pdf" compact={Boolean(file)} />
         {!file && <ChatDemo />}
       </div>
       {file && (
-        <p className="truncate font-medium">
-          {file.name}
-          {pages && <span className="ml-2 tabular-nums text-xs font-normal text-ink-2">{tr('{n} pages', { n: pages.length })}</span>}
-        </p>
+        <ul aria-label={tr('Files')} className="flex flex-wrap gap-2">
+          {pdfs.map((f, i) => (
+            <li key={i} className="flex min-w-0 max-w-full items-center gap-2 rounded-xl bg-stock px-3 py-1.5 text-sm">
+              <FileText aria-hidden size={14} className="shrink-0 text-stock-ink" />
+              <span className="truncate font-medium">{f.name}</span>
+              <button type="button" aria-label={tr('Remove {name}', { name: f.name })} onClick={() => setFiles(files.filter((x) => x !== f))} className="p-0.5 text-stock-ink hover:text-danger"><X aria-hidden size={14} /></button>
+            </li>
+          ))}
+          {pages && <li className="self-center text-xs text-ink-2">{tr('{n} pages', { n: pages.length })}</li>}
+        </ul>
       )}
       {status && <p aria-hidden className="text-sm text-ink-2">{tr(status)}</p>}
       <p role="status" className="sr-only">{status || busy ? tr('Working…') : ''}</p>
@@ -154,7 +172,7 @@ export function ChatPanel() {
                   <ul className="space-y-2">
                     {t.sources.map((s, k) => (
                       <li key={k} className="panel p-4 leading-relaxed">
-                        <span className="mr-2 rounded-md bg-stock px-2 py-0.5 text-xs font-medium text-stock-ink">{tr('p. {n}', { n: s.page })}</span>
+                        <span className="mr-2 rounded-md bg-stock px-2 py-0.5 text-xs font-medium text-stock-ink">{source(s.page)}</span>
                         {s.text}
                       </li>
                     ))}
