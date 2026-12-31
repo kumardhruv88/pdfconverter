@@ -1,4 +1,4 @@
-import { PDFHexString, PDFName, PDFSignature, PDFString } from 'pdf-lib'
+import { PDFHexString, PDFName, PDFSignature, PDFString, type PDFDocument } from 'pdf-lib'
 import type * as Forge from 'node-forge'
 import { loadPdf } from './load'
 import { ToolError } from './types'
@@ -143,11 +143,16 @@ function lastIndexOf(haystack: Uint8Array, needle: Uint8Array): number {
   return -1
 }
 
+/** Saving rewrites the file, which breaks a digital signature that is already there. */
+export function isSealed(doc: PDFDocument): boolean {
+  if (!doc.catalog.has(PDFName.of('AcroForm'))) return false
+  return doc.getForm().getFields().some((f) => f instanceof PDFSignature && f.acroField.dict.has(PDFName.of('V')))
+}
+
 export async function signWithCertificate(bytes: ArrayBuffer, certificate: Certificate): Promise<Uint8Array> {
   const doc = await loadPdf(bytes)
   const fields = doc.getForm().getFields()
-  // saving rewrites the file, which would break a signature that is already there
-  if (fields.some((f) => f instanceof PDFSignature && f.acroField.dict.has(PDFName.of('V')))) throw new ToolError('ALREADY_SIGNED')
+  if (isSealed(doc)) throw new ToolError('ALREADY_SIGNED')
 
   const forge = await load()
   if (!('p12' in certificate) && !certificate.name.trim()) throw new ToolError('CERT_NO_NAME')
