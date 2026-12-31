@@ -1,8 +1,10 @@
 import { JobError } from '../jobs'
+import { gifFacts, readGif } from './gif-read'
+import { readHeic, readPhotoshop, readTiff } from './other-types'
 import { gifWriter, kindOf, type Pixels } from './pixels'
 
 export type Kind = ReturnType<typeof kindOf>
-export const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' } as const
+export const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', heic: 'image/heic', tiff: 'image/tiff', psd: 'image/vnd.adobe.photoshop' } as const
 
 /** More than this and phones run out of memory. */
 export const MAX_PIXELS = 100_000_000
@@ -65,18 +67,32 @@ async function openSvg(file: Blob): Promise<HTMLCanvasElement> {
 export async function openPicture(file: Blob, longest = Infinity): Promise<HTMLCanvasElement> {
   let c: HTMLCanvasElement
   try {
-    if ((await kindOfFile(file)) === 'svg') c = await openSvg(file)
+    const kind = await kindOfFile(file)
+    if (kind === 'svg') c = await openSvg(file)
+    else if (kind === 'tiff') c = fromPixels(await readTiff(await file.arrayBuffer()))
+    else if (kind === 'psd') c = fromPixels(await readPhotoshop(await file.arrayBuffer()))
     else {
-      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-      c = newCanvas(bitmap.width, bitmap.height)
-      pen(c).drawImage(bitmap, 0, 0)
-      bitmap.close()
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch((e: unknown) => {
+        if (kind !== 'heic') throw e // Safari opens these by itself
+      })
+      if (bitmap) {
+        c = newCanvas(bitmap.width, bitmap.height)
+        pen(c).drawImage(bitmap, 0, 0)
+        bitmap.close()
+      } else c = fromPixels(await readHeic(new Uint8Array(await file.arrayBuffer())))
     }
   } catch (e) {
     throw e instanceof JobError ? e : new JobError('IMAGE_UNREADABLE')
   }
   const k = longest / Math.max(c.width, c.height)
   return k < 1 ? scaled(c, c.width * k, c.height * k) : c
+}
+
+/** For tools that only know the usual types: everything else becomes a JPG. */
+export async function usualType(file: File): Promise<File> {
+  if (!['heic', 'tiff', 'psd'].includes(await kindOfFile(file))) return file
+  const { bytes } = await encode(await openPicture(file), 'jpg')
+  return new File([bytes as BlobPart], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: MIME.jpg })
 }
 
 export function onWhite(c: HTMLCanvasElement): HTMLCanvasElement {
@@ -97,14 +113,6 @@ export async function encode(c: HTMLCanvasElement, kind: 'jpg' | 'png' | 'webp',
   return { bytes, kind: kindOf(bytes) }
 }
 
-type Decoder = {
-  tracks: { ready: Promise<void>; selectedTrack: { frameCount: number } | null }
-  completed: Promise<void>
-  decode(o: { frameIndex: number }): Promise<{ image: CanvasImageSource & { displayWidth: number; displayHeight: number; duration: number | null; close(): void } }>
-  close(): void
-}
-type DecoderClass = new (o: { data: ArrayBuffer; type: string }) => Decoder
-
 /** Changes every frame of a GIF. */
 export async function mapGif(
   file: Blob,
@@ -112,28 +120,18 @@ export async function mapGif(
   colours: number,
   progress: (part: number) => void,
 ): Promise<Uint8Array> {
-  const Decoder = (globalThis as { ImageDecoder?: DecoderClass }).ImageDecoder
-  if (!Decoder) throw new JobError('GIF_BROWSER')
-  const decoder = new Decoder({ data: await file.arrayBuffer(), type: MIME.gif })
+  const bytes = new Uint8Array(await file.arrayBuffer())
   try {
-    await decoder.tracks.ready
-    await decoder.completed
-    const count = decoder.tracks.selectedTrack?.frameCount ?? 1
+    const { frames, width, height } = gifFacts(bytes)
+    if (width * height > MAX_PIXELS / 4) throw new JobError('IMAGE_TOO_LARGE')
     const gif = gifWriter(colours)
-    for (let i = 0; i < count; i++) {
-      const { image } = await decoder.decode({ frameIndex: i })
-      const frame = newCanvas(image.displayWidth, image.displayHeight)
-      pen(frame).drawImage(image, 0, 0)
-      const delay = (image.duration ?? 100_000) / 1000
-      image.close()
-      gif.add(pixelsOf(draw(frame)), delay)
-      progress((i + 1) / count)
+    await readGif(bytes, async (frame, i) => {
+      gif.add(pixelsOf(draw(fromPixels(frame))), frame.delay)
+      progress((i + 1) / frames)
       await new Promise((r) => setTimeout(r)) // let the page show the progress
-    }
+    })
     return gif.finish()
   } catch (e) {
     throw e instanceof JobError ? e : new JobError('IMAGE_UNREADABLE')
-  } finally {
-    decoder.close()
   }
 }

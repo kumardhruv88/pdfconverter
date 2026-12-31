@@ -206,11 +206,14 @@ export function smallSvg(text: string): string {
 }
 
 /** What kind of picture is it? Looks at the content, since names lie. */
-export function kindOf(b: Uint8Array): 'jpg' | 'png' | 'gif' | 'webp' | 'svg' | 'other' {
+export function kindOf(b: Uint8Array): 'jpg' | 'png' | 'gif' | 'webp' | 'svg' | 'heic' | 'tiff' | 'psd' | 'other' {
   if (b[0] === 0xff && b[1] === 0xd8) return 'jpg'
   if (b[0] === 0x89 && b[1] === 0x50) return 'png'
   const head = String.fromCharCode(...b.subarray(0, 1000))
   if (head.startsWith('GIF8')) return 'gif'
+  if (/^....ftyp(hei[cxms]|hev[cx]|mif1|msf1)/s.test(head)) return 'heic'
+  if (/^(II\*\0|MM\0\*)/.test(head)) return 'tiff'
+  if (head.startsWith('8BPS')) return 'psd'
   if (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') return 'webp'
   return /<svg[\s>]/i.test(head) || (/^\s*(\uFEFF|ï»¿)?\s*<\?xml/.test(head) && /<svg[\s>]/i.test(new TextDecoder().decode(b.subarray(0, 20_000)))) ? 'svg' : 'other'
 }
