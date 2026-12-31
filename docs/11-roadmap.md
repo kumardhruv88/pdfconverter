@@ -69,6 +69,10 @@ Server: **compress, word/ppt/excel-to-pdf**
 - [x] Full review before deployment: bugs, security, accessibility, page weight (**screens not yet tried in a real browser or with a screen reader**)
 - [x] Light redesign with coloured paper, live demos on the home, chat and workflow pages
 - [x] 13 image tools on their own page (**not yet tried in a real browser**)
+- [x] Image page led by scrolling: landscape with depth, one picture through five tools, compare slider
+- [x] HEIC, TIFF and Photoshop files; GIFs in every browser
+- [x] Watermark with a logo, split by file size, pages from several PDFs in one grid, allow editing in Protect, larger page numbers
+- [x] Chat over several PDFs, quick search (Ctrl+K)
 - [ ] Optional Tauri desktop app
 
 ## Tracking

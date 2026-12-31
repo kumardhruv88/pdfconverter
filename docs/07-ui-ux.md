@@ -8,7 +8,7 @@ We match the reference product's **features, not its look**. The reference is a 
 2. **Show the document, always.** Every tool works over a live preview of the pages, not a blank upload box.
 3. **One primary action per screen.** It is always bottom-right on desktop and a sticky bottom bar on mobile.
 4. **Say where the file goes.** Every tool shows a *runs on your device* or *processed on our server, deleted in 1 h* badge.
-5. **Keyboard is first-class.** ⌘K / Ctrl+K opens the command palette, `/` searches tools, and Organize/Merge support arrow-key page moves.
+5. **Keyboard is first-class.** ⌘K, Ctrl+K or `/` finds a tool from anywhere (`quick-search.tsx`).
 
 ## 2. Visual language: coloured paper
 

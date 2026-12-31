@@ -18,13 +18,13 @@ Shared rules for every tool:
 - **AC:** 2–50 files; page count = sum of inputs; text stays selectable.
 
 ### `split` — Split PDF · client
-- **Modes:** `ranges` ("1-3, 5, 8-"), `every` (N pages), `extract` (selected pages → one file or one file each), `size` (≈ X MB per part, server fallback).
+- **Modes:** `ranges` ("1-3, 5, 8-"), `every` (N pages), `extract` (selected pages → one file), `size` (each part at most X MB; it writes parts of different lengths and closes in on the longest that fits. A single page that is larger gets its own file).
 - **Output:** one PDF, or a ZIP if there is more than one.
 - **AC:** the range parser rejects overlaps and out-of-bounds input with an inline error.
 
 ### `organize` — Organize PDF · client
-- Thumbnail grid (dnd-kit): reorder, delete, rotate per page, duplicate, insert blank, insert pages from another PDF. Multi-select with Shift and Ctrl.
-- **AC:** keyboard-only reordering works (Space to pick, arrows to move).
+- Thumbnail grid: drag pages (mouse) or use the buttons (keyboard, touch), delete, rotate per page, duplicate, insert blank pages. Pages of several PDFs share one grid; a coloured number shows which file a page is from.
+- **AC:** reordering works with the keyboard alone.
 
 ### `rotate` — Rotate PDF · client
 - Per page or all; 90/180/270. Multiple files. Sets `/Rotate` (lossless, no re-render).
@@ -62,7 +62,7 @@ Shared rules for every tool:
 - **AC:** the corpus documents render with the same page count as the reference PDF ±1.
 
 ### `jpg-to-pdf` — client
-- jpg, png, webp, gif (first frame), heic (libheif-js), bmp.
+- jpg, png, webp, gif (first frame), bmp. HEIC, TIFF and Photoshop files become a JPG first.
 - **Options:** orientation (auto/portrait/landscape), page size (fit image, A4, Letter), margin (0/small/big), one PDF vs one per image.
 - Honor EXIF orientation. Embed JPEGs as-is (no recompression).
 
@@ -114,10 +114,10 @@ Shared rules for every tool:
 - **Out of scope:** editing existing text runs.
 
 ### `page-numbers` — client
-- Position (6 spots), start number, page range, format (`{n}`, `{n} of {total}`, `Page {n}`), font, size, margin, skip first page.
+- Position (6 spots), start number, page range, format (`{n}`, `{n} of {total}`, `Page {n}`), size, skip first page.
 
 ### `watermark` — client
-- Text, opacity, rotation, position (centre, tiled, top, bottom), page range. Placed on the page as it is displayed and sized to fit. Letters outside Latin are drawn by the browser as a picture.
+- Text or a logo, opacity, rotation, position (centre, tiled, top, bottom), page range. Placed on the page as it is displayed and sized to fit. Letters outside Latin are drawn by the browser as a picture.
 - Note in the UI: a watermark can be removed with editing tools. For tamper evidence, use Sign.
 
 ### `forms` — PDF Forms · client
@@ -129,7 +129,7 @@ Shared rules for every tool:
 ## Security
 
 ### `protect` — server · queue `pdf`
-- pikepdf `Encryption(owner=…, user=…, R=6)` (AES-256). Permissions: printing, copying, editing.
+- pikepdf `Encryption(owner=…, user=…, R=6)` (AES-256). Options: allow printing, copying and editing (editing includes comments, form fields and page changes).
 - Passwords are never logged and never stored. They are a job option held in memory only (the worker zeroes the field after use).
 
 ### `unlock` — server · queue `pdf`
@@ -182,8 +182,8 @@ Shared rules for every tool:
 
 Code: `apps/web/src/lib/image` (`pixels.ts` maths, `canvas.ts` reading and writing, `paint.ts` drawing, `vision.ts` models, `run.ts` the tools). Everything except `html-to-image` runs in the browser. The preview and the finished file use the same drawing code.
 
-- **Files:** what the browser can read (JPG, PNG, WebP, GIF, BMP, and SVG for some tools). HEIC only opens in Safari. Writing a picture again drops its hidden data, such as the place it was taken.
-- **GIF:** resize, crop, rotate, watermark, caption and compress keep the animation. This needs `ImageDecoder` (Chrome, Edge, recent Firefox); other browsers get `GIF_BROWSER`.
+- **Files:** JPG, PNG, WebP, GIF, BMP, HEIC (libheif), TIFF (first page, utif2), Photoshop (the finished picture, ag-psd), and SVG for some tools. HEIC is saved as JPG, TIFF and Photoshop as PNG. Camera RAW files are not supported. Writing a picture again drops its hidden data, such as the place it was taken.
+- **GIF:** resize, crop, rotate, watermark, caption and compress keep the animation, with our own reader (`gif-read.ts`).
 - **Limit:** 100 million pixels, half of that for the result of `upscale-image`.
 
 | Tool | How |
