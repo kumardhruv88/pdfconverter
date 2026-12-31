@@ -19,7 +19,7 @@ const holes = (s: string) => [...new Set(s.match(/\{\w+\}/g) ?? [])].sort().join
 const wordy = (s: string) => /[A-Za-z]{2,}/.test(s)
 
 /** Progress of a job. Only what our own code says: engines can add their own English words. */
-const STAGES = ['starting', 'Uploading', 'Sending', 'Downloading', 'Working', 'Writing the summary', 'Placing', 'Signing', 'Cropped', 'Waiting ({1} ahead)', 'Reading page {1} of {2}',
+const STAGES = ['Already small. Kept as it was.', 'starting', 'Uploading', 'Sending', 'Downloading', 'Working', 'Writing the summary', 'Placing', 'Signing', 'Cropped', 'Waiting ({1} ahead)', 'Reading page {1} of {2}',
   'Text blocks that could not be translated reliably and stayed in the original language: {1}.', 'draw', 'type', 'upload', 'Page not found']
 
 /** `Page ${i} of ${n}` -> "Page {1} of {2}" */
@@ -90,7 +90,7 @@ function bareTexts(): string[] {
 
 it('has every text in every language', () => {
   const fields = tools.flatMap((t) => fieldsFor(t.options))
-  const choices = fields.flatMap((f) => (f.kind === 'choice' ? f.options.map(String) : [])).filter((o) => /^[a-z-]{3,}$/.test(o) && !['jpg', 'png'].includes(o))
+  const choices = fields.flatMap((f) => (f.kind === 'choice' ? f.options.map(String) : [])).filter((o) => /^[a-z-]{3,}$/.test(o) && !['jpg', 'png', 'webp', 'gif'].includes(o))
   const code = textsInCode()
   expect(code.size).toBeGreaterThan(200)
   const needed = new Set([
