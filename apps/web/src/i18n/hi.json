@@ -713,5 +713,15 @@
   "Compare before and after": "पहले और बाद की तुलना करें",
   "Every image tool": "सभी इमेज टूल",
   "This picture could not be opened. It may be damaged, or a type that we cannot read.": "यह तस्वीर नहीं खुली। हो सकता है यह ख़राब हो, या ऐसे प्रकार की जिसे हम नहीं पढ़ सकते।",
-  "Turn iPhone (HEIC), PNG, WebP, TIFF, Photoshop and other pictures into JPG.": "iPhone (HEIC), PNG, WebP, TIFF, Photoshop और दूसरी तस्वीरों को JPG बनाएँ।"
+  "Turn iPhone (HEIC), PNG, WebP, TIFF, Photoshop and other pictures into JPG.": "iPhone (HEIC), PNG, WebP, TIFF, Photoshop और दूसरी तस्वीरों को JPG बनाएँ।",
+  "Split by ranges, every N pages, by file size, or extract pages.": "रेंज से, हर N पेज पर, फ़ाइल साइज़ से बाँटें या पेज निकालें।",
+  "Drag pages into order, delete or duplicate them, add pages from other PDFs.": "पेज खींचकर क्रम में लगाएँ, हटाएँ या कॉपी करें, दूसरे PDF से पेज जोड़ें।",
+  "size": "साइज़",
+  "Largest file in MB": "सबसे बड़ी फ़ाइल MB में",
+  "Allow Edit": "संपादन की अनुमति",
+  "Drag the pages into order, or use the arrows.": "पेज खींचकर क्रम में लगाएँ, या तीरों का इस्तेमाल करें।",
+  "Add pages from another PDF": "दूसरे PDF से पेज जोड़ें",
+  "Find a tool": "टूल खोजें",
+  "What do you want to do?": "आप क्या करना चाहते हैं?",
+  "Measuring": "मापा जा रहा है"
 }

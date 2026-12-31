@@ -713,5 +713,15 @@
   "Compare before and after": "Comparar antes y después",
   "Every image tool": "Todas las herramientas de imagen",
   "This picture could not be opened. It may be damaged, or a type that we cannot read.": "No se pudo abrir esta imagen. Puede estar dañada o ser de un tipo que no podemos leer.",
-  "Turn iPhone (HEIC), PNG, WebP, TIFF, Photoshop and other pictures into JPG.": "Convierte imágenes de iPhone (HEIC), PNG, WebP, TIFF, Photoshop y otras en JPG."
+  "Turn iPhone (HEIC), PNG, WebP, TIFF, Photoshop and other pictures into JPG.": "Convierte imágenes de iPhone (HEIC), PNG, WebP, TIFF, Photoshop y otras en JPG.",
+  "Split by ranges, every N pages, by file size, or extract pages.": "Divide por rangos, cada N páginas, por tamaño de archivo o extrae páginas.",
+  "Drag pages into order, delete or duplicate them, add pages from other PDFs.": "Arrastra las páginas para ordenarlas, bórralas o duplícalas, añade páginas de otros PDF.",
+  "size": "tamaño",
+  "Largest file in MB": "Tamaño máximo en MB",
+  "Allow Edit": "Permitir editar",
+  "Drag the pages into order, or use the arrows.": "Arrastra las páginas para ordenarlas o usa las flechas.",
+  "Add pages from another PDF": "Añadir páginas de otro PDF",
+  "Find a tool": "Buscar una herramienta",
+  "What do you want to do?": "¿Qué quieres hacer?",
+  "Measuring": "Midiendo"
 }
