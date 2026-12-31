@@ -16,6 +16,8 @@ const ENGINES = [
   ['LibreOffice', 'MPL-2.0', 'Office ↔ PDF'],
   ['OCRmyPDF + Tesseract', 'MPL-2.0 / Apache-2.0', 'OCR'],
   ['pdfplumber, openpyxl, python-pptx', 'MIT', 'PDF to Excel, Markdown and PowerPoint'],
+  ['MediaPipe Tasks Vision, with the BlazeFace and Magic Touch models', 'Apache-2.0', 'Finding faces and objects in pictures'],
+  ['gifenc', 'MIT', 'GIF files and small PNGs'],
   ['node-forge', 'BSD-3-Clause', 'Digital signatures'],
   ['qrcode-generator', 'MIT', 'QR code for scanning with a phone'],
   ['WeasyPrint', 'BSD-3-Clause', 'HTML to PDF'],

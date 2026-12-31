@@ -2,7 +2,7 @@
 
 > **Quire** is the working name. A *quire* is a set of folded sheets bound together, which is what this app does to PDFs. Rename freely: the name only appears in `README.md`, `packages/tool-registry/tools.json` (`product`) and the web app's `site.config.ts`.
 
-Quire is a free, open-source web app with the same **31 PDF services** as the big online PDF suites (merge, split, compress, convert to/from Office, OCR, sign, redact, translate, summarize…) plus **Workflows** that chain them. Its UI and system design are its own.
+Quire is a free, open-source web app with the same **31 PDF services** as the big online PDF suites (merge, split, compress, convert to/from Office, OCR, sign, redact, translate, summarize…), **13 image tools** (compress, resize, crop, convert, retouch, upscale, cut out, watermark, meme, rotate, blur faces…) plus **Workflows** that chain them. Its UI and system design are its own.
 
 The rules we build by:
 

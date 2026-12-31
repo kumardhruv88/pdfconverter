@@ -34,12 +34,13 @@ Office paper comes in soft coloured stocks. Each tool family has its own, on a c
 | Edit | `#FFEDB0` butter | `#775000` |
 | Security | `#FFDBE4` rose | `#A31C46` |
 | Intelligence | `#FFDFC9` apricot | `#963B0A` |
+| Images | `#E3F3B0` lime | `#4A6100` |
 
 Every ink reads at 4.5:1 or better on its stock and on white.
 
 **Type:** *Anek Latin* for headlines (with *Anek Devanagari* for Hindi, loaded only when needed) and *Instrument Sans* for everything else. Both are self-hosted.
 
-**The pocket** is the one bold element: on the home page six popular tools fan out of a blue pocket that takes the files. It opens once on load, leans towards the pointer and spreads while a file is dragged over the page. Everything else stays quiet.
+**Demos** (`components/demos`) show a feature at work before a file is added: documents that merge, a chat about a lease, a workflow, two people signing, a picture being retouched. They play only while they can be seen, have a pause button, and stand still for people who ask for less motion. They are pictures: the text next to them says the same in words. **Cards rise** while they are scrolled into view (CSS scroll timelines; elsewhere they are simply there).
 
 **Shape:** white `panel`s have a 1.25 rem radius and a soft blue shadow; coloured sheets (`folded`) have a turned-down corner. **Motion** answers what people do (press, hover, drop, result). `prefers-reduced-motion` turns it off.
 
@@ -51,6 +52,7 @@ Every ink reads at 4.5:1 or better on its stock and on white.
 /                     Desk (drop zone + suggestions + recent tools)
 /tools                Library: searchable, filter chips by category, list/grid toggle
 /tools/[id]           Tool workspace (one static page per tool, good for SEO)
+/images               Image tools, each with a drawn example
 /workflows            Saved workflows + builder
 /chat                 Chat with PDFs (RAG)
 /agent                "Tell Quire what you need" (also embedded on the Desk)
@@ -65,13 +67,15 @@ Every ink reads at 4.5:1 or better on its stock and on white.
 ┌───────────────────────────────────────────────────────────────┐
 │ ▤ Quire   Tools  Workflows  Chat              English  Source │
 ├───────────────────────────────────────────────────────────────┤
-│  Sort out                      ╱▔╲╱▔╲╱▔╲╱▔╲╱▔╲╱▔╲  popular    │
-│  any PDF.                     ┌───────────────────┐ tools     │
-│                               │  Drop files here  │           │
-│  Merge, sign, convert…        │  [ Choose files ] │ blue      │
-│                               └───────────────────┘ pocket    │
+│  Sort out any PDF.             ┌───────────────────┐           │
+│  Merge, sign, convert…         │  live demo:       │           │
+│  ┌──────────────────────────┐  │  merge, sign,     │           │
+│  │ ⤒ Drop files  [ Choose ] │  │  compress         │           │
+│  └──────────────────────────┘  └───────────────────┘           │
 │  ( ✦ Or tell Quire: "merge these…"                    Plan )  │
 │                                                               │
+│  popular tools drift by                                       │
+│  feature cards with demos: chat, workflows, signing, images   │
 │  Every tool    one coloured sheet per family                  │
 └───────────────────────────────────────────────────────────────┘
 ```

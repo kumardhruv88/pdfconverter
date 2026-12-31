@@ -177,3 +177,26 @@ Shared rules for every tool:
 | `agent` | Natural-language goal → validated workflow plan → run |
 | `inspect` | File triage (scanned? encrypted? forms? size?) → tool suggestions |
 | `pii-scan` | Finds emails, phone, card, bank and ID numbers on the device. In Redact, the picked ones become words to remove (never redacts on its own). Names and addresses are not detected |
+
+## Images
+
+Code: `apps/web/src/lib/image` (`pixels.ts` maths, `canvas.ts` reading and writing, `paint.ts` drawing, `vision.ts` models, `run.ts` the tools). Everything except `html-to-image` runs in the browser. The preview and the finished file use the same drawing code.
+
+- **Files:** what the browser can read (JPG, PNG, WebP, GIF, BMP, and SVG for some tools). HEIC only opens in Safari. Writing a picture again drops its hidden data, such as the place it was taken.
+- **GIF:** resize, crop, rotate, watermark, caption and compress keep the animation. This needs `ImageDecoder` (Chrome, Edge, recent Firefox); other browsers get `GIF_BROWSER`.
+- **Limit:** 100 million pixels, half of that for the result of `upscale-image`.
+
+| Tool | How |
+|------|-----|
+| `compress-image` | JPG and WebP at quality 45, 70 or 85. PNG gets a palette (`smallPng`). SVG loses comments and editor data. A result that is not smaller is thrown away and the original kept |
+| `resize-image` | Percent or pixels, shrunk in steps of a half. SVG only gets a new size |
+| `crop-image`, `rotate-image` | Free or fixed shapes; all, wide or upright pictures |
+| `image-to-jpg`, `jpg-to-image` | JPG on white. PNG, WebP, GIF, or several pictures as one animated GIF (up to 1200 pixels) |
+| `edit-image` | Light, contrast, colour, warmth, looks, text, stickers, frame |
+| `upscale-image` | Lanczos and sharper edges. **Not an AI model:** it adds no detail that is not there |
+| `watermark-image`, `meme` | Text or logo; captions at the top and bottom |
+| `remove-background` | Magic Touch finds the object at a tapped point. More taps add or remove parts. Works for one thing at a time, fine hair is not exact |
+| `blur-faces` | BlazeFace looks at the whole picture and overlapping parts. The person checks and adds boxes. The area is reduced to about 7 dots across, so it can't be restored. **Faces from the side or far away can be missed**, which is why the tool asks for a check |
+| `html-to-image` | `html-to-pdf` on the server, then one picture per A4 or Letter page in the browser |
+
+**Models:** `@mediapipe/tasks-vision` is pinned to 0.10.21. Later releases report usage to Google, and a test fails if such a version gets in. The library and both models (about 16 MB, loaded on first use) come from our own site.

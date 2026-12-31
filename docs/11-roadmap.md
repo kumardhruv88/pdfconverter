@@ -67,6 +67,8 @@ Server: **compress, word/ppt/excel-to-pdf**
 - [x] i18n of every other screen. A test finds text that was not translated. The licenses page stays English
 - [x] PWA install + offline client tools (offline use not yet tried in a real browser)
 - [x] Full review before deployment: bugs, security, accessibility, page weight (**screens not yet tried in a real browser or with a screen reader**)
+- [x] Light redesign with coloured paper, live demos on the home, chat and workflow pages
+- [x] 13 image tools on their own page (**not yet tried in a real browser**)
 - [ ] Optional Tauri desktop app
 
 ## Tracking
