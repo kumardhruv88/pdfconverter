@@ -1,10 +1,11 @@
 import {
   BlendMode, concatTransformationMatrix, LineCapStyle, popGraphicsState, pushGraphicsState, rgb, StandardFonts,
-  type PDFDocument, type PDFFont, type PDFImage, type PDFPage,
+  PDFDict, PDFHexString, PDFName, PDFString, type PDFDocument, type PDFFont, type PDFImage, type PDFPage,
 } from 'pdf-lib'
-import { signWithCertificate, type Certificate } from '../certificate'
+import { isSealed, signWithCertificate, type Certificate } from '../certificate'
 import { displayMatrix, displaySize, type Box } from '../geometry'
 import { loadPdf, savePdf, stem } from '../load'
+import { isComplete, parseRequest, REQUEST_KEY, waitingFor, type SignAnswer, type SignRequest } from '../sign-request'
 import { ToolError, type ClientTool } from '../types'
 
 export type FontName = 'sans' | 'serif' | 'mono'
@@ -123,15 +124,62 @@ class Painter {
   }
 }
 
-function overlayTool(id: 'edit' | 'sign', suffix: string): ClientTool<{ items?: Item[]; certificate?: Certificate }> {
+function readRequest(doc: PDFDocument): SignRequest | null {
+  const info = doc.context.lookup(doc.context.trailerInfo.Info)
+  const value = info instanceof PDFDict ? info.lookup(PDFName.of(REQUEST_KEY)) : undefined
+  return value instanceof PDFHexString || value instanceof PDFString ? parseRequest(value.decodeText()) : null
+}
+
+function writeRequest(doc: PDFDocument, request: SignRequest | null) {
+  const { context } = doc
+  let info = context.lookup(context.trailerInfo.Info)
+  if (!(info instanceof PDFDict)) context.trailerInfo.Info = context.register((info = PDFDict.withContext(context)))
+  const key = PDFName.of(REQUEST_KEY)
+  if (request) (info as PDFDict).set(key, PDFHexString.fromText(JSON.stringify(request)))
+  else (info as PDFDict).delete(key)
+}
+
+/** Stores who signs where. The file then goes from person to person. */
+async function prepareRequest(bytes: ArrayBuffer, wanted: SignRequest): Promise<Uint8Array> {
+  const request = parseRequest(JSON.stringify(wanted))
+  if (!request || !isComplete(request)) throw new ToolError('REQUEST_INCOMPLETE')
+  const doc = await loadPdf(bytes)
+  if (isSealed(doc)) throw new ToolError('ALREADY_SIGNED')
+  const last = doc.getPageCount()
+  if (request.places.some((p) => p.page > last)) throw new ToolError('VALIDATION_ERROR', 'a place on a page that does not exist')
+  writeRequest(doc, request)
+  return savePdf(doc)
+}
+
+/** Ticks one person off. After the last one the request goes, so that no names stay hidden in the file. */
+function answerRequest(doc: PDFDocument, { signer, filled }: SignAnswer, sealing: boolean) {
+  const request = readRequest(doc)
+  const person = request?.signers[signer]
+  if (!request || !person || person.signed) throw new ToolError('VALIDATION_ERROR', 'nobody is waiting under this name')
+  if (isSealed(doc)) throw new ToolError('ALREADY_SIGNED')
+  if (request.places.some((p, i) => p.signer === signer && !filled.includes(i))) throw new ToolError('PLACES_LEFT')
+  person.signed = true
+  const left = waitingFor(request).length > 0
+  if (left && sealing) throw new ToolError('SIGNERS_LEFT')
+  writeRequest(doc, left ? request : null)
+}
+
+type OverlayOptions = { items?: Item[]; certificate?: Certificate; request?: SignRequest; answer?: SignAnswer }
+
+function overlayTool(id: 'edit' | 'sign', suffix: string): ClientTool<OverlayOptions> {
   return {
     id,
-    async run(files, { items = [], certificate }, progress) {
+    async run(files, { items = [], certificate, request, answer }, progress) {
+      if (request) {
+        const f = files[0]!
+        return [{ name: `${stem(f.name)}_to-sign.pdf`, bytes: await prepareRequest(f.bytes, request), mime: 'application/pdf' }]
+      }
       if (!items.length && !certificate) throw new ToolError('NOTHING_PLACED')
       const f = files[0]!
       const name = `${stem(f.name)}_${suffix}.pdf`
       if (!items.length) return [{ name, bytes: await signWithCertificate(f.bytes, certificate!), mime: 'application/pdf' }]
       const doc = await loadPdf(f.bytes)
+      if (answer) answerRequest(doc, answer, Boolean(certificate))
       const pages = doc.getPages()
       const painter = new Painter(doc)
       for (const [i, it] of items.entries()) {
