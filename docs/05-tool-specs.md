@@ -140,7 +140,8 @@ Shared rules for every tool:
 - **Visual signature (client):** draw, type (pick a script font) or upload an image, then place it on the page with pdf-lib. Also initials, date and name text.
 - **Digital signature (client, optional):** PAdES B-B (`certificate.ts`, node-forge) with the user's .p12/.pfx file, or a one-time certificate that shows changes but proves no identity. First planned with pyHanko on the server; it runs in the browser so the **private key is never uploaded**. CI checks the signatures with OpenSSL.
 - **Limits:** RSA certificates only. One signature per file: a PDF that is already signed is refused, because saving would break the first one. No timestamp server and no long-term validation (B-T, B-LT), as both need outside services.
-- **Request from others (Phase 5):** signed-in user creates a request; signers get a unique link (email optional through self-hosted SMTP); audit trail PDF appended.
+- **Request from others (client):** the sender names up to 10 people and marks who signs where. The request is stored **inside the PDF** (`sign-request.ts`), so it needs no account, server or email service. The file goes from person to person; each opens it in Sign, sees only their own places and passes it on. After the last one the request is removed from the file.
+- **Limits of requests:** everyone signs the same file, one after the other: two people signing copies at the same time get two different files. Quire does not check who opens the file, and there is no audit trail. A certificate can be added by the last person only. Splitting or reordering the file drops the request.
 
 ### `redact` — server · queue `pdf`
 - **The UI** marks boxes by drawing, and removes words or patterns by search (text/regex), with PII suggestions from the agent ([12](12-agentic-ai.md)).

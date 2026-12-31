@@ -60,7 +60,8 @@ Server: **compress, word/ppt/excel-to-pdf**
 - [ ] Run the golden set with a real model
 
 ## Phase 5 — Polish & extend
-- [ ] Request signatures from others (links, audit trail, optional SMTP)
+- [x] Request signatures from others: the request travels in the PDF, no account needed (**not yet tried in a real browser**)
+- [ ] Signature requests by link, with an audit trail. Needs accounts and lasting storage
 - [x] Redact suggestions (find personal data → words to remove)
 - [x] i18n of the main screens: Hindi, Spanish, French, German, Portuguese (**machine-written, needs a check by native speakers**)
 - [x] i18n of every other screen. A test finds text that was not translated. The licenses page stays English
