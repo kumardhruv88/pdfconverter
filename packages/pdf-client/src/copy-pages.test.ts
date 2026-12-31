@@ -1,4 +1,4 @@
-import { PDFDict, PDFDocument, PDFName, PDFRawStream, PDFString, decodePDFRawStream, degrees, type PDFPage } from 'pdf-lib'
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFString, decodePDFRawStream, degrees, type PDFPage } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 import { merge } from './tools/merge'
 import { organize } from './tools/organize'
@@ -142,5 +142,108 @@ describe('copied pages', () => {
     expect(doc.getPage(1).getRotation().angle).toBe(90)
     const off = doc.catalog.lookup(N('OCProperties'), PDFDict).lookup(N('D'), PDFDict).lookup(N('OFF')) as { size(): number } | undefined
     expect(off?.size()).toBe(2)
+  })
+})
+
+type Mark = { title: string; dest?: object; a?: object; open?: boolean; kids?: Mark[] }
+
+function addBookmarks(doc: PDFDocument, marks: Mark[]) {
+  const add = (list: Mark[], parent: PDFDict, parentRef: PDFRef) => {
+    let last: PDFRef | undefined
+    for (const m of list) {
+      const dict = doc.context.obj({ Title: PDFHexString.fromText(m.title), Parent: parentRef } as never) as unknown as PDFDict
+      const ref = doc.context.register(dict)
+      if (m.dest) dict.set(N('Dest'), doc.context.obj(m.dest as never))
+      if (m.a) dict.set(N('A'), doc.context.obj(m.a as never))
+      if (last) doc.context.lookup(last, PDFDict).set(N('Next'), ref)
+      else parent.set(N('First'), ref)
+      parent.set(N('Last'), (last = ref))
+      if (m.kids) {
+        add(m.kids, dict, ref)
+        dict.set(N('Count'), PDFNumber.of(m.open ? m.kids.length : -m.kids.length))
+      }
+    }
+  }
+  const root = PDFDict.withContext(doc.context)
+  const ref = doc.context.register(root)
+  add(marks, root, ref)
+  doc.catalog.set(N('Outlines'), ref)
+}
+
+/** The bookmarks as "title>page" lines, indented by level; checks the links between them on the way. */
+function readBookmarks(doc: PDFDocument): string[] {
+  const refs = doc.getPages().map((p) => p.ref)
+  const lines: string[] = []
+  const walk = (parentRef: PDFRef, indent: string) => {
+    const parent = doc.context.lookup(parentRef, PDFDict)
+    let prev: PDFRef | undefined
+    for (let ref = parent.get(N('First')) as PDFRef | undefined; ref; ) {
+      const d = doc.context.lookup(ref, PDFDict)
+      expect(d.get(N('Parent'))).toBe(parentRef)
+      expect(d.get(N('Prev'))).toBe(prev)
+      const dest = d.lookupMaybe(N('Dest'), PDFArray)
+      lines.push(`${indent}${d.lookup(N('Title'), PDFHexString).decodeText()}${dest ? `>${refs.indexOf(dest.get(0) as PDFRef) + 1}` : ''}`)
+      if (d.has(N('First'))) walk(ref, `${indent} `)
+      prev = ref
+      ref = d.get(N('Next')) as PDFRef | undefined
+    }
+    expect(parent.get(N('Last'))).toBe(prev)
+  }
+  const root = doc.catalog.get(N('Outlines'))
+  if (root instanceof PDFRef) walk(root, '')
+  return lines
+}
+
+async function bookmarked() {
+  const doc = await sample()
+  const [p1, p2, p3] = doc.getPages().map((p) => p.ref)
+  addBookmarks(doc, [
+    { title: 'Introduction', dest: [p1, 'Fit'] },
+    { title: 'Hidden chapter', dest: [p2, 'XYZ', 0, 200, null], open: true, kids: [{ title: 'Übersicht', dest: PDFString.of('three') }] },
+    { title: 'Heading', kids: [{ title: 'By action', a: { S: 'GoTo', D: [p3, 'Fit'] } }, { title: 'Gone', dest: [p2, 'Fit'] }] },
+    { title: 'Website', a: { S: 'URI', URI: PDFString.of('https://example.org') } },
+  ])
+  return doc
+}
+
+describe('bookmarks', () => {
+  it('follow the pages when they are put in a new order', async () => {
+    const [out] = await organize.run([await file(await bookmarked())], { order: [3, 0, 1, 2] }, noop)
+    const doc = await PDFDocument.load(out!.bytes)
+    expect(readBookmarks(doc)).toEqual(['Introduction>3', 'Hidden chapter>4', ' Übersicht>1', 'Heading', ' By action>1', ' Gone>4', 'Website'])
+    // four at the top and the one below the open chapter
+    expect(doc.catalog.lookup(N('Outlines'), PDFDict).lookup(N('Count'), PDFNumber).asNumber()).toBe(5)
+  })
+
+  it('to pages that were left out are gone, the ones below move up', async () => {
+    const [out] = await split.run([await file(await bookmarked())], { mode: 'extract', ranges: '1,3' }, noop)
+    expect(readBookmarks(await PDFDocument.load(out!.bytes))).toEqual(['Introduction>1', 'Übersicht>2', 'Heading', ' By action>2'])
+    expect(await everything(out!.bytes)).not.toContain(PDFHexString.fromText('Hidden chapter').asString())
+  })
+
+  it('leave no empty list when nothing is left', async () => {
+    const doc = await sample()
+    addBookmarks(doc, [{ title: 'Second', dest: [doc.getPage(1).ref, 'Fit'] }])
+    const [out] = await split.run([await file(doc)], { mode: 'extract', ranges: '1' }, noop)
+    expect((await PDFDocument.load(out!.bytes)).catalog.has(N('Outlines'))).toBe(false)
+  })
+
+  it('of merged files follow each other', async () => {
+    const [out] = await merge.run([await file(await bookmarked()), await file(await sample()), await file(await bookmarked())], {}, noop)
+    const doc = await PDFDocument.load(out!.bytes)
+    const lines = readBookmarks(doc)
+    expect(lines).toHaveLength(14)
+    expect(lines.slice(7, 10)).toEqual(['Introduction>7', 'Hidden chapter>8', ' Übersicht>9'])
+    expect(doc.catalog.lookup(N('Outlines'), PDFDict).lookup(N('Count'), PDFNumber).asNumber()).toBe(10)
+  })
+
+  it('that run in a circle do not hang', async () => {
+    const doc = await sample()
+    addBookmarks(doc, [{ title: 'A', dest: [doc.getPage(0).ref, 'Fit'] }])
+    const item = doc.catalog.lookup(N('Outlines'), PDFDict).get(N('First')) as PDFRef
+    doc.context.lookup(item, PDFDict).set(N('Next'), item)
+    doc.context.lookup(item, PDFDict).set(N('First'), item)
+    const [out] = await organize.run([await file(doc)], {}, noop)
+    expect(readBookmarks(await PDFDocument.load(out!.bytes))).toEqual(['A>1'])
   })
 })
