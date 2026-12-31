@@ -11,6 +11,11 @@ const LAYER_LISTS = ['ON', 'OFF', 'Order', 'Locked', 'RBGroups', 'AS']
 
 const text = (o: PDFObject | undefined) => (o instanceof PDFString || o instanceof PDFHexString ? o.decodeText() : undefined)
 
+/** Deeper than any real table of contents; keeps broken files from exhausting the stack. */
+const MAX_DEPTH = 64
+
+type Bookmark = { title: PDFObject; look: [PDFName, PDFObject][]; goes: [PDFName, PDFObject] | null; open: boolean; kids: Bookmark[] }
+
 /** Follows /Parent for values that fields inherit. */
 function inherited(dict: PDFDict, key: string): PDFObject | undefined {
   let at: PDFDict | undefined = dict
@@ -60,6 +65,7 @@ class Copier {
     passes.forEach((p) => p.flush())
     this.form(pages, first)
     this.layers(first)
+    this.bookmarks(first)
     first.flush()
     return pages
   }
@@ -116,6 +122,98 @@ class Copier {
       }
     }
     return names
+  }
+
+  /** Adds the bookmarks that lead to copied pages after those already in the new document. */
+  private bookmarks(pass: Pass) {
+    const from = this.src.catalog.lookup(N('Outlines'))
+    if (!(from instanceof PDFDict)) return
+    const items = this.readBookmarks(from, pass, new Set([from]), 0)
+    if (!items.length) return
+    const { catalog, context } = this.dst
+    let root = catalog.lookup(N('Outlines')) as PDFDict | undefined
+    if (!root) catalog.set(N('Outlines'), context.register((root = context.obj({ Type: 'Outlines' }) as PDFDict)))
+    const before = root.lookupMaybe(N('Count'), PDFNumber)?.asNumber() ?? 0
+    const shown = this.writeBookmarks(items, root, catalog.get(N('Outlines')) as PDFRef)
+    root.set(N('Count'), PDFNumber.of(before + shown))
+    if (this.src.catalog.lookup(N('PageMode')) === N('UseOutlines')) catalog.set(N('PageMode'), N('UseOutlines'))
+  }
+
+  /**
+   * A bookmark to a page that was left out goes too, since its title tells what was there; the ones
+   * below it move up. Headings that lead nowhere stay while something is left below them.
+   */
+  private readBookmarks(parent: PDFDict, pass: Pass, seen: Set<PDFDict>, depth: number): Bookmark[] {
+    const items: Bookmark[] = []
+    if (depth > MAX_DEPTH) return items
+    let at = parent.lookup(N('First'))
+    while (at instanceof PDFDict && !seen.has(at)) {
+      seen.add(at)
+      const kids = this.readBookmarks(at, pass, seen, depth + 1)
+      const action = at.lookup(N('A'))
+      const kind = action instanceof PDFDict ? action.lookup(N('S')) : undefined
+      const target = at.get(N('Dest')) ?? (action instanceof PDFDict && kind === N('GoTo') ? action.get(N('D')) : undefined)
+      let goes: Bookmark['goes'] = null
+      let keep = kids.length > 0
+      if (target) {
+        const dest = this.destination(target)
+        const page = dest && this.targetPage(dest)
+        const to = page && this.pageMap.get(page)
+        keep = !!to
+        if (dest && to) {
+          const list = PDFArray.withContext(this.dst.context)
+          list.push(to)
+          for (let i = 1; i < dest.size(); i++) list.push(pass.value(dest.get(i)))
+          goes = [N('Dest'), list]
+        }
+      } else if (action instanceof PDFDict && kind === N('URI') && this.pageMap.size === this.pageRefs.length) {
+        // which page a web address belongs to is unknown: keep it only when every page is kept
+        const uri = action.lookup(N('URI'))
+        if (uri instanceof PDFString || uri instanceof PDFHexString) {
+          goes = [N('A'), this.dst.context.obj({ S: 'URI', URI: uri })]
+          keep = true
+        }
+      }
+      if (keep) {
+        const title = at.lookup(N('Title'))
+        const count = at.lookup(N('Count'))
+        const look = [N('C'), N('F')].flatMap((key): [PDFName, PDFObject][] => {
+          const value = at instanceof PDFDict ? at.get(key) : undefined
+          return value ? [[key, pass.value(value)]] : []
+        })
+        items.push({
+          title: title instanceof PDFString || title instanceof PDFHexString ? title : PDFHexString.fromText(''),
+          look, goes, kids, open: count instanceof PDFNumber && count.asNumber() > 0,
+        })
+      } else for (const kid of kids) items.push(kid)
+      at = at.lookup(N('Next'))
+    }
+    return items
+  }
+
+  /** Returns how many lines a viewer shows below this parent. */
+  private writeBookmarks(items: Bookmark[], parent: PDFDict, parentRef: PDFRef): number {
+    const { context } = this.dst
+    let shown = 0
+    let last = parent.get(N('Last')) as PDFRef | undefined
+    for (const item of items) {
+      const dict = context.obj({ Title: item.title, Parent: parentRef }) as PDFDict
+      const ref = context.register(dict)
+      for (const [key, value] of item.goes ? [...item.look, item.goes] : item.look) dict.set(key, value)
+      if (last) {
+        dict.set(N('Prev'), last)
+        context.lookup(last, PDFDict).set(N('Next'), ref)
+      } else parent.set(N('First'), ref)
+      last = ref
+      shown++
+      if (item.kids.length) {
+        const below = this.writeBookmarks(item.kids, dict, ref)
+        dict.set(N('Count'), PDFNumber.of(item.open ? below : -below))
+        if (item.open) shown += below
+      }
+    }
+    if (last) parent.set(N('Last'), last)
+    return shown
   }
 
   /** Lists the copied fields in the new document's form, under names that are still free. */
@@ -389,7 +487,7 @@ class Pass {
   }
 }
 
-/** Copies pages (0-based, repeats allowed) with their links and form fields. Add the result with addPage. */
+/** Copies pages (0-based, repeats allowed) with their links, form fields and bookmarks. Add the result with addPage. */
 export function copyPages(src: PDFDocument, dst: PDFDocument, indices: number[]): PDFPage[] {
   return new Copier(src, dst).run(indices)
 }
