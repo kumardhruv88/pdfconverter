@@ -9,3 +9,8 @@ rmSync('public/pdfjs', { recursive: true, force: true })
 for (const folder of ['wasm', 'cmaps', 'standard_fonts', 'iccs']) {
   cpSync(join(from, folder), join('public/pdfjs', folder), { recursive: true, filter: (f) => !f.endsWith('_nowasm_fallback.js') })
 }
+
+// The library that finds faces and objects in pictures (src/lib/image/vision.ts). Its models are in public/vision/models.
+const vision = dirname(createRequire(import.meta.url).resolve('@mediapipe/tasks-vision'))
+rmSync('public/vision/wasm', { recursive: true, force: true })
+cpSync(join(vision, 'wasm'), 'public/vision/wasm', { recursive: true })

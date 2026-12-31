@@ -39,3 +39,5 @@ next-env.d.ts
 *.tsbuildinfo
 # copied from pdfjs-dist by scripts/pdfjs-assets.mjs
 apps/web/public/pdfjs/
+# copied from @mediapipe/tasks-vision by the same script
+apps/web/public/vision/wasm/

@@ -32,8 +32,8 @@ function worker(FILES, CACHE) {
       e.respondWith(stored().then((hit) => hit ?? fetch(request)))
       return
     }
-    if (url.pathname.startsWith('/pdfjs/cmaps/')) {
-      // many small files that few PDFs need: keep each one after its first use
+    if (/^\/(pdfjs\/cmaps|vision)\//.test(url.pathname)) {
+      // files that few people need, many or big: keep each one after its first use
       e.respondWith(
         stored().then(async (hit) => {
           if (hit) return hit
@@ -55,7 +55,7 @@ export function siteFiles(dir) {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((f) => f.isFile())
     .map((f) => '/' + join(f.parentPath, f.name).slice(dir.length + 1).replaceAll('\\', '/'))
-    .filter((f) => !/^\/(404|_not-found|sw\.js|pdfjs\/cmaps|pdfjs\/.*LICENSE)/.test(f) && !f.endsWith('.map'))
+    .filter((f) => !/^\/(404|_not-found|sw\.js|pdfjs\/cmaps|vision|pdfjs\/.*LICENSE)/.test(f) && !f.endsWith('.map'))
     .map((f) => f.replace(/\/index\.html$/, '/'))
     .sort()
 }
